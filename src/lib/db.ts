@@ -1,6 +1,8 @@
 import { Pool, type QueryResultRow } from "pg";
 import bcrypt from "bcryptjs";
+import initialData from "../../db/data-awal.json";
 import { newAccessKey } from "./access-key";
+import { importSnapshot, type Snapshot } from "./snapshot";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_IDS, DISPLAY_THEMES, MODULE_TYPES } from "./types";
 
 const SCHEMA = `
@@ -230,9 +232,46 @@ async function seedOnce(p: Pool, name: string, table: string, columns: string[],
   await p.query("INSERT INTO settings (key, value) VALUES ($1, 'true') ON CONFLICT (key) DO NOTHING", [flag]);
 }
 
+async function runTransaction<R>(p: Pool, fn: (q: TxQuery) => Promise<R>): Promise<R> {
+  const client = await p.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(async (sql, params = []) => (await client.query(sql, params)).rows);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function initialPasswordHash(): Promise<string> {
+  const pin = process.env.ADMIN_INITIAL_PIN;
+  if (!pin || pin.trim().length < 6 || pin.length > 64) {
+    throw new Error("ADMIN_INITIAL_PIN wajib diatur (6–64 karakter) saat inisialisasi database");
+  }
+  return bcrypt.hash(pin.trim(), 10);
+}
+
+/**
+ * Database yang belum punya pengaturan maupun pengguna diisi dari db/data-awal.json dalam satu transaksi,
+ * dengan ADMIN_INITIAL_PIN sebagai password awal semua akunnya. Database yang sudah dipakai tidak disentuh.
+ */
+async function importInitialData(p: Pool): Promise<void> {
+  const { rows } = await p.query<{ fresh: boolean }>(
+    "SELECT NOT EXISTS (SELECT 1 FROM settings) AND NOT EXISTS (SELECT 1 FROM users) AS fresh",
+  );
+  if (!rows[0].fresh) return;
+  const hash = await initialPasswordHash();
+  await runTransaction(p, (q) => importSnapshot(q, initialData as Snapshot, hash));
+}
+
 async function init(): Promise<void> {
   const p = pool();
   await p.query(SCHEMA);
+  await importInitialData(p);
   await initDisplays(p);
   const { rows } = await p.query("SELECT count(*)::int AS n FROM verses");
   if (rows[0].n === 0) {
@@ -249,14 +288,7 @@ async function init(): Promise<void> {
     // Instalasi lama memakai satu kode unik: hash-nya dipakai ulang sebagai password akun "admin".
     const legacy = await p.query<{ value: unknown }>("SELECT value FROM settings WHERE key = 'pinHash'");
     const legacyHash = legacy.rows[0]?.value;
-    let hash = typeof legacyHash === "string" ? legacyHash : undefined;
-    if (!hash) {
-      const pin = process.env.ADMIN_INITIAL_PIN;
-      if (!pin || pin.trim().length < 6 || pin.length > 64) {
-        throw new Error("ADMIN_INITIAL_PIN wajib diatur (6–64 karakter) saat inisialisasi database");
-      }
-      hash = await bcrypt.hash(pin.trim(), 10);
-    }
+    const hash = typeof legacyHash === "string" ? legacyHash : await initialPasswordHash();
     await p.query(
       "INSERT INTO users (username, name, password_hash, role) VALUES ('admin', 'Administrator', $1, 'admin') ON CONFLICT (username) DO NOTHING",
       [hash],
@@ -289,16 +321,5 @@ export type TxQuery = <T extends QueryResultRow = QueryResultRow>(sql: string, p
 /** Jalankan beberapa query sebagai satu transaksi; dibatalkan seluruhnya bila ada yang gagal. */
 export async function transaction<R>(fn: (q: TxQuery) => Promise<R>): Promise<R> {
   await ready();
-  const client = await pool().connect();
-  try {
-    await client.query("BEGIN");
-    const result = await fn(async (sql, params = []) => (await client.query(sql, params)).rows);
-    await client.query("COMMIT");
-    return result;
-  } catch (e) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
+  return runTransaction(pool(), fn);
 }

@@ -6,7 +6,7 @@ Demo publik berdata contoh: <https://subulussalam-al-khoory.vercel.app>. Demo be
 
 ## Pengembangan lokal
 
-Gunakan Node.js 24 dan PostgreSQL. Salin `.env.example` menjadi `.env`, buat database PostgreSQL, lalu isi `DATABASE_URL` dan `ADMIN_INITIAL_PIN` dengan nilai sendiri. `ADMIN_INITIAL_PIN` menjadi password awal akun `admin` dan hanya digunakan ketika database pertama kali diinisialisasi; mengganti variabel sesudah itu tidak mengubah password yang sudah tersimpan.
+Gunakan Node.js 24 dan PostgreSQL. Salin `.env.example` menjadi `.env`, buat database PostgreSQL, lalu isi `DATABASE_URL` dan `ADMIN_INITIAL_PIN` dengan nilai sendiri. `ADMIN_INITIAL_PIN` menjadi password awal akun `admin` (serta akun lain dari [data awal](#data-awal-masjid)) dan hanya digunakan ketika database pertama kali diinisialisasi; mengganti variabel sesudah itu tidak mengubah password yang sudah tersimpan.
 
 Bila database dipakai bersama proyek lain, buat schema sendiri (misalnya `CREATE SCHEMA masjid_display;`) lalu tambahkan `?options=-c%20search_path%3Dmasjid_display` di akhir `DATABASE_URL`. Tabel aplikasi akan dibuat di schema tersebut.
 
@@ -19,10 +19,16 @@ Buka `http://localhost:3000/display` untuk TV 1 (`/display/2` dan `/display/3` u
 
 ## Data awal masjid
 
-Data awal diambil dari portal maslam.id masjid ini (28 November 2026). Gambarnya disimpan di `public/masjid/` dan ikut ter-deploy bersama aplikasi.
+Data uji coba masjid disimpan di `db/data-awal.json` dan ikut ter-push bersama kode. Saat aplikasi pertama kali terhubung ke database yang masih kosong (belum ada pengaturan maupun pengguna), seluruh isinya dimasukkan dalam satu transaksi. Database yang sudah berisi tidak pernah ditimpa, sehingga perubahan pengurus di server tetap aman saat aplikasi diperbarui.
+
+- **Yang ikut**: pengaturan, akun pengguna beserta perannya, slide, pengurus, pengumuman, ayat, kategori dan transaksi kas, pembicara, kajian, petugas Jum'at, tarawih, Ied, nama dan pengaturan tiap TV beserta urutan tampilannya, riwayat aktivitas, serta cache jadwal sholat.
+- **Yang tidak ikut**: sesi login, hash password, dan kunci layar TV, karena repositori ini publik. Server membuat kunci layar baru, jadi ambil tautan layar dari menu Tampilan. Semua akun dari data awal, termasuk akun uji `bendahara`, `konten`, dan `operator`, memakai `ADMIN_INITIAL_PIN` server sebagai password awal. Ganti password akun-akun itu dari menu Pengguna, atau nonaktifkan akun uji yang tidak dipakai.
+- **Memperbarui**: setelah mengubah data di database lokal, jalankan `npm run data:export` (memakai `DATABASE_URL` dari `.env`), lalu commit dan push `db/data-awal.json`. Hanya database yang masih kosong yang mengambil versi terbaru; server yang sudah berjalan tetap memakai datanya sendiri.
+
+Isi awalnya diambil dari portal maslam.id masjid ini (28 November 2026). Gambarnya disimpan di `public/masjid/` dan ikut ter-deploy bersama aplikasi.
 
 - **Pengaturan**: nama, alamat, koordinat, logo, dan QRIS (a.n. BE Masjid Subulussalam) menjadi nilai bawaan sampai pengurus menyimpan perubahan di Pengaturan.
-- **Konten**: empat slide, dua pengurus, serta pengumuman kultum rutin dan media sosial masjid di teks berjalan. Konten ini dibuat sekali saat aplikasi pertama kali terhubung ke database, hanya bila tabelnya masih kosong, dan tidak dibuat lagi setelah dihapus. Poster khatib Jum'at 24 Juli 2026 disimpan sebagai slide nonaktif karena tanggalnya sudah lewat.
+- **Konten**: empat slide, dua pengurus, serta pengumuman kultum rutin dan media sosial masjid di teks berjalan. Database lama yang dibuat sebelum ada `db/data-awal.json` juga mendapat konten ini sekali, hanya bila tabelnya masih kosong, dan tidak dibuat lagi setelah dihapus. Poster khatib Jum'at 24 Juli 2026 disimpan sebagai slide nonaktif karena tanggalnya sudah lewat.
 - Nomor telepon, email, kategori fasilitas, satuan, dan jatuh tempo dari portal tidak dipakai karena aplikasi ini tidak memiliki fiturnya.
 
 ## Simulasi tanpa database
@@ -39,8 +45,8 @@ Pemilih **Tema layar** di `/demo` juga berlaku untuk tautan layar penuh. Contoh:
 
 Siapkan domain yang mengarah ke VPS, Docker Compose, Nginx, Certbot dan akses ke port 80/443. Jalankan **satu replika aplikasi**: realtime, status TV, dan siaran kamera saat ini disimpan dalam memori proses dan tidak mendukung beberapa replika.
 
-1. Salin `.env.example` ke `.env`. Isi `POSTGRES_PASSWORD` dengan password acak alfanumerik panjang dan `ADMIN_INITIAL_PIN` dengan password awal akun `admin` yang kuat. Jangan membagikan atau mengunggah `.env`. `DATABASE_URL` lokal tidak dipakai oleh Compose.
-2. Jalankan `docker compose up -d --build`. PostgreSQL hanya dapat diakses dalam jaringan Docker; aplikasi terikat ke `127.0.0.1:3000`.
+1. Salin `.env.example` ke `.env`. Isi `POSTGRES_PASSWORD` dengan password acak alfanumerik panjang dan `ADMIN_INITIAL_PIN` dengan password awal yang kuat untuk akun `admin` dan akun lain dari data awal. Jangan membagikan atau mengunggah `.env`. `DATABASE_URL` lokal tidak dipakai oleh Compose.
+2. Jalankan `docker compose up -d --build`. PostgreSQL hanya dapat diakses dalam jaringan Docker; aplikasi terikat ke `127.0.0.1:3000`. Pada akses pertama, database yang masih kosong otomatis diisi dari `db/data-awal.json`.
 3. Salin `deploy/nginx.conf` ke konfigurasi situs Nginx pada host, ganti `masjid.example.com` dengan domain sebenarnya, aktifkan situs, lalu jalankan `sudo nginx -t` dan muat ulang Nginx.
 4. Pasang sertifikat menggunakan `sudo certbot --nginx -d DOMAIN`, lalu pastikan pembaruan otomatis Certbot aktif. Jangan gunakan panel admin melalui HTTP publik.
 5. Buka `https://DOMAIN/admin` di HP atau laptop, lalu buka **tautan layar** dari menu Tampilan (misalnya `https://DOMAIN/display/2?kunci=…`) di browser TV landscape. Gunakan mode layar penuh atau kiosk; perangkat TV dan VPS membutuhkan internet untuk pembaruan dan YouTube. Agar suara Live Ka'bah langsung menyala tanpa perlu mengetuk layar, jalankan Chrome dengan opsi autoplay, misalnya `chrome --kiosk --autoplay-policy=no-user-gesture-required "https://DOMAIN/display/1?kunci=…"`.

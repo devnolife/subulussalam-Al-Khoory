@@ -1,0 +1,1266 @@
+{
+  "exportedAt": "2026-11-29T17:02:57.872Z",
+  "tables": {
+    "settings": [
+      {
+        "key": "seed:announcements",
+        "value": true
+      },
+      {
+        "key": "seed:boardMembers",
+        "value": true
+      },
+      {
+        "key": "seed:financeCategories",
+        "value": true
+      },
+      {
+        "key": "seed:slides",
+        "value": true
+      }
+    ],
+    "users": [
+      {
+        "id": 1,
+        "username": "admin",
+        "name": "Administrator",
+        "role": "admin",
+        "active": true,
+        "created_at": "2026-11-28T11:22:12.88775+08:00",
+        "last_login_at": "2026-11-28T21:22:56.143261+08:00"
+      },
+      {
+        "id": 2,
+        "username": "bendahara",
+        "name": "Bendahara (akun uji)",
+        "role": "bendahara",
+        "active": true,
+        "created_at": "2026-11-28T13:45:05.026874+08:00",
+        "last_login_at": "2026-11-28T19:31:41.645754+08:00"
+      },
+      {
+        "id": 3,
+        "username": "konten",
+        "name": "Tim Konten (akun uji)",
+        "role": "konten",
+        "active": true,
+        "created_at": "2026-11-28T13:45:05.14455+08:00",
+        "last_login_at": "2026-11-28T19:36:01.561244+08:00"
+      },
+      {
+        "id": 4,
+        "username": "operator",
+        "name": "Operator TV (akun uji)",
+        "role": "operator",
+        "active": true,
+        "created_at": "2026-11-28T13:45:05.259376+08:00",
+        "last_login_at": "2026-11-28T19:37:03.900972+08:00"
+      }
+    ],
+    "finance_categories": [
+      {
+        "id": 1,
+        "name": "Kotak amal Jumat",
+        "kind": "in",
+        "ziswaf": "infaq",
+        "active": true,
+        "sort": 0
+      },
+      {
+        "id": 2,
+        "name": "Infaq umum",
+        "kind": "in",
+        "ziswaf": "infaq",
+        "active": true,
+        "sort": 1
+      },
+      {
+        "id": 3,
+        "name": "Sedekah",
+        "kind": "in",
+        "ziswaf": "sedekah",
+        "active": true,
+        "sort": 2
+      },
+      {
+        "id": 4,
+        "name": "Zakat mal",
+        "kind": "in",
+        "ziswaf": "zakat",
+        "active": true,
+        "sort": 3
+      },
+      {
+        "id": 5,
+        "name": "Zakat fitrah",
+        "kind": "in",
+        "ziswaf": "zakat",
+        "active": true,
+        "sort": 4
+      },
+      {
+        "id": 6,
+        "name": "Wakaf",
+        "kind": "in",
+        "ziswaf": "wakaf",
+        "active": true,
+        "sort": 5
+      },
+      {
+        "id": 7,
+        "name": "Donasi kegiatan",
+        "kind": "in",
+        "ziswaf": null,
+        "active": true,
+        "sort": 6
+      },
+      {
+        "id": 8,
+        "name": "Pemasukan lain",
+        "kind": "in",
+        "ziswaf": null,
+        "active": true,
+        "sort": 7
+      },
+      {
+        "id": 9,
+        "name": "Listrik, air & internet",
+        "kind": "out",
+        "ziswaf": null,
+        "active": true,
+        "sort": 8
+      },
+      {
+        "id": 10,
+        "name": "Kebersihan & perawatan",
+        "kind": "out",
+        "ziswaf": null,
+        "active": true,
+        "sort": 9
+      },
+      {
+        "id": 11,
+        "name": "Kegiatan dakwah",
+        "kind": "out",
+        "ziswaf": null,
+        "active": true,
+        "sort": 10
+      },
+      {
+        "id": 12,
+        "name": "Honor petugas",
+        "kind": "out",
+        "ziswaf": null,
+        "active": true,
+        "sort": 11
+      },
+      {
+        "id": 13,
+        "name": "Penyaluran zakat",
+        "kind": "out",
+        "ziswaf": "zakat",
+        "active": true,
+        "sort": 12
+      },
+      {
+        "id": 14,
+        "name": "Santunan & sedekah",
+        "kind": "out",
+        "ziswaf": "sedekah",
+        "active": true,
+        "sort": 13
+      },
+      {
+        "id": 15,
+        "name": "Pembangunan (wakaf)",
+        "kind": "out",
+        "ziswaf": "wakaf",
+        "active": true,
+        "sort": 14
+      },
+      {
+        "id": 16,
+        "name": "Pengeluaran lain",
+        "kind": "out",
+        "ziswaf": null,
+        "active": true,
+        "sort": 15
+      }
+    ],
+    "finance": [],
+    "speakers": [],
+    "kajian": [],
+    "jumat": [],
+    "tarawih": [],
+    "ied": [],
+    "announcements": [
+      {
+        "id": 1,
+        "title": "Kegiatan Rutin",
+        "body": "Hadirilah Kultum Setiap Shalat Duhur",
+        "show_ticker": true,
+        "show_panel": true,
+        "active": true,
+        "ends_at": null,
+        "sort": 0
+      },
+      {
+        "id": 2,
+        "title": "Media Sosial",
+        "body": "Instagram @masjid_subulussalam_alkhoory · TikTok @mesjid.subulussalam",
+        "show_ticker": true,
+        "show_panel": false,
+        "active": true,
+        "ends_at": null,
+        "sort": 1
+      }
+    ],
+    "verses": [
+      {
+        "id": 1,
+        "arabic": "إِنَّمَا يَعْمُرُ مَسَاجِدَ اللَّهِ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ",
+        "translation": "Hanyalah yang memakmurkan masjid-masjid Allah ialah orang-orang yang beriman kepada Allah dan hari kemudian.",
+        "source": "QS. At-Taubah: 18",
+        "active": true
+      },
+      {
+        "id": 2,
+        "arabic": "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+        "translation": "Maka sesungguhnya bersama kesulitan ada kemudahan. Sesungguhnya bersama kesulitan ada kemudahan.",
+        "source": "QS. Al-Insyirah: 5–6",
+        "active": true
+      },
+      {
+        "id": 3,
+        "arabic": "وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ وَارْكَعُوا مَعَ الرَّاكِعِينَ",
+        "translation": "Dan dirikanlah shalat, tunaikanlah zakat, dan rukuklah beserta orang-orang yang rukuk.",
+        "source": "QS. Al-Baqarah: 43",
+        "active": true
+      },
+      {
+        "id": 4,
+        "arabic": "طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ",
+        "translation": "Menuntut ilmu itu wajib atas setiap muslim.",
+        "source": "HR. Ibnu Majah",
+        "active": true
+      },
+      {
+        "id": 5,
+        "arabic": "خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ",
+        "translation": "Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya.",
+        "source": "HR. Ahmad & Ath-Thabrani",
+        "active": true
+      }
+    ],
+    "slides": [
+      {
+        "id": 1,
+        "image": "/masjid/slide/masjid-subulussalam-al-khoory.jpg",
+        "caption": "Masjid Subulussalam Al-Khoory",
+        "active": true,
+        "sort": 0
+      },
+      {
+        "id": 2,
+        "image": "/masjid/slide/kultum-rutin.jpg",
+        "caption": "Kultum Rutin",
+        "active": true,
+        "sort": 1
+      },
+      {
+        "id": 3,
+        "image": "/masjid/slide/khatib-jumat-2026-07-24.jpg",
+        "caption": "Khatib Jum'at",
+        "active": false,
+        "sort": 2
+      },
+      {
+        "id": 4,
+        "image": "/masjid/slide/gambar-masjid.jpg",
+        "caption": "Gambar Masjid",
+        "active": true,
+        "sort": 3
+      }
+    ],
+    "board_members": [
+      {
+        "id": 1,
+        "name": "Dr. Muktashim Billah, Lc., M.H.",
+        "position": "Ketua",
+        "photo": "",
+        "active": true,
+        "sort": 0
+      },
+      {
+        "id": 2,
+        "name": "Mursalim, S.Pd.",
+        "position": "",
+        "photo": "",
+        "active": true,
+        "sort": 1
+      }
+    ],
+    "displays": [
+      {
+        "id": 1,
+        "name": "TV 1",
+        "camera_mode": "replace",
+        "sound": true,
+        "override_type": null,
+        "override_until": null
+      },
+      {
+        "id": 2,
+        "name": "TV 2",
+        "camera_mode": "replace",
+        "sound": true,
+        "override_type": "kabah",
+        "override_until": 1795873089827
+      },
+      {
+        "id": 3,
+        "name": "TV 3",
+        "camera_mode": "replace",
+        "sound": true,
+        "override_type": "kabah",
+        "override_until": 1795873089827
+      }
+    ],
+    "playlist_items": [
+      {
+        "id": 1,
+        "type": "kabah",
+        "duration_sec": 60,
+        "sort": 0,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 2,
+        "type": "slides",
+        "duration_sec": 10,
+        "sort": 1,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 3,
+        "type": "kajian",
+        "duration_sec": 15,
+        "sort": 2,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 4,
+        "type": "jumat",
+        "duration_sec": 15,
+        "sort": 3,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 5,
+        "type": "ayat",
+        "duration_sec": 20,
+        "sort": 4,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 6,
+        "type": "kas",
+        "duration_sec": 15,
+        "sort": 5,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 7,
+        "type": "qris",
+        "duration_sec": 15,
+        "sort": 6,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 8,
+        "type": "pengumuman",
+        "duration_sec": 15,
+        "sort": 7,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 9,
+        "type": "haribesar",
+        "duration_sec": 15,
+        "sort": 8,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 10,
+        "type": "donatur",
+        "duration_sec": 15,
+        "sort": 9,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 11,
+        "type": "pengurus",
+        "duration_sec": 15,
+        "sort": 10,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 12,
+        "type": "ramadhan",
+        "duration_sec": 20,
+        "sort": 11,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 1
+      },
+      {
+        "id": 73,
+        "type": "kabah",
+        "duration_sec": 60,
+        "sort": 0,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 74,
+        "type": "slides",
+        "duration_sec": 10,
+        "sort": 1,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 75,
+        "type": "kajian",
+        "duration_sec": 15,
+        "sort": 2,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 76,
+        "type": "jumat",
+        "duration_sec": 15,
+        "sort": 3,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 77,
+        "type": "ayat",
+        "duration_sec": 20,
+        "sort": 4,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 78,
+        "type": "qris",
+        "duration_sec": 15,
+        "sort": 6,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 79,
+        "type": "pengumuman",
+        "duration_sec": 15,
+        "sort": 7,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 80,
+        "type": "haribesar",
+        "duration_sec": 15,
+        "sort": 8,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 81,
+        "type": "donatur",
+        "duration_sec": 15,
+        "sort": 9,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 82,
+        "type": "pengurus",
+        "duration_sec": 15,
+        "sort": 10,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 83,
+        "type": "ramadhan",
+        "duration_sec": 20,
+        "sort": 11,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 84,
+        "type": "kas",
+        "duration_sec": 15,
+        "sort": 5,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 2
+      },
+      {
+        "id": 85,
+        "type": "kabah",
+        "duration_sec": 60,
+        "sort": 0,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 86,
+        "type": "slides",
+        "duration_sec": 10,
+        "sort": 1,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 87,
+        "type": "kajian",
+        "duration_sec": 15,
+        "sort": 2,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 88,
+        "type": "jumat",
+        "duration_sec": 15,
+        "sort": 3,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 89,
+        "type": "ayat",
+        "duration_sec": 20,
+        "sort": 4,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 90,
+        "type": "qris",
+        "duration_sec": 15,
+        "sort": 6,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 91,
+        "type": "pengumuman",
+        "duration_sec": 15,
+        "sort": 7,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 92,
+        "type": "haribesar",
+        "duration_sec": 15,
+        "sort": 8,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 93,
+        "type": "donatur",
+        "duration_sec": 15,
+        "sort": 9,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 94,
+        "type": "pengurus",
+        "duration_sec": 15,
+        "sort": 10,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 95,
+        "type": "ramadhan",
+        "duration_sec": 20,
+        "sort": 11,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      },
+      {
+        "id": 96,
+        "type": "kas",
+        "duration_sec": 15,
+        "sort": 5,
+        "enabled": true,
+        "pinned": false,
+        "display_id": 3
+      }
+    ],
+    "audit_log": [
+      {
+        "id": 37,
+        "at": "2026-11-28T13:45:04.521324+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 38,
+        "at": "2026-11-28T13:45:05.037933+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "user.create",
+        "target": "pengguna:bendahara",
+        "detail": "Bendahara (akun uji) sebagai Bendahara"
+      },
+      {
+        "id": 39,
+        "at": "2026-11-28T13:45:05.153921+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "user.create",
+        "target": "pengguna:konten",
+        "detail": "Tim Konten (akun uji) sebagai Konten"
+      },
+      {
+        "id": 40,
+        "at": "2026-11-28T13:45:05.270431+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "user.create",
+        "target": "pengguna:operator",
+        "detail": "Operator TV (akun uji) sebagai Operator TV"
+      },
+      {
+        "id": 41,
+        "at": "2026-11-28T13:45:05.387963+08:00",
+        "user_id": 2,
+        "username": "bendahara",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 42,
+        "at": "2026-11-28T13:45:06.208952+08:00",
+        "user_id": 2,
+        "username": "bendahara",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 43,
+        "at": "2026-11-28T13:45:06.310802+08:00",
+        "user_id": 3,
+        "username": "konten",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 44,
+        "at": "2026-11-28T13:45:06.598604+08:00",
+        "user_id": 3,
+        "username": "konten",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 45,
+        "at": "2026-11-28T13:45:06.712278+08:00",
+        "user_id": 4,
+        "username": "operator",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 46,
+        "at": "2026-11-28T13:45:06.892529+08:00",
+        "user_id": 4,
+        "username": "operator",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 47,
+        "at": "2026-11-28T13:45:06.913421+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 48,
+        "at": "2026-11-28T13:45:32.994805+08:00",
+        "user_id": 4,
+        "username": "operator",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 49,
+        "at": "2026-11-28T19:04:49.800193+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 50,
+        "at": "2026-11-28T19:07:43.499435+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 51,
+        "at": "2026-11-28T19:31:41.469242+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 52,
+        "at": "2026-11-28T19:31:41.670491+08:00",
+        "user_id": 2,
+        "username": "bendahara",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 53,
+        "at": "2026-11-28T19:36:01.404655+08:00",
+        "user_id": 2,
+        "username": "bendahara",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 54,
+        "at": "2026-11-28T19:36:01.578864+08:00",
+        "user_id": 3,
+        "username": "konten",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 55,
+        "at": "2026-11-28T19:37:03.755286+08:00",
+        "user_id": 3,
+        "username": "konten",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 56,
+        "at": "2026-11-28T19:37:03.911278+08:00",
+        "user_id": 4,
+        "username": "operator",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 57,
+        "at": "2026-11-28T19:38:32.139427+08:00",
+        "user_id": 4,
+        "username": "operator",
+        "action": "logout",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 58,
+        "at": "2026-11-28T21:22:56.177476+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "login",
+        "target": "",
+        "detail": ""
+      },
+      {
+        "id": 59,
+        "at": "2026-11-28T21:23:09.834813+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "command",
+        "target": "show",
+        "detail": "Tampilkan Live Ka'bah di semua layar TV selama 15 menit"
+      },
+      {
+        "id": 60,
+        "at": "2026-11-28T21:23:13.264671+08:00",
+        "user_id": 1,
+        "username": "admin",
+        "action": "command",
+        "target": "clearShow",
+        "detail": "Kembali ke urutan tampilan di TV 1"
+      }
+    ],
+    "prayer_cache": [
+      {
+        "date": "2026-11-01",
+        "times": {
+          "isya": "19:09",
+          "ashar": "15:05",
+          "imsak": "04:10",
+          "subuh": "04:20",
+          "dzuhur": "11:49",
+          "terbit": "05:34",
+          "maghrib": "17:58"
+        },
+        "fetched_at": "2026-11-28T11:22:13.257012+08:00"
+      },
+      {
+        "date": "2026-11-02",
+        "times": {
+          "isya": "19:09",
+          "ashar": "15:06",
+          "imsak": "04:09",
+          "subuh": "04:19",
+          "dzuhur": "11:49",
+          "terbit": "05:34",
+          "maghrib": "17:58"
+        },
+        "fetched_at": "2026-11-28T11:22:13.258301+08:00"
+      },
+      {
+        "date": "2026-11-03",
+        "times": {
+          "isya": "19:09",
+          "ashar": "15:06",
+          "imsak": "04:09",
+          "subuh": "04:19",
+          "dzuhur": "11:49",
+          "terbit": "05:34",
+          "maghrib": "17:58"
+        },
+        "fetched_at": "2026-11-28T11:22:13.258904+08:00"
+      },
+      {
+        "date": "2026-11-04",
+        "times": {
+          "isya": "19:10",
+          "ashar": "15:07",
+          "imsak": "04:09",
+          "subuh": "04:19",
+          "dzuhur": "11:49",
+          "terbit": "05:34",
+          "maghrib": "17:58"
+        },
+        "fetched_at": "2026-11-28T11:22:13.259356+08:00"
+      },
+      {
+        "date": "2026-11-05",
+        "times": {
+          "isya": "19:10",
+          "ashar": "15:07",
+          "imsak": "04:09",
+          "subuh": "04:19",
+          "dzuhur": "11:49",
+          "terbit": "05:33",
+          "maghrib": "17:58"
+        },
+        "fetched_at": "2026-11-28T11:22:13.259936+08:00"
+      },
+      {
+        "date": "2026-11-06",
+        "times": {
+          "isya": "19:10",
+          "ashar": "15:07",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:49",
+          "terbit": "05:33",
+          "maghrib": "17:59"
+        },
+        "fetched_at": "2026-11-28T11:22:13.260417+08:00"
+      },
+      {
+        "date": "2026-11-07",
+        "times": {
+          "isya": "19:10",
+          "ashar": "15:08",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:49",
+          "terbit": "05:33",
+          "maghrib": "17:59"
+        },
+        "fetched_at": "2026-11-28T11:22:13.260959+08:00"
+      },
+      {
+        "date": "2026-11-08",
+        "times": {
+          "isya": "19:11",
+          "ashar": "15:08",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "17:59"
+        },
+        "fetched_at": "2026-11-28T11:22:13.261519+08:00"
+      },
+      {
+        "date": "2026-11-09",
+        "times": {
+          "isya": "19:11",
+          "ashar": "15:09",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "17:59"
+        },
+        "fetched_at": "2026-11-28T11:22:13.261914+08:00"
+      },
+      {
+        "date": "2026-11-10",
+        "times": {
+          "isya": "19:11",
+          "ashar": "15:09",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "17:59"
+        },
+        "fetched_at": "2026-11-28T11:22:13.262303+08:00"
+      },
+      {
+        "date": "2026-11-11",
+        "times": {
+          "isya": "19:12",
+          "ashar": "15:10",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "18:00"
+        },
+        "fetched_at": "2026-11-28T11:22:13.26268+08:00"
+      },
+      {
+        "date": "2026-11-12",
+        "times": {
+          "isya": "19:12",
+          "ashar": "15:10",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "18:00"
+        },
+        "fetched_at": "2026-11-28T11:22:13.263091+08:00"
+      },
+      {
+        "date": "2026-11-13",
+        "times": {
+          "isya": "19:12",
+          "ashar": "15:11",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "18:00"
+        },
+        "fetched_at": "2026-11-28T11:22:13.263507+08:00"
+      },
+      {
+        "date": "2026-11-14",
+        "times": {
+          "isya": "19:13",
+          "ashar": "15:11",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "18:00"
+        },
+        "fetched_at": "2026-11-28T11:22:13.263809+08:00"
+      },
+      {
+        "date": "2026-11-15",
+        "times": {
+          "isya": "19:13",
+          "ashar": "15:11",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:50",
+          "terbit": "05:33",
+          "maghrib": "18:01"
+        },
+        "fetched_at": "2026-11-28T11:22:13.264124+08:00"
+      },
+      {
+        "date": "2026-11-16",
+        "times": {
+          "isya": "19:14",
+          "ashar": "15:12",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:51",
+          "terbit": "05:33",
+          "maghrib": "18:01"
+        },
+        "fetched_at": "2026-11-28T11:22:13.264439+08:00"
+      },
+      {
+        "date": "2026-11-17",
+        "times": {
+          "isya": "19:14",
+          "ashar": "15:12",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:51",
+          "terbit": "05:33",
+          "maghrib": "18:01"
+        },
+        "fetched_at": "2026-11-28T11:22:13.264797+08:00"
+      },
+      {
+        "date": "2026-11-18",
+        "times": {
+          "isya": "19:14",
+          "ashar": "15:13",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:51",
+          "terbit": "05:33",
+          "maghrib": "18:01"
+        },
+        "fetched_at": "2026-11-28T11:22:13.265103+08:00"
+      },
+      {
+        "date": "2026-11-19",
+        "times": {
+          "isya": "19:15",
+          "ashar": "15:13",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:51",
+          "terbit": "05:34",
+          "maghrib": "18:02"
+        },
+        "fetched_at": "2026-11-28T11:22:13.265435+08:00"
+      },
+      {
+        "date": "2026-11-20",
+        "times": {
+          "isya": "19:15",
+          "ashar": "15:14",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:51",
+          "terbit": "05:34",
+          "maghrib": "18:02"
+        },
+        "fetched_at": "2026-11-28T11:22:13.265732+08:00"
+      },
+      {
+        "date": "2026-11-21",
+        "times": {
+          "isya": "19:16",
+          "ashar": "15:14",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:52",
+          "terbit": "05:34",
+          "maghrib": "18:02"
+        },
+        "fetched_at": "2026-11-28T11:22:13.266045+08:00"
+      },
+      {
+        "date": "2026-11-22",
+        "times": {
+          "isya": "19:16",
+          "ashar": "15:15",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:52",
+          "terbit": "05:34",
+          "maghrib": "18:03"
+        },
+        "fetched_at": "2026-11-28T11:22:13.266388+08:00"
+      },
+      {
+        "date": "2026-11-23",
+        "times": {
+          "isya": "19:17",
+          "ashar": "15:15",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:52",
+          "terbit": "05:34",
+          "maghrib": "18:03"
+        },
+        "fetched_at": "2026-11-28T11:22:13.266722+08:00"
+      },
+      {
+        "date": "2026-11-24",
+        "times": {
+          "isya": "19:17",
+          "ashar": "15:16",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:52",
+          "terbit": "05:34",
+          "maghrib": "18:03"
+        },
+        "fetched_at": "2026-11-28T11:22:13.267233+08:00"
+      },
+      {
+        "date": "2026-11-25",
+        "times": {
+          "isya": "19:18",
+          "ashar": "15:16",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:53",
+          "terbit": "05:35",
+          "maghrib": "18:04"
+        },
+        "fetched_at": "2026-11-28T11:22:13.267628+08:00"
+      },
+      {
+        "date": "2026-11-26",
+        "times": {
+          "isya": "19:18",
+          "ashar": "15:17",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:53",
+          "terbit": "05:35",
+          "maghrib": "18:04"
+        },
+        "fetched_at": "2026-11-28T11:22:13.267916+08:00"
+      },
+      {
+        "date": "2026-11-27",
+        "times": {
+          "isya": "19:19",
+          "ashar": "15:17",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:53",
+          "terbit": "05:35",
+          "maghrib": "18:05"
+        },
+        "fetched_at": "2026-11-28T11:22:13.268333+08:00"
+      },
+      {
+        "date": "2026-11-28",
+        "times": {
+          "isya": "19:19",
+          "ashar": "15:18",
+          "imsak": "04:07",
+          "subuh": "04:17",
+          "dzuhur": "11:54",
+          "terbit": "05:35",
+          "maghrib": "18:05"
+        },
+        "fetched_at": "2026-11-28T11:22:13.268707+08:00"
+      },
+      {
+        "date": "2026-11-29",
+        "times": {
+          "isya": "19:20",
+          "ashar": "15:18",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:54",
+          "terbit": "05:35",
+          "maghrib": "18:06"
+        },
+        "fetched_at": "2026-11-28T11:22:13.269041+08:00"
+      },
+      {
+        "date": "2026-11-30",
+        "times": {
+          "isya": "19:20",
+          "ashar": "15:19",
+          "imsak": "04:08",
+          "subuh": "04:18",
+          "dzuhur": "11:54",
+          "terbit": "05:36",
+          "maghrib": "18:06"
+        },
+        "fetched_at": "2026-11-28T11:22:13.269406+08:00"
+      }
+    ]
+  }
+}
