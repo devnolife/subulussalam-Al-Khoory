@@ -58,7 +58,7 @@ function ZiswafGrid({ rows, year, wide }: { rows: DisplayState["finance"]["ziswa
               <dt className="text-[16px] font-semibold text-sky-200/70">Penyaluran bulan ini</dt>
               <dd className="text-[26px] leading-tight font-extrabold text-rose-300 tabular-nums">{short(z.monthOut)}</dd>
             </div>
-            <div className="flex items-baseline gap-2 border-t border-white/10 pt-2 text-[17px] whitespace-nowrap text-sky-100/80 tabular-nums">
+            <div className="flex items-baseline gap-2 border-t border-tv-detail/10 pt-2 text-[17px] whitespace-nowrap text-sky-100/80 tabular-nums">
               <dt>Tahun {year}</dt>
               <dd className="font-bold text-emerald-300">{z.yearIn > 0 ? `+${compact(z.yearIn)}` : "0"}</dd>
               <dd className="font-bold text-rose-300">{z.yearOut > 0 ? `−${compact(z.yearOut)}` : "0"}</dd>

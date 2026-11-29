@@ -136,7 +136,7 @@ export function MainPanel({ state, now }: { state: DisplayState; now: number }) 
               <span key={item.type} className="h-2.5 w-14 overflow-hidden rounded-full bg-white/20">
                 <span
                   key={cursor.startedAt}
-                  className="block h-full origin-left rounded-full bg-gold-400"
+                  className="block h-full origin-left rounded-full bg-gold-fill"
                   style={{ animation: `progress ${duration}s linear both` }}
                 />
               </span>

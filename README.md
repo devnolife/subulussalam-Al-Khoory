@@ -33,6 +33,8 @@ Pilih panel dan kondisi layar pada halaman tersebut untuk melihat contoh kegiata
 
 Semua data hanya contoh; QRIS tidak bisa dipindai, cuaca bukan data aktual, dan jadwal sholat hanya perkiraan. Panel Live Ka'bah memutar siaran YouTube asli. Simulasi hanya pratinjau: panel admin, upload, dan realtime antarperangkat tetap memerlukan layanan operasional dan tidak disimulasikan. `/admin` dan `/display` biasa tetap memerlukan database; simulasi tidak menulis ke sana. Jangan mengaktifkan `DEMO_MODE` pada deployment operasional.
 
+Pemilih **Tema layar** di `/demo` juga berlaku untuk tautan layar penuh. Contoh: `/display?demo=1&module=kas&tema=marun` membuka simulasi laporan kas dalam tema Marun tanpa mengubah TV mana pun.
+
 ## Deploy VPS
 
 Siapkan domain yang mengarah ke VPS, Docker Compose, Nginx, Certbot dan akses ke port 80/443. Jalankan **satu replika aplikasi**: realtime, status TV, dan siaran kamera saat ini disimpan dalam memori proses dan tidak mendukung beberapa replika.
@@ -51,6 +53,7 @@ Aplikasi melayani tiga layar: `/display/1`, `/display/2`, dan `/display/3` (`/di
 
 - **Urutan tampilan**: modul yang tampil, urutannya, durasi, dan sematan. Saat aplikasi lama diperbarui, urutan yang sudah ada menjadi milik TV 1 dan disalin ke TV 2 dan TV 3.
 - **Nama layar**, misalnya "Ruang utama" atau "Selasar", agar mudah dikenali di Remote.
+- **Tema layar**: pertahankan **Bawaan masjid**, atau pilih **Klasik** (putih dan navy), **Zamrud** (hijau muda dan zamrud), **Malam** (biru gelap dan krem), atau **Marun** (krem dan merah marun). Pilihan disimpan per TV dan langsung terlihat di pratinjau serta layar terkait. TV yang belum diubah tetap memakai tampilan lama.
 - **Siaran kamera masjid**: *Gantikan Live Ka'bah* (bawaan, kamera tampil pada giliran Live Ka'bah), *Tampilkan terus selama siaran*, atau *Jangan tampilkan kamera*.
 - **Suara video** untuk Live Ka'bah dan siaran kamera. Matikan pada TV yang berdekatan agar suara tidak dobel.
 

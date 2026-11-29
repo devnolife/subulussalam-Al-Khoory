@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tv-themes.css";
 
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -25,6 +26,8 @@
   --color-gold-300: #ffdf9a;
   --color-gold-400: #f2c56c;
   --color-gold-500: #cca153;
+  --color-gold-fill: var(--color-gold-400);
+  --color-tv-detail: var(--color-white);
 
   /* Warna peran (lihat DESIGN.md): zamrud = keuangan & ZISWAF, ungu = kalender & musim, bata = pengumuman & bahaya */
   --color-zamrud-200: #c4e4d5;
@@ -203,7 +206,7 @@
 
   .card-gold {
     color: var(--color-navy-950);
-    background-color: var(--color-gold-400);
+    background-color: var(--color-gold-fill);
   }
 
   /* Kotak di dalam kartu */

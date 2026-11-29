@@ -58,7 +58,7 @@ export function StreamNotice({ title, icon = Radio, children }: { title: string;
 /** Lencana LIVE + lokasi siaran di pojok kiri atas video. */
 export function LiveBadges({ place }: { place: string }) {
   return (
-    <div className="pointer-events-none absolute top-6 left-6 flex items-center gap-3">
+    <div className="tv-on-dark pointer-events-none absolute top-6 left-6 flex items-center gap-3">
       <span className="flex items-center gap-2.5 rounded-lg bg-bata-700 px-4 py-2.5 text-[20px] leading-none font-bold tracking-[0.08em] text-white">
         <span className="size-3 animate-soft-pulse rounded-full bg-white" />
         LIVE
@@ -76,7 +76,7 @@ export function SoundHint() {
   return (
     <p
       role="status"
-      className="pointer-events-none absolute bottom-8 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gold-400 px-6 py-3.5 text-[22px] leading-none font-bold whitespace-nowrap text-navy-950"
+      className="pointer-events-none absolute bottom-8 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gold-fill px-6 py-3.5 text-[22px] leading-none font-bold whitespace-nowrap text-navy-950"
     >
       <VolumeX className="size-6.5 shrink-0" aria-hidden="true" />
       Tekan layar atau tombol apa saja untuk menyalakan suara
@@ -236,7 +236,7 @@ export function SlidesPanel({ state, perSlideSec }: P & { perSlideSec: number })
   const slide = slides[index];
   if (!slide) return null;
   return (
-    <div className="relative size-full overflow-hidden bg-navy-950">
+    <div className="tv-on-dark relative size-full overflow-hidden bg-navy-950">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         key={slide.id}
@@ -275,7 +275,7 @@ export function KajianPanel({ state, now }: P & { now: number }) {
         meta={todayCount ? `${todayCount} hari ini · ${list.length} agenda` : `${list.length} agenda`}
       />
       <div className={`grid min-h-0 flex-1 gap-5 ${others.length ? "grid-cols-[1.15fr_1fr]" : "grid-cols-1"}`}>
-        <article className="relative isolate grid min-h-0 overflow-hidden rounded-xl bg-royal-700">
+        <article className="card-brand relative isolate grid min-h-0 overflow-hidden rounded-xl">
           {featured.banner && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={featured.banner} alt="" className="absolute inset-0 size-full object-cover" />
@@ -430,7 +430,7 @@ function RecentList({ items }: { items: DisplayState["finance"]["recent"] }) {
       {items.map((r) => {
         const isIn = r.kind === "in";
         return (
-          <li key={r.id} className="flex items-center gap-4 border-b border-white/8 py-3.5 last:border-b-0">
+          <li key={r.id} className="flex items-center gap-4 border-b border-tv-detail/8 py-3.5 last:border-b-0">
             <span
               className={`grid size-12 shrink-0 place-items-center rounded-[16px] ${
                 isIn ? "bg-emerald-400/15 text-emerald-300" : "bg-rose-400/15 text-rose-300"
@@ -442,7 +442,7 @@ function RecentList({ items }: { items: DisplayState["finance"]["recent"] }) {
               <span className="block truncate text-[22px] font-semibold">
                 {r.description || r.category || (isIn ? "Pemasukan" : "Pengeluaran")}
               </span>
-              <span className="block truncate text-[17px] text-sky-200/65">
+              <span className="block truncate text-[17px] text-muted">
                 {[formatDateStr(r.date), r.description ? r.category : null].filter(Boolean).join(" · ")}
               </span>
             </span>
@@ -507,7 +507,7 @@ export function KasPanel({ state }: P) {
                         {rupiah(c.amount).replace("Rp ", "")}
                       </span>
                     </div>
-                    <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/8">
+                    <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-tv-detail/8">
                       <span
                         className={`block h-full rounded-full ${c.kind === "in" ? "bg-emerald-400/70" : "bg-rose-400/70"}`}
                         style={{ width: `${Math.max(4, (c.amount / max) * 100)}%` }}
@@ -542,7 +542,7 @@ export function AyatPanel({ state }: P) {
   return (
     <div className="flex size-full flex-col items-center justify-center px-20 py-12 text-center">
       <h2 className="sr-only">Renungan hari ini</h2>
-      <p dir="rtl" lang="ar" className={`font-arabic leading-[1.75] text-white ${arabicSize}`}>
+      <p dir="rtl" lang="ar" className={`font-arabic leading-[1.75] text-tv-detail ${arabicSize}`}>
         {v.arabic}
       </p>
       <p className={`mt-8 max-w-[1000px] leading-snug text-sky-100/90 ${translationSize}`}>

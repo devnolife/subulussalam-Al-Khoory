@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { MODULE_LABELS, MODULE_TYPES, type ModuleType } from "@/lib/types";
+import {
+  DEFAULT_DISPLAY_THEME, DISPLAY_THEMES, DISPLAY_THEME_LABELS, MODULE_LABELS, MODULE_TYPES,
+  type DisplayTheme, type ModuleType,
+} from "@/lib/types";
 import { PortalHeader } from "@/components/PortalHeader";
 
 const PHASES = [
@@ -39,8 +42,10 @@ function Choice<T extends string>({
 export function DemoControls() {
   const [module, setModule] = useState<ModuleType>("kajian");
   const [phase, setPhase] = useState<Phase>("normal");
-  const url = `/display?${new URLSearchParams({ demo: "1", module, phase })}`;
+  const [theme, setTheme] = useState<DisplayTheme>(DEFAULT_DISPLAY_THEME);
+  const url = `/display?${new URLSearchParams({ demo: "1", module, phase, tema: theme })}`;
   const modules = MODULE_TYPES.map((type) => [type, MODULE_LABELS[type]] as const);
+  const themes = DISPLAY_THEMES.map((t) => [t, DISPLAY_THEME_LABELS[t]] as const);
 
   return (
     <div className="scene mx-auto min-h-dvh max-w-7xl px-5 sm:px-8 lg:px-12">
@@ -60,6 +65,7 @@ export function DemoControls() {
             </div>
           </div>
           <div className="grid min-w-0 gap-4">
+            <Choice label="Tema layar" options={themes} value={theme} onChange={setTheme} />
             <Choice label="Konten panel" options={modules} value={module} onChange={setModule} />
             <Choice label="Kondisi layar" options={PHASES} value={phase} onChange={setPhase} />
           </div>

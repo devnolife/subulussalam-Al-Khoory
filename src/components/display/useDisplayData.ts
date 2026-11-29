@@ -35,39 +35,60 @@ function freshenPrayer(state: DisplayState, now: number): DisplayState {
 
 export type ConnectionStatus = "connecting" | "online" | "offline";
 
+async function fetchScreen(tv: DisplayId): Promise<DisplayState | { demoError: string }> {
+  const search = new URLSearchParams(location.search);
+  const demo = search.get("demo") === "1";
+  const params = new URLSearchParams();
+  if (demo) {
+    params.set("demo", "1");
+    for (const key of ["module", "phase", "tema"]) {
+      const value = search.get(key);
+      if (value !== null) params.set(key, value);
+    }
+  } else {
+    params.set("tv", String(tv));
+    if (isPreview()) params.set("preview", "1");
+    else {
+      const key = screenKey(tv);
+      if (key) params.set("key", key);
+    }
+  }
+  const res = await fetch(`/api/display/state?${params}`, { cache: "no-store" });
+  if (demo && (res.status === 400 || res.status === 404)) {
+    const body: { error?: string } = await res.json();
+    return { demoError: body.error || `Simulasi tidak dapat dibuka (HTTP ${res.status})` };
+  }
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
 export function useDisplayData(tv: DisplayId) {
   const [state, setState] = useState<DisplayState | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
+  const [demoError, setDemoError] = useState("");
   const offsetRef = useRef(0);
   const [offset, setOffset] = useState(0);
 
-  const load = useCallback(async () => {
-    try {
-      const t0 = Date.now();
-      const search = new URLSearchParams(location.search);
-      const demo = search.get("demo") === "1";
-      const params = demo
-        ? new URLSearchParams({ demo: "1", module: search.get("module") ?? "", phase: search.get("phase") ?? "" })
-        : new URLSearchParams({ tv: String(tv) });
-      if (!demo && isPreview()) params.set("preview", "1");
-      else if (!demo) {
-        const key = screenKey(tv);
-        if (key) params.set("key", key);
+  const load = useCallback(() => {
+    const t0 = Date.now();
+    return fetchScreen(tv).then((data) => {
+      if ("demoError" in data) {
+        setDemoError(data.demoError);
+        return;
       }
-      const res = await fetch(`/api/display/state?${params}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data: DisplayState = await res.json();
       const t1 = Date.now();
       offsetRef.current = data.serverTime - (t0 + t1) / 2;
       setOffset(offsetRef.current);
       setState(data);
-      if (data.demo) setStatus("online");
-      else if (!isPreview()) {
+      if (data.demo) {
+        setDemoError("");
+        setStatus("online");
+      } else if (!isPreview()) {
         // Siaran kamera tidak ikut disimpan: sesi lama tidak berguna saat server tidak terjangkau.
         localStorage.setItem(snapshotKey(tv), JSON.stringify({ ...data, camera: null }));
         localStorage.removeItem(LEGACY_SNAPSHOT_KEY);
       }
-    } catch {
+    }).catch(() => {
       setStatus("offline");
       if (new URLSearchParams(location.search).get("demo") === "1") return;
       setState((prev) => {
@@ -75,7 +96,7 @@ export function useDisplayData(tv: DisplayId) {
         const saved = readSnapshot(tv);
         return saved ? freshenPrayer(saved, Date.now()) : prev;
       });
-    }
+    });
   }, [tv]);
 
   // Data awal + realtime SSE
@@ -148,7 +169,7 @@ export function useDisplayData(tv: DisplayId) {
     };
   }, []);
 
-  return { state, status, offset };
+  return { state, status, offset, demoError };
 }
 
 /** Waktu sekarang (disinkronkan dengan server), berdetak tiap detik. */

@@ -46,7 +46,7 @@ function FastingCard({ fasting, now }: { fasting: FastingDay; now: number }) {
           { label: "Berbuka", value: fasting.maghrib, icon: Sunset, accent: "text-gold-400" },
         ].map(({ label, value, icon: Icon, accent }) => (
           <div key={label} className="rounded-[24px] bg-white/10 px-6 py-5">
-            <p className="flex items-center gap-2.5 text-[18px] font-extrabold tracking-[0.14em] text-sky-200/80 uppercase">
+            <p className="flex items-center gap-2.5 text-[18px] font-extrabold tracking-[0.14em] text-sky-100 uppercase">
               <Icon className="size-6" aria-hidden="true" />
               {label}
             </p>
@@ -222,10 +222,10 @@ function UpcomingList({ items }: { items: NightTarawih<DisplayTarawih>[] }) {
       </p>
       <ul className="mt-2 flex min-h-0 flex-1 flex-col">
         {items.map((t) => (
-          <li key={t.id} className="flex min-h-0 flex-1 items-center gap-4 border-b border-white/10 py-2 last:border-0">
+          <li key={t.id} className="flex min-h-0 flex-1 items-center gap-4 border-b border-tv-detail/10 py-2 last:border-0">
             <span className="w-[150px] shrink-0 text-[19px] leading-tight font-bold text-sky-200/85">
               {t.night ? `Malam ke-${t.night}` : dayDate(t.date)}
-              {t.night && <span className="block text-[16px] font-medium text-sky-200/60">{formatDateStr(t.date)}</span>}
+              {t.night && <span className="block text-[16px] font-medium text-muted">{formatDateStr(t.date)}</span>}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[24px] leading-tight font-bold">{t.imam || t.presenter?.name || "Belum diisi"}</span>

@@ -29,7 +29,7 @@ export function PrayerStrip({ state, now }: { state: DisplayState; now: number }
               <span className="flex items-center justify-between gap-2 text-[25px] font-semibold">
                 {PRAYER_LABELS[key]}
                 {badge ? (
-                  <span className={`rounded-md px-2 py-1.5 text-[17px] leading-none font-bold ${isCurrent ? "bg-white text-royal-700" : "bg-gold-400 text-navy-950"}`}>
+                  <span className={`rounded-md px-2 py-1.5 text-[17px] leading-none font-bold ${isCurrent ? "bg-white text-royal-700" : "bg-gold-fill text-navy-950"}`}>
                     {badge}
                   </span>
                 ) : <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />}

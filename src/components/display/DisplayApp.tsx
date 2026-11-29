@@ -13,18 +13,18 @@ import { useDisplayData, useNow } from "./useDisplayData";
 import type { DisplayId } from "@/lib/types";
 
 export function DisplayApp({ tv }: { tv: DisplayId }) {
-  const { state, status, offset } = useDisplayData(tv);
+  const { state, status, offset, demoError } = useDisplayData(tv);
   const now = useNow(offset);
 
-  if (!state) {
+  if (!state || demoError) {
     return (
       <Stage>
         <div className="scene flex size-full flex-col items-center justify-center">
-          <span className="grid size-40 bg-royal-600 animate-soft-pulse place-items-center rounded-[48px] text-white">
+          <span className={`grid size-40 place-items-center rounded-[48px] bg-royal-600 text-white ${demoError ? "" : "animate-soft-pulse"}`}>
             <SunEmblem className="size-24" />
           </span>
-          <p className="mt-10 text-[34px] font-semibold text-sky-200">
-            {status === "offline" ? "Menunggu koneksi ke server…" : "Memuat layar informasi…"}
+          <p role={demoError ? "alert" : "status"} className="mt-10 text-[34px] font-semibold text-sky-200">
+            {demoError || (status === "offline" ? "Menunggu koneksi ke server…" : "Memuat layar informasi…")}
           </p>
         </div>
       </Stage>
@@ -40,7 +40,7 @@ export function DisplayApp({ tv }: { tv: DisplayId }) {
   const covered = phase.kind !== "normal" || emergency;
 
   return (
-    <Stage>
+    <Stage theme={state.display.theme}>
       <div className="scene absolute inset-0" />
 
       <div className="relative flex size-full flex-col">
@@ -56,7 +56,7 @@ export function DisplayApp({ tv }: { tv: DisplayId }) {
       {emergency && <EmergencyOverlay text={state.settings.emergency.text} />}
       {phase.kind !== "normal" && <PrayerOverlay phase={phase} now={now} />}
       {state.demo && phase.kind !== "normal" && (
-        <div className="absolute right-8 bottom-8 z-50 rounded-full bg-gold-400 px-5 py-2.5 text-[18px] leading-none font-extrabold tracking-[0.06em] text-navy-950">
+        <div className="absolute right-8 bottom-8 z-50 rounded-full bg-gold-fill px-5 py-2.5 text-[18px] leading-none font-extrabold tracking-[0.06em] text-navy-950">
           SIMULASI · DATA CONTOH
         </div>
       )}

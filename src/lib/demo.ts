@@ -4,7 +4,10 @@ import { computeOfflineTimes } from "./prayer/offline";
 import { hijriCalendar, hijriParts } from "./hijri";
 import { upcomingIslamicDays } from "./islamic-days";
 import { addDays, witaDateStr, witaParts, witaToMs } from "./time";
-import { MODULE_TYPES, type DisplayState, type DisplayTarawih, type ModuleType, type SpeakerCard } from "./types";
+import {
+  DEFAULT_DISPLAY_THEME, MODULE_TYPES,
+  type DisplayState, type DisplayTarawih, type DisplayTheme, type ModuleType, type SpeakerCard,
+} from "./types";
 
 const PHASES = ["normal", "adzan", "doa", "iqamah", "shalat", "emergency"] as const;
 type DemoPhase = (typeof PHASES)[number];
@@ -33,14 +36,16 @@ function demoSeason(now: number): { seasonNow?: number; date: string; iedDate: s
 }
 
 /** Data contoh sepenuhnya terpisah dari database dan bukan informasi masjid sebenarnya. */
-export function createDemoState(now: number, module: string | null, phase: string | null): DisplayState {
+export function createDemoState(
+  now: number, module: string | null, phase: string | null, theme: DisplayTheme = DEFAULT_DISPLAY_THEME,
+): DisplayState {
   const today = witaDateStr(now);
   const day = witaParts(now).weekday;
   const friday = addDays(today, (5 - day + 7) % 7);
   const selected: ModuleType = MODULE_TYPES.find((item) => item === module) ?? "kajian";
   const selectedPhase: DemoPhase = PHASES.find((item) => item === phase) ?? "normal";
   const settings = structuredClone(DEFAULT_SETTINGS);
-  const display = { ...defaultDisplay(1), override: { type: selected, until: null } };
+  const display = { ...defaultDisplay(1), theme, override: { type: selected, until: null } };
   settings.qris.note = "Contoh tampilan donasi — bukan QRIS atau rekening asli";
   settings.qris.image = "/demo-qris.svg";
   settings.emergency = { active: selectedPhase === "emergency", text: "SIMULASI: Pengumuman darurat dari pengurus masjid." };

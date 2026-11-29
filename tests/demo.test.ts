@@ -26,6 +26,16 @@ describe("simulasi data contoh", () => {
     expect(prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer).kind).toBe(phase);
   });
 
+  it("menerapkan tema hanya pada pratinjau yang memilihnya", () => {
+    const marun = createDemoState(now, "kas", "iqamah", "marun");
+    const klasik = createDemoState(now, "kas", "iqamah", "klasik");
+    const bawaan = createDemoState(now, "kas", "iqamah");
+    expect(marun.display.theme).toBe("marun");
+    expect(klasik.display).toEqual({ ...bawaan.display, theme: "klasik" });
+    expect(bawaan.display.theme).toBe("bawaan");
+    expect(marun.settings).toEqual(bawaan.settings);
+  });
+
   it("membatasi parameter dan menyiapkan pengumuman darurat contoh", () => {
     const state = createDemoState(now, "not-a-module", "emergency");
     expect(state.display.override.type).toBe("kajian");

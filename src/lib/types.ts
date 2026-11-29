@@ -67,6 +67,17 @@ export function parseDisplayId(value: unknown): DisplayId | null {
   return (DISPLAY_IDS as readonly number[]).includes(n) ? (n as DisplayId) : null;
 }
 
+export const DISPLAY_THEMES = ["bawaan", "klasik", "zamrud", "malam", "marun"] as const;
+export type DisplayTheme = (typeof DISPLAY_THEMES)[number];
+export const DEFAULT_DISPLAY_THEME = "bawaan" satisfies DisplayTheme;
+export const DISPLAY_THEME_LABELS: Record<DisplayTheme, string> = {
+  bawaan: "Bawaan masjid",
+  klasik: "Klasik",
+  zamrud: "Zamrud",
+  malam: "Malam",
+  marun: "Marun",
+};
+
 /** Sikap layar terhadap siaran kamera masjid. */
 export const CAMERA_MODES = ["replace", "focus", "off"] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
@@ -82,6 +93,7 @@ export type DisplayOverride = { type: ModuleType | null; until: number | null };
 export type DisplayConfig = {
   id: DisplayId;
   name: string;
+  theme: DisplayTheme;
   cameraMode: CameraMode;
   /** false = layar ini selalu senyap, mis. bila beberapa TV berada di ruangan yang sama. */
   sound: boolean;

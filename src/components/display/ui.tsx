@@ -15,11 +15,11 @@ export const TONE_TEXT: Record<TileTone, string> = {
 
 const TILE_TONE: Record<TileTone, string> = {
   brand: "bg-royal-500/25 text-royal-200",
-  zamrud: "bg-zamrud-800 text-zamrud-200",
-  ungu: "bg-ungu-800 text-ungu-200",
-  bata: "bg-bata-800 text-bata-200",
-  gold: "bg-gold-400 text-navy-950",
-  soft: "bg-white/10 text-sky-200",
+  zamrud: "tv-on-dark bg-zamrud-800 text-zamrud-200",
+  ungu: "tv-on-dark bg-ungu-800 text-ungu-200",
+  bata: "tv-on-dark bg-bata-800 text-bata-200",
+  gold: "bg-gold-fill text-navy-950",
+  soft: "bg-tv-detail/10 text-sky-200",
 };
 
 const TILE_SIZE: Record<TileSize, { box: string; glyph: string }> = {
@@ -52,8 +52,8 @@ export function IconTile({
 type ChipTone = "glass" | "gold";
 
 const CHIP_TONE: Record<ChipTone, string> = {
-  glass: "bg-white/12 text-white",
-  gold: "bg-gold-400 text-navy-950",
+  glass: "bg-tv-detail/12 text-tv-detail",
+  gold: "bg-gold-fill text-navy-950",
 };
 
 export function Chip({
@@ -153,7 +153,7 @@ export function Avatar({ name, photo, className = "" }: { name: string; photo: s
   }
   return (
     <span
-      className={`grid shrink-0 place-items-center bg-white/10 font-extrabold text-gold-400 ${className}`}
+      className={`grid shrink-0 place-items-center bg-tv-detail/10 font-extrabold text-gold-400 ${className}`}
       aria-hidden="true"
     >
       {initials(name)}

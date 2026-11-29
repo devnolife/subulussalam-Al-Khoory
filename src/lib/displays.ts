@@ -1,10 +1,14 @@
 import { query } from "./db";
 import { newAccessKey } from "./access-key";
-import { DISPLAY_IDS, type CameraMode, type DisplayConfig, type DisplayId, type DisplayOverride, type ModuleType } from "./types";
+import {
+  DEFAULT_DISPLAY_THEME, DISPLAY_IDS,
+  type CameraMode, type DisplayConfig, type DisplayId, type DisplayOverride, type DisplayTheme, type ModuleType,
+} from "./types";
 
 type Row = {
   id: number;
   name: string;
+  theme: DisplayTheme;
   camera_mode: CameraMode;
   sound: boolean;
   access_key: string;
@@ -18,6 +22,7 @@ export type DisplayRecord = DisplayConfig & { accessKey: string };
 export const defaultDisplay = (id: DisplayId): DisplayConfig => ({
   id,
   name: `TV ${id}`,
+  theme: DEFAULT_DISPLAY_THEME,
   cameraMode: "replace",
   sound: true,
   override: { type: null, until: null },
@@ -27,6 +32,7 @@ function toRecord(r: Row): DisplayRecord {
   return {
     id: r.id as DisplayId,
     name: r.name || `TV ${r.id}`,
+    theme: r.theme,
     cameraMode: r.camera_mode,
     sound: r.sound,
     override: { type: r.override_type, until: r.override_until === null ? null : Number(r.override_until) },
@@ -35,7 +41,7 @@ function toRecord(r: Row): DisplayRecord {
 }
 
 export function publicDisplay(r: DisplayRecord): DisplayConfig {
-  return { id: r.id, name: r.name, cameraMode: r.cameraMode, sound: r.sound, override: r.override };
+  return { id: r.id, name: r.name, theme: r.theme, cameraMode: r.cameraMode, sound: r.sound, override: r.override };
 }
 
 export async function listDisplays(): Promise<DisplayRecord[]> {
@@ -50,10 +56,11 @@ export async function getDisplay(id: DisplayId): Promise<DisplayRecord | null> {
 
 export async function updateDisplay(
   id: DisplayId,
-  patch: { name?: string; cameraMode?: CameraMode; sound?: boolean },
+  patch: Partial<Pick<DisplayConfig, "name" | "theme" | "cameraMode" | "sound">>,
 ): Promise<void> {
   const columns: [string, unknown][] = [];
   if (patch.name !== undefined) columns.push(["name", patch.name]);
+  if (patch.theme !== undefined) columns.push(["theme", patch.theme]);
   if (patch.cameraMode !== undefined) columns.push(["camera_mode", patch.cameraMode]);
   if (patch.sound !== undefined) columns.push(["sound", patch.sound]);
   if (!columns.length) return;

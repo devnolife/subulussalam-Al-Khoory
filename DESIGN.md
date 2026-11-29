@@ -37,6 +37,7 @@ Layar TV masjid (`/display`, 1920×1080, dibaca dari jauh) dan panel pengurus re
 - Portal, login, dan kepala dasbor memakai `MosqueCover` dengan foto asli dari `public/masjid/slide`. Di portal, tiga pilihan TV ada dalam satu baris di bawah foto. Di login, foto ada di samping formulir pada laptop dan menjadi tajuk pendek pada HP. Amiri dipakai untuk nama masjid di foto; data dan kontrol tetap memakai Plus Jakarta Sans.
 - Gunakan `text-muted` untuk keterangan di atas navy dan `border-line` untuk memisahkan kelompok. `.panel-box` dan `.panel-heading` menyatukan kartu panel, `.field-control` untuk isian. Angka waktu dan nominal memakai `tabular-nums`.
 - Pada TV, nomor saluran ada di kepala layar. Tujuh waktu sholat berbagi satu baris; label “Sekarang” dan “Berikutnya” membedakan status tanpa hanya mengandalkan warna. Konten langsung terbaca saat modul berganti, tanpa animasi masuk bertahap atau ornamen yang berdenyut di layar sholat.
+- Empat palet layar TV (Klasik, Zamrud, Malam, Marun) mengadaptasi konsep warna Shiine dari [tv-screen-masjid](https://github.com/shineemad/tv-screen-masjid). Aturan lokal di `src/app/tv-themes.css` hanya berlaku di kanvas TV: latar, teks, kartu netral dan bilah informasi mengikuti palet. Bidang ibadah, keuangan, kalender dan darurat tetap memakai warna perannya; layar saat sholat tetap redup. Panel pengurus dan tema **Bawaan masjid** tidak berubah.
 
 ## Panel pengurus
 

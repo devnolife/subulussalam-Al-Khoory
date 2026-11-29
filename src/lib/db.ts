@@ -1,7 +1,7 @@
 import { Pool, type QueryResultRow } from "pg";
 import bcrypt from "bcryptjs";
 import { newAccessKey } from "./access-key";
-import { DISPLAY_IDS, MODULE_TYPES } from "./types";
+import { DEFAULT_DISPLAY_THEME, DISPLAY_IDS, DISPLAY_THEMES, MODULE_TYPES } from "./types";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB NOT NULL);
@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS displays (
   id INT PRIMARY KEY, name TEXT NOT NULL DEFAULT '',
   camera_mode TEXT NOT NULL DEFAULT 'replace' CHECK (camera_mode IN ('replace','focus','off')),
   sound BOOLEAN NOT NULL DEFAULT TRUE, access_key TEXT NOT NULL, override_type TEXT, override_until BIGINT);
+ALTER TABLE displays ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT '${DEFAULT_DISPLAY_THEME}'
+  CHECK (theme IN (${DISPLAY_THEMES.map((theme) => `'${theme}'`).join(", ")}));
 ALTER TABLE playlist_items ADD COLUMN IF NOT EXISTS display_id INT NOT NULL DEFAULT 1;
 ALTER TABLE playlist_items DROP CONSTRAINT IF EXISTS playlist_items_type_key;
 CREATE UNIQUE INDEX IF NOT EXISTS playlist_items_display_type_key ON playlist_items (display_id, type);

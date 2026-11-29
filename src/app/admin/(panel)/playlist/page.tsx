@@ -12,6 +12,8 @@ import {
   CAMERA_MODES,
   CAMERA_MODE_LABELS,
   DISPLAY_IDS,
+  DISPLAY_THEMES,
+  DISPLAY_THEME_LABELS,
   MODULE_LABELS,
   displayLabel,
   type CameraMode,
@@ -223,7 +225,7 @@ export default function TampilanAdmin() {
   );
 }
 
-/** Nama layar, perilaku siaran kamera, suara, dan tautan berkunci untuk dibuka di browser TV. */
+/** Pengaturan dan tautan berkunci untuk satu TV. */
 function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (next: DisplayRecord) => void }) {
   const origin = useOrigin();
   const [name, setName] = useState(record.name);
@@ -275,6 +277,14 @@ function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (
           onBlur={saveName}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           disabled={busy === "name"}
+        />
+      </Field>
+      <Field label="Tema layar" help="Warna langsung berubah di pratinjau dan di TV ini. TV lain tidak terpengaruh.">
+        <Select
+          value={record.theme}
+          disabled={busy !== null}
+          onChange={(e) => save({ theme: e.target.value }, "theme", "Tema layar disimpan")}
+          options={DISPLAY_THEMES.map((theme) => ({ value: theme, label: DISPLAY_THEME_LABELS[theme] }))}
         />
       </Field>
       <Field label="Siaran kamera masjid" help={CAMERA_MODE_HELP[record.cameraMode]}>

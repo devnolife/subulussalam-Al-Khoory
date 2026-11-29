@@ -5,17 +5,18 @@ import { audit } from "@/lib/auth";
 import { publish } from "@/lib/realtime";
 import { getDisplay, rotateDisplayKey, updateDisplay } from "@/lib/displays";
 import { dropViewers } from "@/lib/camera";
-import { CAMERA_MODES, displayLabel, parseDisplayId } from "@/lib/types";
+import { CAMERA_MODES, DISPLAY_THEMES, displayLabel, parseDisplayId } from "@/lib/types";
 
 const schema = z.object({
   name: z.string().trim().max(40).optional(),
+  theme: z.enum(DISPLAY_THEMES, { error: "Tema layar tidak dikenal" }).optional(),
   cameraMode: z.enum(CAMERA_MODES).optional(),
   sound: z.boolean().optional(),
   /** Ganti kunci tautan layar; perangkat dengan tautan lama berhenti menerima siaran kamera. */
   rotateKey: z.literal(true).optional(),
 });
 
-const FIELD_LABELS: Record<string, string> = { name: "nama", cameraMode: "siaran kamera", sound: "suara" };
+const FIELD_LABELS: Record<string, string> = { name: "nama", theme: "tema layar", cameraMode: "siaran kamera", sound: "suara" };
 
 export async function PUT(request: Request, ctx: RouteContext<"/api/admin/displays/[id]">) {
   const id = parseDisplayId((await ctx.params).id);

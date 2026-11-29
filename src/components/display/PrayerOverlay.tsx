@@ -54,7 +54,7 @@ export function PrayerOverlay({ phase, now }: { phase: Exclude<PrayerPhase, { ki
     return (
       <div className="scene absolute inset-0 z-40 flex flex-col items-center justify-center overflow-hidden px-24 text-center">
         <h2 className="text-[36px] font-semibold">Doa setelah adzan</h2>
-        <p dir="rtl" lang="ar" className="relative mt-10 max-w-[1500px] font-arabic text-[62px] leading-[1.8] text-white">
+        <p dir="rtl" lang="ar" className="relative mt-10 max-w-[1500px] font-arabic text-[62px] leading-[1.8] text-tv-detail">
           {DOA_ADZAN.arabic}
         </p>
         <p className="relative mt-8 max-w-[1400px] text-[30px] leading-snug font-medium text-sky-100/90">
@@ -71,7 +71,7 @@ export function PrayerOverlay({ phase, now }: { phase: Exclude<PrayerPhase, { ki
   const progress = (now - phase.startsAt) / Math.max(1, phase.endsAt - phase.startsAt);
   return (
     <div className="scene absolute inset-0 z-40 flex items-center justify-center gap-28 overflow-hidden px-24">
-      <ProgressRing size={600} stroke={24} progress={progress} trackClassName="text-white/10" barClassName="text-gold-400">
+      <ProgressRing size={600} stroke={24} progress={progress} trackClassName="text-tv-detail/10" barClassName="text-gold-400">
         <p className="text-[150px] leading-none font-bold tracking-tight tabular-nums">
           <span className="sr-only">Iqamah dalam </span>{formatDuration(phase.endsAt - now)}
         </p>

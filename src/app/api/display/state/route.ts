@@ -4,7 +4,7 @@ import { handleError, jsonError } from "@/lib/api";
 import { currentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createDemoState } from "@/lib/demo";
-import { parseDisplayId } from "@/lib/types";
+import { DEFAULT_DISPLAY_THEME, DISPLAY_THEMES, parseDisplayId } from "@/lib/types";
 
 /**
  * GET /api/display/state?tv=1..3&key=KUNCI (tanpa `tv` = TV 1).
@@ -17,8 +17,11 @@ export async function GET(request: Request) {
       if (process.env.DEMO_MODE !== "1") {
         return NextResponse.json({ error: "Mode demo tidak aktif" }, { status: 404 });
       }
+      const requested = url.searchParams.get("tema") ?? DEFAULT_DISPLAY_THEME;
+      const theme = DISPLAY_THEMES.find((t) => t === requested);
+      if (!theme) return jsonError("Tema layar tidak dikenal", 400);
       return NextResponse.json(
-        createDemoState(Date.now(), url.searchParams.get("module"), url.searchParams.get("phase")),
+        createDemoState(Date.now(), url.searchParams.get("module"), url.searchParams.get("phase"), theme),
         { headers: { "Cache-Control": "no-store" } },
       );
     }

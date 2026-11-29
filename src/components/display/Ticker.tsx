@@ -24,7 +24,7 @@ export function Ticker({ state }: { state: DisplayState }) {
 
   return (
     <footer className="shrink-0 px-14 pt-5 pb-6">
-      <div className="card flex h-[60px] items-stretch overflow-hidden rounded-xl">
+      <div className="card tv-ticker tv-on-dark flex h-[60px] items-stretch overflow-hidden rounded-xl">
         <div className="flex shrink-0 items-center border-r border-line px-6 text-[22px] font-semibold text-bata-200">
           Informasi
         </div>
