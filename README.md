@@ -23,7 +23,8 @@ Data uji coba masjid disimpan di `db/data-awal.json` dan ikut ter-push bersama k
 
 - **Yang ikut**: pengaturan, akun pengguna beserta perannya, slide, pengurus, pengumuman, ayat, kategori dan transaksi kas, pembicara, kajian, petugas Jum'at, tarawih, Ied, nama dan pengaturan tiap TV beserta urutan tampilannya, riwayat aktivitas, serta cache jadwal sholat.
 - **Yang tidak ikut**: sesi login, hash password, dan kunci layar TV, karena repositori ini publik. Server membuat kunci layar baru, jadi ambil tautan layar dari menu Tampilan. Semua akun dari data awal, termasuk akun uji `bendahara`, `konten`, dan `operator`, memakai `ADMIN_INITIAL_PIN` server sebagai password awal. Ganti password akun-akun itu dari menu Pengguna, atau nonaktifkan akun uji yang tidak dipakai.
-- **Memperbarui**: setelah mengubah data di database lokal, jalankan `npm run data:export` (memakai `DATABASE_URL` dari `.env`), lalu commit dan push `db/data-awal.json`. Hanya database yang masih kosong yang mengambil versi terbaru; server yang sudah berjalan tetap memakai datanya sendiri.
+- **Memperbarui**: setelah mengubah data di database lokal, jalankan `npm run data:export` (memakai `DATABASE_URL` dari `.env`), lalu commit dan push `db/data-awal.json`. Database yang masih kosong mengambilnya otomatis; server yang sudah berjalan hanya menerimanya lewat langkah berikut.
+- **Server yang sudah berisi**: setelah `git pull` dan `docker compose up -d --build --wait`, jalankan `docker compose run --rm --build tools npm run data:import` untuk melihat jumlah baris yang akan ditambahkan, lalu `docker compose run --rm tools npm run data:import -- --simpan` untuk menyimpannya. Ambil [cadangan](#cadangan) lebih dulu. Perintah ini hanya menambah baris yang belum ada dan tidak mengubah atau menghapus data server. Akun baru memakai `ADMIN_INITIAL_PIN` server dan TV baru mendapat kunci baru. Akun dicocokkan dari nama pengguna, pengaturan dari kuncinya, urutan tampilan dari TV dan modulnya, jadwal sholat dari tanggalnya, dan data lain dari isinya tanpa melihat urutan atau status aktif. Data yang isinya sudah diubah di server dianggap berbeda dan versi laptop ikut ditambahkan, jadi periksa pratinjaunya. Untuk database lokal, gunakan `npm run data:import`.
 
 Isi awalnya diambil dari portal maslam.id masjid ini (28 November 2026). Gambarnya disimpan di `public/masjid/` dan ikut ter-deploy bersama aplikasi.
 
@@ -48,10 +49,35 @@ Siapkan domain yang mengarah ke VPS, Docker Compose, Nginx, Certbot dan akses ke
 1. Salin `.env.example` ke `.env`. Isi `POSTGRES_PASSWORD` dengan password acak alfanumerik panjang dan `ADMIN_INITIAL_PIN` dengan password awal yang kuat untuk akun `admin` dan akun lain dari data awal. Jangan membagikan atau mengunggah `.env`. `DATABASE_URL` lokal tidak dipakai oleh Compose.
 2. Jalankan `docker compose up -d --build`. PostgreSQL hanya dapat diakses dalam jaringan Docker; aplikasi terikat ke `127.0.0.1:3000`. Pada akses pertama, database yang masih kosong otomatis diisi dari `db/data-awal.json`.
 3. Salin `deploy/nginx.conf` ke konfigurasi situs Nginx pada host, ganti `masjid.example.com` dengan domain sebenarnya, aktifkan situs, lalu jalankan `sudo nginx -t` dan muat ulang Nginx.
-4. Pasang sertifikat menggunakan `sudo certbot --nginx -d DOMAIN`, lalu pastikan pembaruan otomatis Certbot aktif. Jangan gunakan panel admin melalui HTTP publik.
+4. Pasang sertifikat menggunakan `sudo certbot --nginx --redirect -d DOMAIN`, lalu pastikan pembaruan otomatis Certbot aktif. Jangan gunakan panel admin melalui HTTP publik.
 5. Buka `https://DOMAIN/admin` di HP atau laptop, lalu buka **tautan layar** dari menu Tampilan (misalnya `https://DOMAIN/display/2?kunci=…`) di browser TV landscape. Gunakan mode layar penuh atau kiosk; perangkat TV dan VPS membutuhkan internet untuk pembaruan dan YouTube. Agar suara Live Ka'bah langsung menyala tanpa perlu mengetuk layar, jalankan Chrome dengan opsi autoplay, misalnya `chrome --kiosk --autoplay-policy=no-user-gesture-required "https://DOMAIN/display/1?kunci=…"`.
 
 Perubahan pada `POSTGRES_PASSWORD` setelah volume database dibuat tidak otomatis mengganti password di PostgreSQL. Jangan hapus volume database atau upload saat memperbarui aplikasi.
+
+### HTTPS di jaringan lokal (tanpa IP publik)
+
+Gunakan opsi ini jika server di belakang NAT dan TV/HP dapat menjangkau IP LAN-nya. Tetapkan IP tetap atau reservasi DHCP. Contoh untuk IP `192.168.10.5`: tambahkan ke `.env` (selain kedua password di atas, izin file `600`):
+
+```dotenv
+COMPOSE_FILE=compose.yaml:compose.lan.yaml
+LAN_IP=192.168.10.5
+LAN_DOMAIN=masjid.192-168-10-5.sslip.io
+```
+
+Nama `sslip.io` hanya menyediakan DNS, bukan tunnel. Jika DNS kampus memblokir jawaban IP privat, buat record A di DNS LAN untuk nama yang sama. Pastikan TCP 443 pada IP itu bebas. Jalankan `docker compose up -d --build --wait`. Caddy melayani HTTPS pada IP LAN, memperbarui sertifikat otomatis, dan menyimpan CA khusus proyek di volume `lan_tls`. Nginx yang sudah ada tetap mengelola port 80. Untuk mengalihkan HTTP ke HTTPS, pasang `deploy/nginx-lan-redirect.conf` sebagai **situs baru**, ganti `masjid.example.com` dengan nilai `LAN_DOMAIN`, lalu jalankan `sudo nginx -t && sudo systemctl reload nginx`.
+
+Salin **hanya sertifikat publik** CA dari server melalui SSH atau media tepercaya:
+
+```sh
+install -d -m 700 data/tls
+docker compose cp tls:/data/caddy/pki/authorities/local/root.crt data/tls/masjid-lan-ca.crt
+openssl x509 -in data/tls/masjid-lan-ca.crt -noout -sha256 -fingerprint
+curl --cacert data/tls/masjid-lan-ca.crt https://masjid.192-168-10-5.sslip.io/admin/login -o /dev/null --fail
+```
+
+Cocokkan sidik jari lalu pasang CA sebagai tepercaya **hanya di perangkat masjid**. Buka `https://LAN_DOMAIN/admin` untuk pengurus atau `https://LAN_DOMAIN/display/1` untuk TV. Jangan lewati peringatan sertifikat atau mengaktifkan `INSECURE_COOKIE`. Simpan cadangan `.env` dan volume `lan_tls` secara privat, terpisah dari sertifikat publik; kehilangan volume itu mengharuskan pemasangan ulang CA pada tiap perangkat.
+
+**Jika nanti perlu akses internet:** siapkan domain dan rute khusus di gateway publik. Bila TLS berakhir di gateway kampus, pasang sertifikat publik di sana, teruskan permintaan dengan `Host` domain publik ke virtual host Nginx khusus pada server ini, dan izinkan akses ke virtual host itu hanya dari gateway tepercaya. Nonaktifkan buffering untuk SSE di kedua proxy. Jika 80/443 justru diteruskan langsung ke server, ikuti langkah **Deploy VPS** dan bebaskan 443 dari Caddy sebelum mengaktifkan HTTPS Nginx pada IP yang sama. Tidak perlu membuka port aplikasi 3000 atau PostgreSQL 5432 ke internet.
 
 ## Layar TV 1, 2, dan 3
 
@@ -177,7 +203,20 @@ Nama donatur hanya dibaca untuk pemasukan. Tanpa kolom "Tampilkan nama" berisi Y
 
 ## Cadangan
 
-Buat cadangan database dengan `docker compose exec -T db pg_dump -U masjid -d masjid -Fc > masjid.dump`. Cadangkan juga volume `uploads` secara terpisah; dump database tidak berisi gambar. Simpan cadangan di lokasi aman dan lakukan uji pemulihan sebelum mengandalkannya.
+Ambil cadangan database **dan** gambar upload. Jalankan dari direktori proyek pada saat pengurus tidak sedang mengubah konten:
+
+```sh
+set -e
+umask 077
+install -d -m 700 data/backups
+backup=$(mktemp -d "data/backups/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+docker compose exec -T db pg_dump -U masjid -d masjid -Fc > "$backup/masjid.dump"
+docker compose exec -T app tar -czf - -C /app/data/uploads . > "$backup/uploads.tar.gz"
+docker compose exec -T db pg_restore --list < "$backup/masjid.dump" > /dev/null
+tar -tzf "$backup/uploads.tar.gz" > /dev/null
+```
+
+Direktori `data/` tidak masuk Git atau image Docker. Salin cadangan secara berkala ke penyimpanan lain yang terenkripsi; cadangan di disk server saja tidak melindungi dari kerusakan disk. Uji pemulihan dengan `pg_restore` ke database **kosong yang terpisah**, dan ekstrak arsip gambar ke direktori terpisah, bukan ke volume produksi yang sedang aktif.
 
 ## Catatan operasional
 

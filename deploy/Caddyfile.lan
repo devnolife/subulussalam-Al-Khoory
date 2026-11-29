@@ -1,0 +1,17 @@
+{
+	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$LAN_DOMAIN} {
+	tls internal
+	request_body {
+		max_size 12MiB
+	}
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

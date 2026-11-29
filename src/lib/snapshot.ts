@@ -49,6 +49,14 @@ export async function exportSnapshot(q: TxQuery): Promise<Snapshot> {
   return { exportedAt: new Date().toISOString(), tables };
 }
 
+async function tableColumns(q: TxQuery, table: SnapshotTable): Promise<Set<string>> {
+  const existing = await q<{ column_name: string }>(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1",
+    [table],
+  );
+  return new Set(existing.map((c) => c.column_name));
+}
+
 /**
  * Isi database kosong dari snapshot dengan id aslinya, lalu lanjutkan urutan id setelah id terbesar.
  * Panggil di dalam transaksi agar impor yang gagal tidak meninggalkan data setengah jadi.
@@ -61,11 +69,7 @@ export async function importSnapshot(q: TxQuery, snapshot: Snapshot, passwordHas
       return row;
     });
     if (!rows.length) continue;
-    const existing = await q<{ column_name: string }>(
-      "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1",
-      [table],
-    );
-    const known = new Set(existing.map((c) => c.column_name));
+    const known = await tableColumns(q, table);
     // Kolom yang sudah tidak ada di skema dilewati; kolom baru memakai nilai bawaannya.
     const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))]
       .filter((column) => known.has(column))
@@ -81,4 +85,82 @@ export async function importSnapshot(q: TxQuery, snapshot: Snapshot, passwordHas
       );
     }
   }
+}
+
+/** Kolom yang menunjuk tabel lain; nilainya diganti dengan id baris yang sama di database tujuan. */
+const REFERENCES: Partial<Record<SnapshotTable, Record<string, SnapshotTable>>> = {
+  finance: { category_id: "finance_categories" },
+  kajian: { speaker_id: "speakers" },
+  jumat: { khatib_speaker_id: "speakers" },
+  tarawih: { speaker_id: "speakers" },
+  audit_log: { user_id: "users" },
+};
+/** Penanda baris yang sama. Tabel lain dicocokkan dari seluruh isinya kecuali kolom di IGNORED_WHEN_MATCHING. */
+const MATCH_BY: Partial<Record<SnapshotTable, string[]>> = {
+  settings: ["key"],
+  users: ["username"],
+  displays: ["id"],
+  playlist_items: ["display_id", "type"],
+  prayer_cache: ["date"],
+};
+const IGNORED_WHEN_MATCHING = ["sort", "active"];
+
+/**
+ * Tambahkan baris snapshot yang belum ada ke database yang sudah dipakai, tanpa mengubah atau menghapus baris yang ada.
+ * Baris baru mendapat id dari database tujuan; akun baru memakai `passwordHash` dan TV baru mendapat kunci baru.
+ * Mengembalikan jumlah baris yang ditambahkan per tabel (tabel tanpa tambahan tidak dicantumkan).
+ */
+export async function mergeSnapshot(
+  q: TxQuery,
+  snapshot: Snapshot,
+  passwordHash: string,
+): Promise<Partial<Record<SnapshotTable, number>>> {
+  const added: Partial<Record<SnapshotTable, number>> = {};
+  const idMaps = new Map<SnapshotTable, Map<unknown, number>>();
+  for (const table of SNAPSHOT_TABLES) {
+    const rows = snapshot.tables[table] ?? [];
+    if (!rows.length) continue;
+    const known = await tableColumns(q, table);
+    const hasId = known.has("id");
+    const keepId = MATCH_BY[table]?.includes("id") ?? false;
+    const references = REFERENCES[table] ?? {};
+    const idMap = new Map<unknown, number>();
+    idMaps.set(table, idMap);
+    // Baris tujuan yang sudah dipakai sebagai pasangan, agar baris kembar di snapshot tetap ditambahkan semuanya.
+    const paired: number[] = [];
+    for (const source of rows) {
+      const row: Row = {};
+      for (const [column, value] of Object.entries(source)) {
+        if (!known.has(column) || (column === "id" && !keepId)) continue;
+        const target = references[column];
+        row[column] = target && value !== null ? (idMaps.get(target)?.get(value) ?? null) : value;
+      }
+      const matchBy = MATCH_BY[table] ?? Object.keys(row).filter((column) => !IGNORED_WHEN_MATCHING.includes(column));
+      if (table === "users") row.password_hash = passwordHash;
+      if (table === "displays") row.access_key = newAccessKey();
+      const json = JSON.stringify(row);
+      const [found] = await q<{ id: string | number }>(
+        `SELECT ${hasId ? "t.id" : "0 AS id"} FROM ${table} t, jsonb_populate_record(NULL::${table}, $1::jsonb) r
+         WHERE (${matchBy.map((c) => `t."${c}"`).join(", ")}) IS NOT DISTINCT FROM (${matchBy.map((c) => `r."${c}"`).join(", ")})
+         ${hasId ? "AND t.id <> ALL($2::bigint[])" : ""} LIMIT 1`,
+        hasId ? [json, paired] : [json],
+      );
+      let id = found?.id;
+      if (found === undefined) {
+        const columns = Object.keys(row).map((c) => `"${c}"`).join(", ");
+        const [inserted] = await q<{ id: string | number }>(
+          `INSERT INTO ${table} (${columns}) SELECT ${columns} FROM jsonb_populate_record(NULL::${table}, $1::jsonb)
+           ON CONFLICT DO NOTHING RETURNING ${hasId ? "id" : "0 AS id"}`,
+          [json],
+        );
+        if (inserted) added[table] = (added[table] ?? 0) + 1;
+        id = inserted?.id;
+      }
+      if (hasId && id !== undefined) {
+        paired.push(Number(id));
+        idMap.set(source.id, Number(id));
+      }
+    }
+  }
+  return added;
 }

@@ -247,7 +247,8 @@ async function runTransaction<R>(p: Pool, fn: (q: TxQuery) => Promise<R>): Promi
   }
 }
 
-async function initialPasswordHash(): Promise<string> {
+/** Hash bcrypt dari ADMIN_INITIAL_PIN, password awal akun yang dibuat saat inisialisasi atau impor data awal. */
+export async function initialPasswordHash(): Promise<string> {
   const pin = process.env.ADMIN_INITIAL_PIN;
   if (!pin || pin.trim().length < 6 || pin.length > 64) {
     throw new Error("ADMIN_INITIAL_PIN wajib diatur (6–64 karakter) saat inisialisasi database");
@@ -322,4 +323,12 @@ export type TxQuery = <T extends QueryResultRow = QueryResultRow>(sql: string, p
 export async function transaction<R>(fn: (q: TxQuery) => Promise<R>): Promise<R> {
   await ready();
   return runTransaction(pool(), fn);
+}
+
+/** Tutup koneksi database agar skrip baris perintah bisa selesai. */
+export async function closePool(): Promise<void> {
+  const p = g.__pgPool;
+  g.__pgPool = undefined;
+  g.__schemaReady = undefined;
+  await p?.end();
 }

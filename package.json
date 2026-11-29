@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "data:export": "tsx --env-file-if-exists=.env scripts/export-data.ts"
+    "data:export": "tsx --env-file-if-exists=.env scripts/export-data.ts",
+    "data:import": "tsx --env-file-if-exists=.env scripts/import-data.ts"
   },
   "dependencies": {
     "adhan": "^4.4.6",
