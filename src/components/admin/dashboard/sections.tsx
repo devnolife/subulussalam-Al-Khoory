@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { describeAudit } from "@/components/admin/audit-label";
+import { DateBox } from "@/components/admin/DateBox";
 import { canOpen } from "@/components/admin/menu";
-import type { AgendaItem } from "@/lib/agenda";
+import { Pill } from "@/components/admin/ui";
+import type { AgendaItem, AgendaKind } from "@/lib/agenda";
 import type { Dashboard, DashboardFinance } from "@/lib/dashboard";
 import type { UpcomingIslamicDay } from "@/lib/islamic-days";
-import { WEEKDAYS, weekdayOf } from "@/lib/kajian";
 import { can, type Role } from "@/lib/permissions";
 import { addDays, formatClock, formatDateStr, rupiah, shortMonthLabel, witaDateStr } from "@/lib/time";
 import { ZISWAF_LABELS, type Announcement } from "@/lib/types";
@@ -13,17 +15,27 @@ import type { AuditEntry } from "@/lib/users";
 import { CashFlowChart } from "./CashFlowChart";
 import { Panel } from "./Panel";
 
-const AMOUNT_TEXT = { in: "text-zamrud-300", out: "text-bata-300" } as const;
+const AMOUNT_TEXT = { in: "amount-in", out: "amount-out" } as const;
 const SIGN = { in: "+", out: "−" } as const;
+const KIND_LABEL: Record<AgendaKind, string> = { jumat: "Jum'at", kajian: "Kajian", ied: "Sholat Ied", tarawih: "Tarawih" };
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-4 text-sm leading-relaxed text-muted">{children}</p>;
+  return <div className="empty text-sm leading-relaxed">{children}</div>;
+}
+
+function DirectionIcon({ kind }: { kind: "in" | "out" }) {
+  const Icon = kind === "in" ? ArrowUp : ArrowDown;
+  return (
+    <span className={`arrow arrow--sm ${kind === "in" ? "arrow--masuk" : "arrow--keluar"}`} aria-hidden="true">
+      <Icon className="size-4" strokeWidth={2} />
+    </span>
+  );
 }
 
 export function CashFlowPanel({ finance }: { finance: DashboardFinance }) {
   const income = finance.series.reduce((sum, m) => sum + m.in, 0);
   const expense = finance.series.reduce((sum, m) => sum + m.out, 0);
-  const range = finance.series.length ? `${finance.series[0].label} – ${finance.series[finance.series.length - 1].label}` : undefined;
+  const range = finance.series.length ? `${finance.series[0].label} sampai ${finance.series[finance.series.length - 1].label}` : undefined;
   return (
     <Panel title="Arus kas 6 bulan terakhir" meta={range} action={{ href: "/admin/kas", label: "Buka kas" }}>
       {income === 0 && expense === 0 ? (
@@ -31,14 +43,14 @@ export function CashFlowPanel({ finance }: { finance: DashboardFinance }) {
       ) : (
         <>
           <CashFlowChart series={finance.series} />
-          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-sand pt-4">
             <div>
-              <dt className="text-muted">Total pemasukan</dt>
-              <dd className={`mt-0.5 font-bold tabular-nums ${AMOUNT_TEXT.in}`}>{rupiah(income)}</dd>
+              <dt className="text-sm text-ink-muted">Total pemasukan</dt>
+              <dd className={`mt-0.5 font-display text-xl font-semibold tabular-nums ${AMOUNT_TEXT.in}`}>{rupiah(income)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Total pengeluaran</dt>
-              <dd className={`mt-0.5 font-bold tabular-nums ${AMOUNT_TEXT.out}`}>{rupiah(expense)}</dd>
+              <dt className="text-sm text-ink-muted">Total pengeluaran</dt>
+              <dd className={`mt-0.5 font-display text-xl font-semibold tabular-nums ${AMOUNT_TEXT.out}`}>{rupiah(expense)}</dd>
             </div>
           </dl>
         </>
@@ -51,28 +63,28 @@ export function CategoriesPanel({ finance }: { finance: DashboardFinance }) {
   const totals = { in: finance.monthIn, out: finance.monthOut };
   const rows = finance.categories.slice(0, 5);
   return (
-    <Panel title={`Kas per kategori · ${finance.monthLabel}`}>
+    <Panel title="Kas per kategori" meta={finance.monthLabel}>
       {rows.length === 0 ? (
         <Empty>Belum ada transaksi bulan ini.</Empty>
       ) : (
-        <ul className="space-y-3">
+        <ul className="rows">
           {rows.map((c) => {
             const share = totals[c.kind] > 0 ? Math.round((c.amount / totals[c.kind]) * 100) : 0;
             return (
               <li key={`${c.kind}:${c.name}`}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate font-semibold">{c.name}</span>
                   <span className={`shrink-0 font-bold tabular-nums ${AMOUNT_TEXT[c.kind]}`}>
                     {SIGN[c.kind]}
                     {rupiah(c.amount)}
                   </span>
                 </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden="true">
-                    <span className={`block h-full rounded-full ${c.kind === "in" ? "bg-zamrud-400" : "bg-bata-400"}`} style={{ width: `${share}%` }} />
+                <div className="mt-2 flex items-center gap-3">
+                  <span className={`bar flex-1 ${c.kind === "in" ? "bar--in" : "bar--out"}`} aria-hidden="true">
+                    <span style={{ width: `${share}%` }} />
                   </span>
-                  <span className="shrink-0 text-xs text-white/55">
-                    {c.kind === "in" ? "Masuk" : "Keluar"} · {share}%
+                  <span className="shrink-0 text-[13px] font-bold text-gold-dark tabular-nums">
+                    {c.kind === "in" ? "Masuk" : "Keluar"} {share}%
                   </span>
                 </div>
               </li>
@@ -91,14 +103,15 @@ export function RecentTransactionsPanel({ finance }: { finance: DashboardFinance
       {rows.length === 0 ? (
         <Empty>Belum ada transaksi.</Empty>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="rows rows--tight">
           {rows.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 py-2.5">
+            <li key={t.id} className="flex items-center gap-3">
+              <DirectionIcon kind={t.kind} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{t.description || t.category || (t.kind === "in" ? "Pemasukan" : "Pengeluaran")}</p>
-                <p className="truncate text-xs text-white/55">{[formatDateStr(t.date), t.category].filter(Boolean).join(" · ")}</p>
+                <p className="truncate font-semibold">{t.description || t.category || (t.kind === "in" ? "Pemasukan" : "Pengeluaran")}</p>
+                <p className="truncate text-[13px] text-ink-muted">{[formatDateStr(t.date), t.category].filter(Boolean).join(" · ")}</p>
               </div>
-              <span className={`shrink-0 text-sm font-bold tabular-nums ${AMOUNT_TEXT[t.kind]}`}>
+              <span className={`shrink-0 font-bold tabular-nums ${AMOUNT_TEXT[t.kind]}`}>
                 <span className="sr-only">{t.kind === "in" ? "Pemasukan " : "Pengeluaran "}</span>
                 {SIGN[t.kind]}
                 {rupiah(t.amount)}
@@ -111,57 +124,44 @@ export function RecentTransactionsPanel({ finance }: { finance: DashboardFinance
   );
 }
 
-function AgendaDate({ date }: { date: string | null }) {
-  const cls = "w-16 shrink-0 text-sm font-semibold text-ungu-300";
-  if (!date) return <span className={cls}>Rutin</span>;
-  return (
-    <time dateTime={date} className={cls}>
-      <span className="block text-xs">{WEEKDAYS[weekdayOf(date)]}</span>
-      {Number(date.slice(8, 10))} {shortMonthLabel(date)}
-    </time>
-  );
-}
-
 export function AgendaPanel({ items, today, role }: { items: AgendaItem[]; today: string; role: Role }) {
   const tomorrow = addDays(today, 1);
   return (
-    <Panel
-      title="Agenda masjid"
-      action={canOpen(role, "/admin/kajian") ? { href: "/admin/kajian", label: "Kajian" } : null}
-    >
+    <Panel title="Agenda masjid" action={canOpen(role, "/admin/kajian") ? { href: "/admin/kajian", label: "Kajian" } : null}>
       {items.length === 0 ? (
         <Empty>Belum ada agenda terjadwal. Isi petugas Jum&apos;at atau jadwal kajian agar tampil di sini dan di layar TV.</Empty>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul>
           {items.map((a) => {
             const when = a.date === today ? "Hari ini" : a.date === tomorrow ? "Besok" : null;
+            const meta = [a.time, a.note && `Tema: ${a.note}`].filter(Boolean).join(" · ");
             const body = (
               <>
-                <AgendaDate date={a.date} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-bold">{a.title}</span>
-                    {when && <span className="text-xs font-semibold text-gold-300">{when}</span>}
-                    {a.weekly && <span className="text-[11px] font-semibold text-ungu-200">Rutin pekanan</span>}
-                  </span>
+                <DateBox date={a.date} />
+                <span className="event__text">
+                  <span className="event__jenis">{KIND_LABEL[a.kind]}</span>
+                  <span className="event__judul">{a.title}</span>
                   {a.detail && (
-                    <span className={`mt-0.5 block text-sm ${a.pending ? "font-semibold text-gold-300" : "text-sky-200/80"}`}>{a.detail}</span>
+                    <span className={a.pending ? "text-sm font-bold text-gold-dark" : "event__meta"}>{a.detail}</span>
                   )}
-                  {(a.time || a.note) && (
-                    <span className="mt-0.5 block text-xs text-white/55">{[a.time, a.note && `Tema: ${a.note}`].filter(Boolean).join(" · ")}</span>
-                  )}
+                  {meta && <span className="event__meta">{meta}</span>}
                 </span>
+                {(when || a.weekly) && (
+                  <span className="event__side">
+                    {when && <Pill tone="soon">{when}</Pill>}
+                    {a.weekly && <Pill>Rutin pekanan</Pill>}
+                  </span>
+                )}
               </>
             );
-            const cls = "flex min-h-11 items-start gap-3 py-3";
             return (
-              <li key={a.key}>
+              <li key={a.key} className="mt-2.5 first:mt-0">
                 {canOpen(role, a.href) ? (
-                  <Link href={a.href} className={`${cls} transition-colors hover:bg-white/[0.06]`}>
+                  <Link href={a.href} className="event transition-colors">
                     {body}
                   </Link>
                 ) : (
-                  <div className={cls}>{body}</div>
+                  <div className="event">{body}</div>
                 )}
               </li>
             );
@@ -182,21 +182,21 @@ export function AnnouncementsPanel({ items, role }: { items: Announcement[]; rol
       {shown.length === 0 ? (
         <Empty>Tidak ada pengumuman aktif.</Empty>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="rows">
           {shown.map((a) => (
-            <li key={a.id} className="py-3">
-              <p className="font-bold">{a.title}</p>
-              {a.body && <p className="mt-1 line-clamp-2 text-sm text-sky-200/80">{a.body}</p>}
-              <p className="mt-2 text-xs text-white/55">
-                {[a.showTicker && "Teks berjalan", a.showPanel && "Panel", a.endsAt ? `s/d ${formatDateStr(a.endsAt)}` : "Tanpa batas waktu"]
-                  .filter(Boolean)
-                  .join(" · ")}
+            <li key={a.id}>
+              {a.title && <p className="font-semibold">{a.title}</p>}
+              {a.body && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{a.body}</p>}
+              <p className="mt-2 flex flex-wrap gap-1.5">
+                {a.showTicker && <Pill>Teks berjalan</Pill>}
+                {a.showPanel && <Pill>Panel</Pill>}
+                <Pill tone="past">{a.endsAt ? `Sampai ${formatDateStr(a.endsAt)}` : "Tanpa batas waktu"}</Pill>
               </p>
             </li>
           ))}
         </ul>
       )}
-      {items.length > shown.length && <p className="mt-3 text-xs text-white/55">+{items.length - shown.length} pengumuman lainnya</p>}
+      {items.length > shown.length && <p className="hint hint--gap">+{items.length - shown.length} pengumuman lainnya</p>}
     </Panel>
   );
 }
@@ -216,13 +216,13 @@ export function ActivityPanel({ items, today }: { items: AuditEntry[]; today: st
       {items.length === 0 ? (
         <Empty>Belum ada aktivitas tercatat.</Empty>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="rows rows--tight">
           {items.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 py-2.5">
+            <li key={e.id} className="flex items-center gap-3">
               <p className="min-w-0 flex-1 text-sm">
-                <span className="font-bold">{e.name || `@${e.username}`}</span> <span className="text-sky-200/80">{describeAudit(e)}</span>
+                <span className="font-bold">{e.name || `@${e.username}`}</span> <span className="text-ink-soft">{describeAudit(e)}</span>
               </p>
-              <time dateTime={e.at} className="shrink-0 text-xs text-white/55 tabular-nums">
+              <time dateTime={e.at} className="shrink-0 text-[13px] text-ink-muted tabular-nums">
                 {activityTime(e.at, today)}
               </time>
             </li>
@@ -239,20 +239,18 @@ export function IslamicDaysPanel({ days }: { days: UpcomingIslamicDay[] }) {
       {days.length === 0 ? (
         <Empty>Tidak ada hari besar dalam setahun ke depan.</Empty>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="rows rows--tight">
           {days.map((d) => (
-            <li key={d.key} className="flex items-center justify-between gap-3 py-2.5">
+            <li key={d.key} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-bold">{d.name}</p>
-                <p className="text-xs text-white/55">
+                <p className="font-semibold">{d.name}</p>
+                <p className="text-[13px] text-ink-muted">
                   {formatDateStr(d.date)} · {d.note}
                 </p>
               </div>
-              <span
-                className={`shrink-0 text-xs font-semibold ${d.daysLeft === 0 ? "text-gold-300" : "text-ungu-300"}`}
-              >
+              <Pill tone={d.daysLeft <= 1 ? "soon" : "default"} className="shrink-0">
                 {d.daysLeft === 0 ? "Hari ini" : d.daysLeft === 1 ? "Besok" : `${d.daysLeft} hari lagi`}
-              </span>
+              </Pill>
             </li>
           ))}
         </ul>
@@ -268,17 +266,17 @@ export function ZiswafPanel({ finance }: { finance: DashboardFinance }) {
       {!any ? (
         <Empty>
           Belum ada transaksi ZISWAF tahun ini. Tandai kategori sebagai zakat, infaq, sedekah, atau wakaf di{" "}
-          <Link href="/admin/kas/kategori" className="font-bold text-sky-300 underline underline-offset-2">
+          <Link href="/admin/kas/kategori" className="link">
             Kategori kas
           </Link>
           .
         </Empty>
       ) : (
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="rows rows--tight">
           {finance.ziswaf.map((z) => (
-            <li key={z.kind} className="py-2.5">
-              <p className="text-sm font-bold">{ZISWAF_LABELS[z.kind]}</p>
-              <p className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-white/60">
+            <li key={z.kind}>
+              <p className="font-semibold">{ZISWAF_LABELS[z.kind]}</p>
+              <p className="mt-0.5 flex flex-wrap gap-x-4 text-[13px] text-ink-muted">
                 <span>
                   Diterima <span className={`font-bold tabular-nums ${AMOUNT_TEXT.in}`}>{rupiah(z.yearIn)}</span>
                 </span>
@@ -303,29 +301,26 @@ export function ContentCountsPanel({ counts, role }: { counts: Dashboard["counts
     { href: "/admin/pengurus", label: "Pengurus", value: counts.board },
     { href: "/admin/ayat", label: "Ayat dan hadis", value: counts.verses },
   ];
-  const row = "flex min-h-11 items-center justify-between gap-3 text-sm";
+  const row = "flex min-h-11 items-center gap-3";
   return (
-    <Panel
-      title="Konten layar"
-      meta="Data aktif yang tampil di TV"
-      action={can(role, "content") ? { href: "/admin/konten", label: "Semua" } : null}
-    >
-      <ul className="divide-y divide-line">
-        {rows.map((r) => {
+    <Panel title="Konten layar" meta="Data aktif yang tampil di TV" action={can(role, "content") ? { href: "/admin/konten", label: "Semua" } : null}>
+      <ul className="rows rows--tight">
+        {rows.map((r, i) => {
           const body = (
             <>
-              <span>{r.label}</span>
-              <span className="font-semibold tabular-nums">{r.value}</span>
+              <span className="rot__no">{i + 1}</span>
+              <span className="flex-1">{r.label}</span>
+              <span className="font-display text-xl font-semibold tabular-nums">{r.value}</span>
             </>
           );
           return (
-            <li key={r.href}>
+            <li key={r.href} className="py-1">
               {canOpen(role, r.href) ? (
-                <Link href={r.href} className={`${row} hover:bg-navy-800 hover:underline`}>
+                <Link href={r.href} className={`${row} rounded-lg font-semibold transition-colors hover:text-gold-dark`}>
                   {body}
                 </Link>
               ) : (
-                <div className={row}>{body}</div>
+                <div className={`${row} font-semibold`}>{body}</div>
               )}
             </li>
           );

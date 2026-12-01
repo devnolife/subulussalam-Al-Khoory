@@ -1,3 +1,6 @@
+import type { SlideLayouts } from "./layouts";
+import type { PanelTheme } from "./panel-theme";
+
 export const PRAYER_KEYS = ["imsak", "subuh", "terbit", "dzuhur", "ashar", "maghrib", "isya"] as const;
 export type PrayerKey = (typeof PRAYER_KEYS)[number];
 export const FARDH_KEYS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"] as const;
@@ -15,9 +18,11 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
 
 /** "HH:MM" per waktu, dalam zona WITA. */
 export type PrayerTimes = Record<PrayerKey, string>;
-export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "offline" };
+/** `manual`: semua waktu hari itu diisi pengurus lewat Jam manual. */
+export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "offline" | "manual" };
 
 export const MODULE_TYPES = [
+  "beranda",
   "kabah",
   "slides",
   "kajian",
@@ -33,6 +38,7 @@ export const MODULE_TYPES = [
 ] as const;
 export type ModuleType = (typeof MODULE_TYPES)[number];
 export const MODULE_LABELS: Record<ModuleType, string> = {
+  beranda: "Beranda (foto & jadwal)",
   kabah: "Live Ka'bah",
   slides: "Slide Poster",
   kajian: "Jadwal Kajian",
@@ -71,7 +77,7 @@ export const DISPLAY_THEMES = ["bawaan", "klasik", "zamrud", "malam", "marun"] a
 export type DisplayTheme = (typeof DISPLAY_THEMES)[number];
 export const DEFAULT_DISPLAY_THEME = "bawaan" satisfies DisplayTheme;
 export const DISPLAY_THEME_LABELS: Record<DisplayTheme, string> = {
-  bawaan: "Bawaan masjid",
+  bawaan: "Bawaan (Klasik)",
   klasik: "Klasik",
   zamrud: "Zamrud",
   malam: "Malam",
@@ -97,6 +103,8 @@ export type DisplayConfig = {
   cameraMode: CameraMode;
   /** false = layar ini selalu senyap, mis. bila beberapa TV berada di ruangan yang sama. */
   sound: boolean;
+  /** Tata letak tiap jenis slide di layar ini; lihat src/lib/layouts.ts. */
+  layouts: SlideLayouts;
   override: DisplayOverride;
 };
 
@@ -275,6 +283,11 @@ export type PrayerConfig = {
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
   doaSec: number;
   jumatMin: number;
+  /**
+   * Jam manual menggantikan jadwal otomatis untuk waktu yang diisi ("HH:MM"); "" = tetap otomatis.
+   * Koreksi menit tidak berlaku untuk waktu yang diisi manual.
+   */
+  manual: { active: boolean; times: PrayerTimes };
 };
 
 export type HijriMonthStart = { year: number; month: number; start: string };
@@ -290,6 +303,8 @@ export type Settings = {
   qris: { image: string | null; bankName: string; accountNo: string; accountName: string; note: string };
   emergency: { active: boolean; text: string };
   manualPrayer: { prayer: FardhKey | null; startedAt: number | null };
+  /** Tampilan panel pengurus, login, portal, dan simulasi (bukan layar TV). */
+  panel: { theme: PanelTheme };
 };
 
 /** Transaksi untuk layar publik: tanpa nama donatur. */

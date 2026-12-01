@@ -2,7 +2,7 @@
 
 export type TvOption<T extends number> = { value: T; label: string; online?: boolean };
 
-/** Pilihan layar TV berbentuk tombol bersebelahan; titik hijau = ada perangkat yang membuka layar itu. */
+/** Pilihan layar TV berbentuk chip; titik hijau = ada perangkat yang membuka layar itu. */
 export function TvPicker<T extends number>({
   value,
   onChange,
@@ -15,26 +15,16 @@ export function TvPicker<T extends number>({
   label: string;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="grid gap-1 rounded-xl border border-line bg-navy-900 p-1"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-    >
+    <div role="group" aria-label={label} className="chips">
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(o.value)}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition-colors ${
-              active ? "bg-royal-600 text-white" : "text-muted hover:bg-navy-800 hover:text-white"
-            }`}
-          >
+          <button key={o.value} type="button" aria-pressed={active} onClick={() => onChange(o.value)} className="chip min-w-20">
             {o.online !== undefined && (
-              <span className={`size-2 shrink-0 rounded-full ${o.online ? "bg-emerald-400" : "bg-white/25"}`} aria-hidden="true" />
+              <span
+                className={`size-2 shrink-0 rounded-full ring-2 ring-white ${o.online ? "bg-positive" : "bg-[#c3b9a5]"}`}
+                aria-hidden="true"
+              />
             )}
             <span className="truncate">{o.label}</span>
             {o.online !== undefined && <span className="sr-only">{o.online ? ", terhubung" : ", tidak terhubung"}</span>}
@@ -44,7 +34,6 @@ export function TvPicker<T extends number>({
     </div>
   );
 }
-
 /** Salin teks; cadangan `execCommand` untuk panel yang dibuka lewat http (Clipboard API butuh https). */
 export async function copyText(text: string): Promise<boolean> {
   try {

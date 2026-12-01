@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CrudPage } from "@/components/admin/CrudPage";
+import { DateBox } from "@/components/admin/DateBox";
 import { ExportButton, ToolBar } from "@/components/admin/share";
 import { linkSpeaker, speakerName, speakerOptions } from "@/components/admin/speakers";
 import { WEEKDAYS, weekdayOf } from "@/lib/kajian";
@@ -13,8 +14,11 @@ export default function TarawihAdmin() {
   return (
     <CrudPage<Tarawih>
       resource="tarawih"
+      itemLabel={(t) => `Tarawih ${formatDateStr(t.date)}`}
       title="Petugas Tarawih"
       description="Imam dan penceramah tiap malam Ramadhan. Tanggal diisi hari ketika tarawih dikerjakan pada malamnya."
+      listTitle="Jadwal petugas"
+      addLabel="Tambah jadwal"
       lookups={["speakers"]}
       defaults={() => ({ date: today, imam: "", speakerId: "", speaker: "", theme: "" })}
       fields={[
@@ -30,19 +34,21 @@ export default function TarawihAdmin() {
           <ExportButton resource="tarawih" />
         </ToolBar>
       )}
+      renderLead={(t) => <DateBox date={t.date} />}
+      isPast={(t) => t.date < today}
       renderItem={(t, lookups) => {
         const speaker = speakerName(lookups, t.speakerId, t.speaker);
         return (
-          <>
-            <p className={`text-sm font-semibold ${t.date < today ? "text-muted" : "text-gold-400"}`}>
+          <div className="event__text">
+            <p className="event__jenis">
               {WEEKDAYS[weekdayOf(t.date)]}, {formatDateStr(t.date)}
             </p>
-            <p className="font-semibold">Imam: {t.imam || "-"}</p>
-            <p className="text-sm text-white/60">
+            <p className="event__judul text-lg">Imam: {t.imam || "-"}</p>
+            <p className="event__meta">
               Ceramah: {speaker || "-"}
               {t.theme ? ` · ${t.theme}` : ""}
             </p>
-          </>
+          </div>
         );
       }}
     />

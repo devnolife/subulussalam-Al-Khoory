@@ -5,7 +5,7 @@ import { Video, VideoOff } from "lucide-react";
 import type { CameraInfo, DisplayState } from "@/lib/types";
 import type { IceCandidate, Signal, ViewerMessage } from "@/lib/camera-protocol";
 import { youtubeSources } from "@/lib/youtube";
-import { KabahPanel, LiveBadges, SoundHint, StreamNotice } from "./Modules";
+import { KabahPanel, LiveBadges, SoundHint, StreamNotice, VideoSlide } from "./Modules";
 import { isPreview, randomId, screenKey } from "./screen";
 
 /** Batas menunggu video kamera tampil sebelum layar kembali ke Live Ka'bah. */
@@ -18,13 +18,17 @@ const RETRY_MS = 30_000;
 type Phase = "connecting" | "live" | "failed" | "ended";
 type Props = { state: DisplayState; camera: CameraInfo };
 
+const CAMERA_TITLE = "Siaran Langsung dari Masjid";
+
 /** Siaran kamera masjid, tampil di slot Live Ka'bah selama siaran berlangsung. */
 export function CameraPanel(props: Props) {
   if (typeof window !== "undefined" && isPreview()) {
     return (
-      <StreamNotice title="Siaran kamera masjid" icon={Video}>
-        Siaran kamera sedang tampil di layar TV ini. Pratinjau tidak memutar video agar hemat kuota.
-      </StreamNotice>
+      <VideoSlide title={CAMERA_TITLE} layout={props.state.display.layouts.kabah}>
+        <StreamNotice title="Siaran kamera masjid" icon={Video}>
+          Siaran kamera sedang tampil di layar TV ini. Pratinjau tidak memutar video agar hemat kuota.
+        </StreamNotice>
+      </VideoSlide>
     );
   }
   return <CameraViewer {...props} />;
@@ -197,33 +201,35 @@ function CameraViewer({ state, camera }: Props) {
     return youtubeSources([state.settings.kabah.youtubeUrl, state.settings.kabah.backupUrl]).length ? (
       <KabahPanel state={state} />
     ) : (
-      <StreamNotice title="Kamera masjid belum tersambung" icon={VideoOff}>
-        Layar akan mencoba menyambung lagi secara otomatis.
-      </StreamNotice>
+      <VideoSlide title={CAMERA_TITLE} layout={state.display.layouts.kabah}>
+        <StreamNotice title="Kamera masjid belum tersambung" icon={VideoOff}>
+          Layar akan mencoba menyambung lagi secara otomatis.
+        </StreamNotice>
+      </VideoSlide>
     );
   }
   if (phase === "ended") {
     return (
-      <StreamNotice title="Siaran kamera selesai" icon={VideoOff}>
-        Layar kembali ke tampilan biasa sebentar lagi.
-      </StreamNotice>
+      <VideoSlide title={CAMERA_TITLE} layout={state.display.layouts.kabah}>
+        <StreamNotice title="Siaran kamera selesai" icon={VideoOff}>
+          Layar kembali ke tampilan biasa sebentar lagi.
+        </StreamNotice>
+      </VideoSlide>
     );
   }
   return (
-    <div className="relative size-full bg-black">
-      <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-contain" />
+    <VideoSlide title={CAMERA_TITLE} layout={state.display.layouts.kabah}>
+      <video ref={videoRef} autoPlay playsInline muted className="video__media" />
       {/* Penangkap ketukan: sentuhan menyalakan suara, bukan menjeda video. */}
-      <div className="absolute inset-0" aria-hidden="true" />
+      <div className="video__shield" aria-hidden="true" />
       {phase === "live" ? (
         <LiveBadges place={state.settings.mosque.name} />
       ) : (
-        <div className="absolute inset-0 bg-navy-900">
-          <StreamNotice title="Menyambungkan ke kamera masjid…" icon={Video}>
-            Siaran langsung dari kamera masjid akan tampil sebentar lagi.
-          </StreamNotice>
-        </div>
+        <StreamNotice title="Menyambungkan ke kamera masjid…" icon={Video}>
+          Siaran langsung dari kamera masjid akan tampil sebentar lagi.
+        </StreamNotice>
       )}
       {phase === "live" && wantSound && needsTap && <SoundHint />}
-    </div>
+    </VideoSlide>
   );
 }

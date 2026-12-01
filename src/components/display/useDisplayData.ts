@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DisplayId, DisplayState } from "@/lib/types";
 import { addDays, witaDateStr, witaParts } from "@/lib/time";
 import { computeOfflineTimes } from "@/lib/prayer/offline";
-import { applyCorrections } from "@/lib/prayer/schedule";
-import { isPreview, screenClientId, screenKey } from "./screen";
+import { applyPrayerConfig } from "@/lib/prayer/schedule";
+import { normalizeLayouts } from "@/lib/layouts";
+import { isPreview, screenClientId, screenKey, withPreviewModule } from "./screen";
 
 /** Salinan data terakhir per layar, dipakai bila server tidak terjangkau. */
 const snapshotKey = (tv: DisplayId) => `masjid-display-snapshot:${tv}`;
@@ -14,8 +15,9 @@ const LEGACY_SNAPSHOT_KEY = "masjid-display-snapshot";
 function readSnapshot(tv: DisplayId): DisplayState | null {
   try {
     const data = JSON.parse(localStorage.getItem(snapshotKey(tv)) ?? "null") as DisplayState | null;
-    // Salinan dari versi sebelum ada TV 1–3 tidak punya `display`.
-    return data?.display ? data : null;
+    // Salinan dari versi sebelum ada TV 1–3 tidak punya `display`; salinan sebelum ada layout slide tidak punya `layouts`.
+    if (!data?.display) return null;
+    return { ...data, display: { ...data.display, layouts: normalizeLayouts(data.display.layouts) } };
   } catch {
     return null;
   }
@@ -26,10 +28,9 @@ function freshenPrayer(state: DisplayState, now: number): DisplayState {
   const today = witaDateStr(now);
   if (state.prayer.today.date === today) return state;
   const { lat, lng } = state.settings.location;
-  const c = state.settings.prayer.corrections;
   const tomorrowDate = addDays(today, 1);
   const pick = (date: string) =>
-    state.prayer.tomorrow.date === date ? state.prayer.tomorrow : applyCorrections(computeOfflineTimes(date, lat, lng), c);
+    state.prayer.tomorrow.date === date ? state.prayer.tomorrow : applyPrayerConfig(computeOfflineTimes(date, lat, lng), state.settings.prayer);
   return { ...state, prayer: { today: pick(today), tomorrow: pick(tomorrowDate) } };
 }
 
@@ -41,7 +42,7 @@ async function fetchScreen(tv: DisplayId): Promise<DisplayState | { demoError: s
   const params = new URLSearchParams();
   if (demo) {
     params.set("demo", "1");
-    for (const key of ["module", "phase", "tema"]) {
+    for (const key of ["module", "phase", "tema", "layout"]) {
       const value = search.get(key);
       if (value !== null) params.set(key, value);
     }
@@ -79,7 +80,7 @@ export function useDisplayData(tv: DisplayId) {
       const t1 = Date.now();
       offsetRef.current = data.serverTime - (t0 + t1) / 2;
       setOffset(offsetRef.current);
-      setState(data);
+      setState(withPreviewModule(data));
       if (data.demo) {
         setDemoError("");
         setStatus("online");

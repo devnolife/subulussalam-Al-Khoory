@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { CrudPage } from "@/components/admin/CrudPage";
+import { TickerPreview } from "@/components/admin/TickerPreview";
+import { Pill } from "@/components/admin/ui";
 import { witaDateStr } from "@/lib/time";
 import type { Announcement } from "@/lib/types";
 
@@ -12,6 +14,9 @@ export default function PengumumanAdmin() {
       resource="announcements"
       title="Pengumuman"
       description="Tampil di running text bawah dan/atau sebagai panel."
+      listTitle="Daftar pengumuman"
+      addLabel="Tambah pengumuman"
+      header={(items) => <TickerPreview announcements={items} />}
       defaults={() => ({ title: "", body: "", showTicker: true, showPanel: true, active: true, endsAt: "", sort: 0 })}
       fields={[
         { name: "title", label: "Judul (opsional)", type: "text", placeholder: "Contoh: Kerja Bakti" },
@@ -26,14 +31,14 @@ export default function PengumumanAdmin() {
         const expired = a.endsAt && a.endsAt < today;
         return (
           <>
-            {a.title && <p className="font-semibold text-gold-400">{a.title}</p>}
-            <p className="line-clamp-3 text-sm">{a.body}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-              {!a.active && <span className="rounded-full bg-white/10 px-2 py-0.5">Nonaktif</span>}
-              {expired && <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-rose-200">Kedaluwarsa</span>}
-              {a.showTicker && <span className="rounded-full bg-sky-300/15 px-2 py-0.5 text-sky-200">Running text</span>}
-              {a.showPanel && <span className="rounded-full bg-royal-600/30 px-2 py-0.5">Panel</span>}
-              {a.endsAt && <span className="rounded-full bg-white/10 px-2 py-0.5">s/d {a.endsAt}</span>}
+            {a.title && <p className="font-display text-lg leading-snug font-semibold">{a.title}</p>}
+            <p className="line-clamp-3 text-sm text-ink-soft">{a.body}</p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {!a.active && <Pill tone="past">Nonaktif</Pill>}
+              {expired && <Pill tone="danger">Kedaluwarsa</Pill>}
+              {a.showTicker && <Pill>Running text</Pill>}
+              {a.showPanel && <Pill>Panel</Pill>}
+              {a.endsAt && <Pill tone="past">s/d {a.endsAt}</Pill>}
             </div>
           </>
         );

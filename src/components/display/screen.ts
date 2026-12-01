@@ -1,4 +1,4 @@
-import type { DisplayId } from "@/lib/types";
+import { MODULE_TYPES, type DisplayId, type DisplayState, type ModuleType } from "@/lib/types";
 
 /** Identitas perangkat & kunci layar yang disimpan di browser TV. */
 
@@ -11,6 +11,24 @@ export const randomId = (length = 10) =>
 
 export function isPreview(): boolean {
   return new URLSearchParams(window.location.search).has("preview");
+}
+
+/** Modul yang dipaksa tampil di pratinjau panel pengurus, mis. `?preview=1&modul=kas` di halaman Layout slide. */
+export function previewModule(): ModuleType | null {
+  if (!isPreview()) return null;
+  const requested = new URLSearchParams(window.location.search).get("modul");
+  return MODULE_TYPES.find((type) => type === requested) ?? null;
+}
+
+/** Bagian modul yang langsung ditampilkan di pratinjau, mis. `fokus=donatur` melewati rekap ZISWAF. */
+export function previewFocus(): string | null {
+  return isPreview() ? new URLSearchParams(window.location.search).get("fokus") : null;
+}
+
+/** Pratinjau dengan `modul` menampilkan modul itu terus, seperti tombol "tampilkan" di remote. */
+export function withPreviewModule(state: DisplayState): DisplayState {
+  const type = previewModule();
+  return type ? { ...state, display: { ...state.display, override: { type, until: null } } } : state;
 }
 
 /** Id perangkat untuk menghitung layar yang terhubung. */

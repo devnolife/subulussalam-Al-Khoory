@@ -10,6 +10,40 @@ export function applyCorrections(day: DayTimes, corrections: Partial<Record<Pray
   return { ...day, times };
 }
 
+/** "HH:MM" 24 jam. */
+export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Jadwal yang dipakai layar: koreksi menit untuk waktu otomatis, lalu jam manual menggantikan waktu yang diisi.
+ * Bila semua waktu diisi manual, sumbernya menjadi "manual".
+ */
+export function applyPrayerConfig(day: DayTimes, cfg: { corrections: Partial<Record<PrayerKey, number>>; manual?: PrayerConfig["manual"] }): DayTimes {
+  const corrected = applyCorrections(day, cfg.corrections);
+  if (!cfg.manual?.active) return corrected;
+  const times = { ...corrected.times };
+  let filled = 0;
+  for (const k of PRAYER_KEYS) {
+    const value = cfg.manual.times?.[k] ?? "";
+    if (HHMM.test(value)) {
+      times[k] = value;
+      filled++;
+    }
+  }
+  return { ...corrected, times, source: filled === PRAYER_KEYS.length ? "manual" : corrected.source };
+}
+
+/** Waktu yang tidak berurutan dari Imsak sampai Isya (mis. Dzuhur lebih awal dari Subuh), atau null bila urut. */
+export function outOfOrder(times: Partial<Record<PrayerKey, string>>): [PrayerKey, PrayerKey] | null {
+  let prev: PrayerKey | null = null;
+  for (const k of PRAYER_KEYS) {
+    const value = times[k];
+    if (!value || !HHMM.test(value)) continue;
+    if (prev && value <= times[prev]!) return [prev, k];
+    prev = k;
+  }
+  return null;
+}
+
 export type NextPrayer = { key: PrayerKey; at: number; tomorrow: boolean };
 
 /** Waktu berikutnya (termasuk Imsak & Terbit) setelah `now`. */

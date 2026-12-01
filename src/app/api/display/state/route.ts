@@ -4,6 +4,7 @@ import { handleError, jsonError } from "@/lib/api";
 import { currentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createDemoState } from "@/lib/demo";
+import { parseLayoutParam } from "@/lib/layouts";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_THEMES, parseDisplayId } from "@/lib/types";
 
 /**
@@ -21,7 +22,10 @@ export async function GET(request: Request) {
       const theme = DISPLAY_THEMES.find((t) => t === requested);
       if (!theme) return jsonError("Tema layar tidak dikenal", 400);
       return NextResponse.json(
-        createDemoState(Date.now(), url.searchParams.get("module"), url.searchParams.get("phase"), theme),
+        createDemoState(
+          Date.now(), url.searchParams.get("module"), url.searchParams.get("phase"), theme,
+          parseLayoutParam(url.searchParams.get("layout")),
+        ),
         { headers: { "Cache-Control": "no-store" } },
       );
     }

@@ -6,6 +6,16 @@ import { upcomingIslamicDays } from "../src/lib/islamic-days";
 import { witaToMs } from "../src/lib/time";
 import { MODULE_TYPES, type ModuleType, type PlaylistItem } from "../src/lib/types";
 import { initials } from "../src/components/display/ui";
+import { isAnnouncementLive, tickerItems } from "../src/lib/ticker";
+import { PANEL_THEMES, PANEL_THEME_OPTIONS } from "../src/lib/panel-theme";
+import {
+  DEFAULT_SLIDE_LAYOUTS,
+  LAYOUT_SLOTS,
+  MODULE_LAYOUT_SLOTS,
+  balancedPages,
+  normalizeLayouts,
+  parseLayoutParam,
+} from "../src/lib/layouts";
 
 const items: PlaylistItem[] = MODULE_TYPES.map((type, i) => ({
   id: i + 1,
@@ -153,5 +163,93 @@ describe("initials", () => {
   it("mengabaikan gelar akademik di belakang koma", () => {
     expect(initials("Mursalim, S.Pd.")).toBe("M");
     expect(initials("Ustadz Dr. H. Ibrahim BR, M.Pd")).toBe("IB");
+  });
+});
+
+describe("tickerItems", () => {
+  const ann = (title: string, body: string, showTicker = true) => ({ title, body, showTicker });
+
+  it("memakai pengumuman bertanda running text, lalu hari besar terdekat sebagai sorotan", () => {
+    const items = tickerItems([ann("Kerja bakti", "Ahad pagi"), ann("", "Hanya panel", false)], "Masjid A", {
+      name: "Isra Mi'raj",
+      daysLeft: 3,
+    });
+    expect(items).toEqual([
+      { text: "Kerja bakti: Ahad pagi" },
+      { text: "Isra Mi'raj 3 hari lagi", highlight: true },
+    ]);
+  });
+
+  it("memakai kalimat bawaan bila belum ada pengumuman untuk running text", () => {
+    const items = tickerItems([ann("", "Hanya panel", false)], "Masjid A", { name: "Idul Fitri", daysLeft: 0 });
+    expect(items[0].text).toBe("Selamat datang di Masjid A");
+    expect(items).toHaveLength(4);
+    expect(items.at(-1)).toEqual({ text: "Hari ini: Idul Fitri", highlight: true });
+  });
+
+  it("hanya menganggap pengumuman aktif yang belum lewat tanggal tampilnya", () => {
+    expect(isAnnouncementLive({ active: true, endsAt: null }, "2026-11-30")).toBe(true);
+    expect(isAnnouncementLive({ active: true, endsAt: "2026-11-30" }, "2026-11-30")).toBe(true);
+    expect(isAnnouncementLive({ active: true, endsAt: "2026-11-29" }, "2026-11-30")).toBe(false);
+    expect(isAnnouncementLive({ active: false, endsAt: null }, "2026-11-30")).toBe(false);
+  });
+});
+
+describe("layout slide", () => {
+  it("memakai layout bawaan untuk nilai kosong atau tidak dikenal", () => {
+    expect(normalizeLayouts(null)).toEqual(DEFAULT_SLIDE_LAYOUTS);
+    expect(normalizeLayouts({ kas: "papan", kajian: "galeri", donatur: 3, lain: "x" })).toEqual({
+      ...DEFAULT_SLIDE_LAYOUTS,
+      kas: "papan",
+    });
+  });
+
+  it("membaca parameter demo layout", () => {
+    expect(parseLayoutParam("kajian:mihrab, haribesar:linimasa,kas:salah,rusak")).toEqual({
+      ...DEFAULT_SLIDE_LAYOUTS,
+      kajian: "mihrab",
+      haribesar: "linimasa",
+    });
+    expect(parseLayoutParam(null)).toEqual(DEFAULT_SLIDE_LAYOUTS);
+  });
+
+  it("setiap jenis slide berlayout dimiliki tepat satu modul", () => {
+    const owners = LAYOUT_SLOTS.map((slot) => MODULE_TYPES.filter((type) => MODULE_LAYOUT_SLOTS[type].includes(slot)));
+    expect(owners.every((list) => list.length === 1)).toBe(true);
+  });
+
+  it("membagi halaman dengan ukuran seimbang", () => {
+    expect(balancedPages([1, 2, 3, 4, 5, 6, 7, 8], 6).map((p) => p.length)).toEqual([4, 4]);
+    expect(balancedPages([1, 2, 3, 4, 5, 6, 7, 8, 9], 4).map((p) => p.length)).toEqual([3, 3, 3]);
+    expect(balancedPages([1, 2, 3], 8)).toEqual([[1, 2, 3]]);
+    expect(balancedPages([], 4)).toEqual([]);
+  });
+});
+
+describe("tema aplikasi", () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = hex
+      .slice(1)
+      .match(/../g)!
+      .map((h) => {
+        const c = parseInt(h, 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it("teks di atas kanvas setiap tema memenuhi kontras WCAG AA", () => {
+    for (const theme of PANEL_THEMES) {
+      const p = PANEL_THEME_OPTIONS[theme].palette;
+      // Judul halaman putih, deskripsi on-canvas, dan teks emas muda di save bar.
+      expect(contrast("#ffffff", p.dark), theme).toBeGreaterThanOrEqual(7);
+      expect(contrast(p.onCanvas, p.dark), theme).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.onCanvas, p.deep), theme).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#f2d9a6", p.navy), theme).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

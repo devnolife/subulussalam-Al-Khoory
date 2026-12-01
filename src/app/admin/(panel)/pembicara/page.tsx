@@ -1,7 +1,7 @@
 "use client";
 
 import { CrudPage } from "@/components/admin/CrudPage";
-import { Avatar } from "@/components/display/ui";
+import { HexAvatar, Pill } from "@/components/admin/ui";
 import type { Speaker } from "@/lib/types";
 
 export default function PembicaraAdmin() {
@@ -10,6 +10,8 @@ export default function PembicaraAdmin() {
       resource="speakers"
       title="Pembicara"
       description="Ustadz, khatib, dan pemateri. Pilih dari daftar ini saat mengisi kajian, petugas Jumat, atau tarawih agar foto tampil di layar."
+      listTitle="Daftar pembicara"
+      addLabel="Tambah pembicara"
       defaults={() => ({ name: "", profile: "", photo: "", active: true, sort: 0 })}
       fields={[
         { name: "name", label: "Nama", type: "text", placeholder: "Ustadz ..." },
@@ -25,12 +27,16 @@ export default function PembicaraAdmin() {
         { name: "sort", label: "Urutan", type: "number" },
       ]}
       renderItem={(s) => (
-        <div className="flex items-center gap-3">
-          <Avatar name={s.name} photo={s.photo || null} className="size-12 rounded-xl text-base" />
+        <div className="flex items-center gap-3.5">
+          <HexAvatar name={s.name} photo={s.photo || null} />
           <div className="min-w-0">
-            <p className="truncate font-semibold">{s.name}</p>
-            {s.profile && <p className="truncate text-sm text-white/60">{s.profile}</p>}
-            {!s.active && <span className="mt-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[11px]">Nonaktif</span>}
+            <p className="truncate font-display text-lg leading-snug font-semibold">{s.name}</p>
+            {s.profile && <p className="truncate text-sm text-ink-muted">{s.profile}</p>}
+            {!s.active && (
+              <Pill tone="past" className="mt-1">
+                Nonaktif
+              </Pill>
+            )}
           </div>
         </div>
       )}

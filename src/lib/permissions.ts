@@ -48,8 +48,9 @@ export const RESOURCE_PERMISSION: Record<string, Permission> = {
 
 const ROUTE_PERMISSION: [RegExp, Permission][] = [
   [/^\/admin\/(remote|kamera)/, "remote"],
-  [/^\/admin\/playlist/, "playlist"],
+  [/^\/admin\/(playlist|layout-slide)/, "playlist"],
   [/^\/admin\/kas/, "finance"],
+  [/^\/admin\/jadwal-sholat/, "settings"],
   [/^\/admin\/(pengumuman|kajian|jumat|ayat|slide|pembicara|pengurus|tarawih|ied)/, "content"],
   [/^\/admin\/pengguna/, "users"],
   [/^\/admin\/riwayat/, "audit"],

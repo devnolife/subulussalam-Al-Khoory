@@ -1,5 +1,6 @@
 import { query } from "./db";
 import type { Settings } from "./types";
+import { DEFAULT_PANEL_THEME, normalizePanelTheme, type PanelTheme } from "./panel-theme";
 
 /** Identitas, lokasi, logo, dan QRIS bawaan dari data awal masjid (gambar di public/masjid). */
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
     adzanSec: 180,
     doaSec: 60,
     jumatMin: 45,
+    manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
   },
   hijriOffset: 0,
   hijriMonths: [],
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   qris: { image: "/masjid/qris.jpg", bankName: "", accountNo: "", accountName: "", note: "Infaq & sedekah untuk kemakmuran masjid" },
   emergency: { active: false, text: "" },
   manualPrayer: { prayer: null, startedAt: null },
+  panel: { theme: DEFAULT_PANEL_THEME },
 };
 
 export type SettingKey = keyof Settings;
@@ -50,6 +53,18 @@ export async function getSettings(): Promise<Settings> {
   ]);
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return merge(DEFAULT_SETTINGS, stored);
+}
+
+/**
+ * Tema aplikasi untuk halaman publik dan panel. Database yang tidak terjangkau atau lambat (lebih dari 1,5 detik)
+ * tidak menahan halaman; tema bawaan dipakai.
+ */
+export async function getPanelTheme(): Promise<PanelTheme> {
+  const read = query<{ value: { theme?: unknown } | null }>("SELECT value FROM settings WHERE key = 'panel'")
+    .then((rows) => normalizePanelTheme(rows[0]?.value?.theme))
+    .catch(() => DEFAULT_PANEL_THEME);
+  const fallback = new Promise<PanelTheme>((resolve) => setTimeout(() => resolve(DEFAULT_PANEL_THEME), 1500).unref?.());
+  return Promise.race([read, fallback]);
 }
 
 export async function setSetting<K extends SettingKey>(key: K, value: Settings[K]): Promise<void> {

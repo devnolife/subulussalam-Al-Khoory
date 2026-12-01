@@ -1,78 +1,151 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ChevronLeft, ImagePlus, X } from "lucide-react";
+import { initials } from "@/components/display/ui";
 import { uploadImage, type ImageKind } from "./api";
+import { buttonClass, type ButtonSize, type ButtonVariant } from "./classes";
+
 
 export function Button({
   variant = "primary",
+  size = "md",
+  icon = false,
+  block = false,
   loading,
   className = "",
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "gold"; loading?: boolean }) {
-  const styles = {
-    primary: "bg-royal-600 text-white hover:bg-royal-500",
-    gold: "bg-gold-400 text-navy-950 hover:bg-gold-300",
-    ghost: "border border-line bg-navy-800 text-white hover:bg-navy-700",
-    danger: "border border-bata-400/45 bg-bata-800/35 text-bata-200 hover:bg-bata-700/55",
-  }[variant];
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Tombol persegi berisi ikon saja; wajib diberi aria-label. */
+  icon?: boolean;
+  block?: boolean;
+  loading?: boolean;
+}) {
   return (
     <button
+      type="button"
       {...props}
       disabled={props.disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${styles} ${className}`}
+      className={`${buttonClass({ variant, size, icon, block })} ${className}`}
     >
-      {loading && <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
+      {loading && <span className="spinner" aria-hidden="true" />}
       {children}
     </button>
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`panel-box ${className}`}>{children}</div>;
+/** Kartu krem datar berbingkai emas; `title` memberi judul berbelah ketupat. */
+export function Card({
+  title,
+  aside,
+  note,
+  children,
+  className = "",
+  labelledBy,
+}: {
+  title?: ReactNode;
+  aside?: ReactNode;
+  note?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  labelledBy?: string;
+}) {
+  const id = useId();
+  const titleId = labelledBy ?? (title ? id : undefined);
+  return (
+    <section className={`card ${className}`} aria-labelledby={titleId}>
+      {title && <CardHead id={id} title={title} aside={aside} />}
+      {note && <p className="card__note">{note}</p>}
+      {children}
+    </section>
+  );
 }
 
-export function PageHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function CardHead({ title, aside, id }: { title: ReactNode; aside?: ReactNode; id?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5 sm:mb-7">
+    <div className="card__head">
+      <h2 id={id} className="card__title">
+        {title}
+      </h2>
+      {aside && <div className="card__aside">{aside}</div>}
+    </div>
+  );
+}
+
+export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+  return (
+    <header className="top">
       <div className="min-w-0">
-        <h1 className="text-3xl leading-tight font-bold tracking-[-0.04em] text-balance lg:text-4xl">{title}</h1>
-        {description && <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted">{description}</p>}
+        <h1 id="judul-halaman" tabIndex={-1}>
+          {title}
+        </h1>
+        {description && <p>{description}</p>}
       </div>
-      {action}
+      {action && <div className="top__actions">{action}</div>}
     </header>
   );
 }
 
-export function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+/** Tautan kembali di atas kanvas navy. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-sky-200">{label}</span>
+    <Link href={href} className="back-link">
+      <ChevronLeft className="size-4" aria-hidden="true" /> {children}
+    </Link>
+  );
+}
+
+export function Field({
+  label,
+  help,
+  error,
+  full,
+  className = "",
+  children,
+}: {
+  label: ReactNode;
+  help?: ReactNode;
+  error?: string;
+  full?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`field ${full ? "field--full" : ""} ${className}`}>
+      <span className="label">{label}</span>
       {children}
-      {help && <span className="mt-1.5 block text-xs leading-relaxed text-muted">{help}</span>}
+      {error && <span className="error">{error}</span>}
+      {help && <span className="hint">{help}</span>}
     </label>
   );
 }
 
 export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`field-control ${props.className ?? ""}`} />;
+  return <input {...props} className={`input ${props.className ?? ""}`} />;
 }
 
 export function FormError({ message }: { message: string }) {
-  return message ? <p role="alert" className="rounded-lg bg-bata-800/35 px-3 py-2 text-sm text-bata-200">{message}</p> : null;
+  return message ? (
+    <p role="alert" className="notice notice--danger">
+      {message}
+    </p>
+  ) : null;
 }
 
 export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={3} {...props} className={`field-control ${props.className ?? ""}`} />;
+  return <textarea rows={3} {...props} className={`input ${props.className ?? ""}`} />;
 }
 
 export function Select({ options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string }[] }) {
   return (
-    <select {...props} className={`field-control ${props.className ?? ""}`}>
+    <select {...props} className={`input ${props.className ?? ""}`}>
       {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-navy-900">
+        <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
@@ -80,20 +153,154 @@ export function Select({ options, ...props }: React.SelectHTMLAttributes<HTMLSel
   );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** Saklar: seluruh baris bisa diklik (label membungkus teks dan checkbox ber-role switch). */
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: ReactNode;
+  hint?: ReactNode;
+  disabled?: boolean;
+}) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-medium text-white/80"
-    >
-      {label}
-      <span className={`relative h-6 w-11 shrink-0 rounded-full ring-1 ring-inset ${checked ? "bg-royal-600 ring-royal-400" : "bg-navy-800 ring-control-stroke"}`}>
-        <span className={`absolute top-1 left-1 size-4 rounded-full bg-white motion-safe:transition-transform ${checked ? "translate-x-5" : ""}`} />
+    <label className="switch">
+      <span className="switch__text">
+        <b>{label}</b>
+        {hint && <small>{hint}</small>}
       </span>
-    </button>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+/** Angka dengan tombol −/+; nilai selalu dijaga di antara min dan max. */
+export function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  label,
+  disabled,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  /** Nama nilai untuk pembaca layar, mis. "jeda iqamah Subuh". */
+  label: string;
+  disabled?: boolean;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
+  const current = Number.isFinite(value) ? value : min;
+  const bump = (delta: number) => {
+    setDraft(null);
+    onChange(clamp(current + delta));
+  };
+  return (
+    <div className={`stepper ${disabled ? "is-disabled" : ""}`}>
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`Kurangi ${label}`}
+        disabled={disabled || current <= min}
+        onClick={() => bump(-step)}
+      >
+        −
+      </button>
+      <input
+        className="stepper__input"
+        type="number"
+        inputMode={min < 0 ? "text" : "numeric"}
+        min={min}
+        max={max}
+        step={step}
+        value={draft ?? String(current)}
+        aria-label={label}
+        disabled={disabled}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraft(raw);
+          const n = Number(raw);
+          if (raw.trim() !== "" && Number.isFinite(n) && n >= min && n <= max) onChange(Math.round(n));
+        }}
+        onBlur={() => {
+          if (draft === null) return;
+          const n = Number(draft);
+          onChange(draft.trim() === "" || !Number.isFinite(n) ? current : clamp(n));
+          setDraft(null);
+        }}
+      />
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`Tambah ${label}`}
+        disabled={disabled || current >= max}
+        onClick={() => bump(step)}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+/** Baris label + kontrol angka di kanan, dipisah garis putus-putus. */
+export function NumRow({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="num-row">
+      <span className="num-row__label">
+        <b>{label}</b>
+        {hint && <small>{hint}</small>}
+      </span>
+      <span className="inline-row">{children}</span>
+    </div>
+  );
+}
+
+type PillTone = "default" | "soon" | "past" | "danger" | "positive";
+const PILL_TONE: Record<PillTone, string> = { default: "", soon: "is-soon", past: "is-past", danger: "is-danger", positive: "is-positive" };
+
+export function Pill({ tone = "default", className = "", children }: { tone?: PillTone; className?: string; children: ReactNode }) {
+  return <span className={`pill ${PILL_TONE[tone]} ${className}`}>{children}</span>;
+}
+
+type LiveTone = "on" | "off" | "idle" | "warn";
+const LIVE_TONE: Record<LiveTone, string> = { on: "", off: "is-off", idle: "is-idle", warn: "is-warn" };
+
+/** Titik status; hanya "on" yang berdenyut. Teks selalu menyertai warna. */
+export function LiveDot({ tone = "on", className = "", children }: { tone?: LiveTone; className?: string; children: ReactNode }) {
+  return (
+    <span className={`live ${LIVE_TONE[tone]} ${className}`}>
+      <i aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+export function Notice({ tone = "gold", className = "", children }: { tone?: "gold" | "danger"; className?: string; children: ReactNode }) {
+  return <div className={`notice ${tone === "danger" ? "notice--danger" : ""} ${className}`}>{children}</div>;
+}
+
+/** Avatar heksagon: foto, atau dua inisial tanpa gelar. */
+export function HexAvatar({ name, photo, size = "md" }: { name: string; photo: string | null; size?: "md" | "sm" }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const showPhoto = photo && broken !== photo;
+  return (
+    <span className={`avatar ${size === "sm" ? "avatar--sm" : ""}`} aria-hidden="true">
+      {showPhoto ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Foto unggahan pengurus.
+        <img src={photo} alt="" onError={() => setBroken(photo)} />
+      ) : (
+        initials(name) || "?"
+      )}
+    </span>
   );
 }
 
@@ -123,29 +330,32 @@ export function ImageField({
     }
   };
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2.5">
       <input ref={ref} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
       {value ? (
-        <div className="relative overflow-hidden rounded-xl ring-1 ring-white/10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="max-h-60 w-full bg-black/30 object-contain" />
-          <div className="absolute top-2 right-2 flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => ref.current?.click()} loading={busy}>
-              Ganti
+        <>
+          <div className="photo aspect-auto">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt="" className="max-h-60 object-contain" />
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => ref.current?.click()} loading={busy}>
+              <ImagePlus className="size-4" aria-hidden="true" /> Ganti
             </Button>
-            <Button type="button" variant="ghost" onClick={() => onChange(null)} aria-label="Hapus gambar">
-              <X className="size-4" />
+            <Button variant="danger" size="sm" onClick={() => onChange(null)}>
+              <X className="size-4" aria-hidden="true" /> Hapus gambar
             </Button>
           </div>
-        </div>
+        </>
       ) : (
         <button
           type="button"
           onClick={() => ref.current?.click()}
-          className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/15 text-sm text-white/60 transition-colors hover:border-gold-400 hover:text-white"
+          disabled={busy}
+          className="empty flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 bg-white text-sm font-semibold transition-colors hover:border-ornament"
         >
-          {busy ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" />}
-          {busy ? "Mengunggah…" : "Pilih gambar dari galeri / kamera"}
+          {busy ? <span className="spinner" aria-hidden="true" /> : <ImagePlus className="size-6 text-ornament" strokeWidth={1.8} aria-hidden="true" />}
+          {busy ? "Mengunggah…" : "Pilih gambar dari galeri atau kamera"}
         </button>
       )}
       <FormError message={error} />
@@ -153,7 +363,20 @@ export function ImageField({
   );
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** Form samping (drawer) di atas halaman: tutup lewat ×, Batal, klik di luar, atau Escape. */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  footer,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -166,23 +389,31 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent text-inherit open:flex backdrop:bg-navy-950/85 sm:items-center sm:p-5"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="drawer"
     >
-      <div className="panel-box max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3 border-b border-line pb-3">
-          <h2 id={titleId} className="panel-heading">{title}</h2>
-          <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-navy-800 hover:text-white" aria-label="Tutup">
-            <X className="size-5" />
-          </button>
-        </div>
-        {children}
-      </div>
+      <header className="drawer__head">
+        <h2 id={titleId}>{title}</h2>
+        <Button variant="quiet" icon onClick={onClose} aria-label="Tutup">
+          <X className="size-5" strokeWidth={1.8} aria-hidden="true" />
+        </Button>
+      </header>
+      <div className="drawer__body">{children}</div>
+      {footer && <footer className="drawer__foot">{footer}</footer>}
     </dialog>
   );
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-control-stroke bg-navy-900 px-5 py-8 text-center text-sm leading-relaxed text-muted">{children}</div>;
+export function EmptyState({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`empty ${className}`}>{children}</div>;
+}
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`skeleton motion-safe:animate-pulse ${className}`} aria-hidden="true" />;
 }

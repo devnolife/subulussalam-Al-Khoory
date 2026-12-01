@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyCorrections, currentPrayer, nextPrayer, prayerPhase, previousPrayerAt } from "../src/lib/prayer/schedule";
+import {
+  applyCorrections,
+  applyPrayerConfig,
+  currentPrayer,
+  nextPrayer,
+  outOfOrder,
+  prayerPhase,
+  previousPrayerAt,
+} from "../src/lib/prayer/schedule";
 import { computeOfflineTimes } from "../src/lib/prayer/offline";
 import { witaToMs } from "../src/lib/time";
 import type { DayTimes, PrayerConfig } from "../src/lib/types";
@@ -26,6 +34,7 @@ const cfg: PrayerConfig = {
   adzanSec: 180,
   doaSec: 0,
   jumatMin: 45,
+  manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
 };
 
 describe("nextPrayer / currentPrayer", () => {
@@ -58,6 +67,37 @@ describe("applyCorrections", () => {
     expect(d.times.dzuhur).toBe("12:02");
     expect(d.times.subuh).toBe("03:56");
     expect(d.times.ashar).toBe("15:10");
+  });
+});
+
+describe("jam manual", () => {
+  const manual = (active: boolean, times: Partial<PrayerConfig["manual"]["times"]>) => ({
+    corrections: { ...cfg.corrections, dzuhur: 5, ashar: 5 },
+    manual: { active, times: { ...cfg.manual.times, ...times } },
+  });
+
+  it("menggantikan waktu yang diisi tanpa koreksi; waktu kosong tetap otomatis dengan koreksi", () => {
+    const d = applyPrayerConfig(day(WED), manual(true, { dzuhur: "12:15" }));
+    expect(d.times.dzuhur).toBe("12:15");
+    expect(d.times.ashar).toBe("15:15");
+    expect(d.source).toBe("kemenag");
+  });
+
+  it("diabaikan saat tidak aktif, dan menjadi sumber jadwal bila semua waktu diisi", () => {
+    expect(applyPrayerConfig(day(WED), manual(false, { dzuhur: "12:15" })).times.dzuhur).toBe("11:55");
+    const all = { imsak: "04:00", subuh: "04:10", terbit: "05:30", dzuhur: "12:00", ashar: "15:15", maghrib: "18:05", isya: "19:20" };
+    expect(applyPrayerConfig(day(WED), manual(true, all)).source).toBe("manual");
+  });
+
+  it("dipakai untuk adzan dan iqamah di layar", () => {
+    const d = applyPrayerConfig(day(WED), manual(true, { dzuhur: "12:15" }));
+    expect(prayerPhase(at(WED, "12:00"), d, cfg).kind).toBe("normal");
+    expect(prayerPhase(at(WED, "12:15", 30), d, cfg)).toMatchObject({ kind: "adzan", prayer: "dzuhur" });
+  });
+
+  it("mendeteksi urutan yang salah", () => {
+    expect(outOfOrder({ subuh: "04:10", dzuhur: "12:00" })).toBeNull();
+    expect(outOfOrder({ subuh: "13:00", dzuhur: "12:00" })).toEqual(["subuh", "dzuhur"]);
   });
 });
 

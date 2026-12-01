@@ -6,7 +6,7 @@ import { formatHijri, hijriCalendar } from "./hijri";
 import { upcomingIslamicDays, type UpcomingIslamicDay } from "./islamic-days";
 import { arrangeKajian } from "./kajian";
 import { can, type Role } from "./permissions";
-import { applyCorrections } from "./prayer/schedule";
+import { applyPrayerConfig } from "./prayer/schedule";
 import { getTodayTomorrow } from "./prayer/service";
 import { listResource } from "./resources";
 import { screensOverview, type ScreensOverview } from "./screens";
@@ -69,8 +69,7 @@ export async function getDashboard(role: Role, now = Date.now()): Promise<Dashbo
   const calendar = hijriCalendar(settings);
   const prayerLoad = getTodayTomorrow(today, settings.location.kemenagCityId, settings.location.lat, settings.location.lng)
     .then(({ today: t, tomorrow }) => {
-      const c = settings.prayer.corrections;
-      return { today: applyCorrections(t, c), tomorrow: applyCorrections(tomorrow, c) };
+      return { today: applyPrayerConfig(t, settings.prayer), tomorrow: applyPrayerConfig(tomorrow, settings.prayer) };
     })
     .catch((e: unknown) => {
       console.warn("[dashboard] jadwal sholat gagal dimuat:", (e as Error).message);

@@ -43,7 +43,7 @@ export function ShareButton({
       className={className}
       onClick={() => (text ? shareText(text) : toast.info(emptyMessage))}
     >
-      <Share2 className="size-4 text-emerald-300" aria-hidden="true" />
+      <Share2 className="size-4" strokeWidth={1.8} aria-hidden="true" />
       {children}
     </Button>
   );
@@ -103,13 +103,13 @@ export function ExportButton({
   };
   return (
     <Button type="button" variant="ghost" className={className} loading={busy} onClick={download}>
-      {!busy && <Download className="size-4 text-sky-300" aria-hidden="true" />}
+      {!busy && <Download className="size-4" strokeWidth={1.8} aria-hidden="true" />}
       {children}
     </Button>
   );
 }
 
-/** Baris tombol bagikan/unduh; tombol melebar rata dan turun ke baris baru bila sempit. */
-export function ToolBar({ children, className = "mb-4" }: { children: ReactNode; className?: string }) {
-  return <div className={`flex flex-wrap gap-2 *:flex-1 ${className}`}>{children}</div>;
+/** Baris tombol bagikan/unduh; di HP tombol melebar rata dan turun ke baris baru bila sempit. */
+export function ToolBar({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-wrap gap-2.5 max-sm:*:flex-1 ${className}`}>{children}</div>;
 }
