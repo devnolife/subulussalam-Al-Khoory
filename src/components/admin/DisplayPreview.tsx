@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DisplayId } from "@/lib/types";
+import type { DisplayId, ModuleType } from "@/lib/types";
 
-/** Pratinjau layar TV (1920×1080) diskalakan ke lebar kontainer. */
-export function DisplayPreview({ tv = 1 }: { tv?: DisplayId }) {
+/**
+ * Pratinjau layar TV (1920×1080) diskalakan ke lebar kontainer.
+ * `module` menahan satu modul di pratinjau saja (TV tidak terpengaruh); `focus` memilih bagiannya, mis. "donatur".
+ */
+export function DisplayPreview({ tv = 1, module, focus }: { tv?: DisplayId; module?: ModuleType; focus?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
@@ -14,12 +17,16 @@ export function DisplayPreview({ tv = 1 }: { tv?: DisplayId }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const params = new URLSearchParams({ preview: "1" });
+  if (module) params.set("modul", module);
+  if (focus) params.set("fokus", focus);
+  const src = `/display/${tv}?${params}`;
   return (
-    <div ref={ref} className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-white/10">
+    <div ref={ref} className="preview w-full">
       {scale > 0 && (
         <iframe
-          key={tv}
-          src={`/display/${tv}?preview=1`}
+          key={src}
+          src={src}
           title={`Pratinjau layar TV ${tv}`}
           className="pointer-events-none absolute top-0 left-0 origin-top-left border-0"
           style={{ width: 1920, height: 1080, transform: `scale(${scale})` }}

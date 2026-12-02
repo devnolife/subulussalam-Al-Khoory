@@ -2,18 +2,68 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { LogOut } from "lucide-react";
-import { MosqueMark } from "@/components/MosqueMark";
-import { Avatar } from "@/components/display/ui";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { LogOut, Tv } from "lucide-react";
+import { formatHijri, type HijriCalendar } from "@/lib/hijri";
 import { activeHref } from "@/lib/nav";
 import { ROLE_LABELS } from "@/lib/permissions";
+import { formatClock, formatGregorian } from "@/lib/time";
+import { MosqueLogo } from "@/components/MosqueLogo";
 import { api } from "./api";
 import { useAdminUser } from "./AdminUser";
+import { buttonClass } from "./classes";
 import { HOME_HREF, menuFor } from "./menu";
+import { HexAvatar } from "./ui";
 
-/** Menu samping untuk layar lebar (laptop/PC); di HP diganti navigasi bawah AdminNav. */
-export function AdminSidebar({ mosque }: { mosque: { name: string; logo: string | null } }) {
+const subscribeSecond = (tick: () => void) => {
+  const id = setInterval(tick, 1000);
+  return () => clearInterval(id);
+};
+const currentSecond = () => Math.floor(Date.now() / 1000);
+
+/** Tanggal Masehi, Hijriah, dan jam WITA yang diperbarui tiap detik. Kosong saat render server. */
+function Clock({ calendar }: { calendar: HijriCalendar }) {
+  const second = useSyncExternalStore(subscribeSecond, currentSecond, () => null);
+  const ms = second === null ? null : second * 1000;
+  return (
+    <div className="clock" role="timer" aria-label="Waktu masjid">
+      <div className="clock__dates">
+        <span>{ms === null ? "\u00a0" : formatGregorian(ms)}</span>
+        <span>{ms === null ? "\u00a0" : formatHijri(ms, calendar)}</span>
+      </div>
+      <div className="clock__time" aria-hidden="true">
+        {ms === null ? "--:--:--" : formatClock(ms)}
+      </div>
+    </div>
+  );
+}
+
+/** Brand panel: logo masjid (design-new.md §10.3), nama masjid, dan keterangan. */
+function Brand({ name, logo, sub }: { name: string; logo: string | null; sub: React.ReactNode }) {
+  return (
+    <Link href={HOME_HREF} className="brand">
+      <MosqueLogo src={logo} className="brand__logo" />
+      <span className="brand__text">
+        <b className="brand__name">{name}</b>
+        <span className="brand__sub">{sub}</span>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * Bilah samping krem (design-new.md §11.1). Di layar ≤1024px CSS mengubahnya menjadi header tipis
+ * berisi brand saja; menu pindah ke navigasi bawah (AdminNav).
+ */
+export function AdminSidebar({
+  mosqueName,
+  mosqueLogo,
+  calendar,
+}: {
+  mosqueName: string;
+  mosqueLogo: string | null;
+  calendar: HijriCalendar;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const user = useAdminUser();
@@ -24,16 +74,16 @@ export function AdminSidebar({ mosque }: { mosque: { name: string; logo: string 
     [HOME_HREF],
   );
   const displayName = user.name || user.username;
-  const navRef = useRef<HTMLElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
 
-  // Di layar pendek menu bisa lebih panjang dari tinggi layar: pastikan menu aktif terlihat.
+  // Di layar pendek bilah samping bisa digulir: pastikan menu aktif terlihat.
   useEffect(() => {
-    const nav = navRef.current;
-    const link = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !link) return;
-    const n = nav.getBoundingClientRect();
+    const side = sideRef.current;
+    const link = side?.querySelector<HTMLElement>('.nav [aria-current="page"]');
+    if (!side || !link || side.scrollHeight <= side.clientHeight) return;
+    const s = side.getBoundingClientRect();
     const l = link.getBoundingClientRect();
-    if (l.top < n.top || l.bottom > n.bottom) nav.scrollTop += l.top - n.top - (n.height - l.height) / 2;
+    if (l.top < s.top || l.bottom > s.bottom) side.scrollTop += l.top - s.top - (s.height - l.height) / 2;
   }, [active]);
 
   const logout = async () => {
@@ -43,57 +93,47 @@ export function AdminSidebar({ mosque }: { mosque: { name: string; logo: string 
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-navy-900 lg:flex">
-      <Link href={HOME_HREF} className="mx-4 flex items-center gap-3 border-b border-line py-5">
-        <MosqueMark logo={mosque.logo} className="size-11 rounded-xl p-1.5" />
-        <span className="min-w-0">
-          <span className="line-clamp-2 text-sm leading-tight font-bold">{mosque.name}</span>
-        </span>
-      </Link>
+    <aside ref={sideRef} className="side" aria-label="Navigasi panel">
+      <Brand
+        name={mosqueName}
+        logo={mosqueLogo}
+        sub={
+          <>
+            Panel Pengelola TV <span className="tag">{ROLE_LABELS[user.role]}</span>
+          </>
+        }
+      />
+      <div className="rule" aria-hidden="true" />
+      <Clock calendar={calendar} />
 
-      <nav ref={navRef} aria-label="Menu panel" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav className="nav" aria-label="Menu panel">
         {groups.map((group, index) => (
-          <div key={group.label ?? index} className="mt-4 first:mt-0">
-            {group.label && <p className="px-3 pb-1.5 text-xs font-semibold text-muted">{group.label}</p>}
-            <ul className="space-y-0.5">
-              {group.items.map(({ href, label, icon: Icon }) => {
-                const on = href === active;
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      aria-current={on ? "page" : undefined}
-                      className={`flex min-h-11 items-center gap-3 rounded-lg border-l-[3px] px-3 text-sm font-semibold transition-colors ${
-                        on ? "border-royal-400 bg-royal-700 text-white" : "border-transparent text-muted hover:bg-navy-800 hover:text-white"
-                      }`}
-                    >
-                      <Icon className={`size-[18px] shrink-0 ${on ? "text-royal-200" : ""}`} strokeWidth={1.8} aria-hidden="true" />
-                      <span className="truncate">{label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <div key={group.label ?? index} className="contents">
+            {group.label && <p className="nav__group">{group.label}</p>}
+            {group.items.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} aria-current={href === active ? "page" : undefined} className="nav__link">
+                <Icon className="ic size-5" strokeWidth={1.8} aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </Link>
+            ))}
           </div>
         ))}
       </nav>
 
-      <div className="flex items-center gap-3 border-t border-line p-4">
-        <Avatar name={displayName} photo={null} className="size-10 rounded-xl text-sm" />
+      <a className={`${buttonClass({ block: true })} side__tv`} href="/" target="_blank" rel="noopener">
+        <Tv className="ic size-[18px]" strokeWidth={1.8} aria-hidden="true" />
+        Buka layar TV
+      </a>
+      <div className="side__user">
+        <HexAvatar name={displayName} photo={null} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{displayName}</p>
-          <p className="truncate text-xs text-sky-200/65">
+          <b>{displayName}</b>
+          <small>
             {ROLE_LABELS[user.role]} · @{user.username}
-          </p>
+          </small>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          aria-label="Keluar"
-          title="Keluar"
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-navy-800 hover:text-white"
-        >
-          <LogOut className="size-[18px]" aria-hidden="true" />
+        <button type="button" onClick={logout} aria-label="Keluar" title="Keluar" className={buttonClass({ variant: "quiet", size: "sm", icon: true })}>
+          <LogOut className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
         </button>
       </div>
     </aside>

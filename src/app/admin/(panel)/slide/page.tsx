@@ -1,14 +1,18 @@
 "use client";
 
 import { CrudPage } from "@/components/admin/CrudPage";
+import { Pill } from "@/components/admin/ui";
 import type { Slide } from "@/lib/types";
 
 export default function SlideAdmin() {
   return (
     <CrudPage<Slide>
       resource="slides"
+      itemLabel={(s) => s.caption || "Poster"}
       title="Slide Poster"
       description="Poster kegiatan. Gambar dikompres otomatis; rasio 16:9 paling pas di layar."
+      listTitle="Daftar poster"
+      addLabel="Tambah poster"
       defaults={() => ({ image: "", caption: "", active: true, sort: 0 })}
       fields={[
         { name: "image", label: "Gambar poster", type: "image" },
@@ -17,12 +21,16 @@ export default function SlideAdmin() {
         { name: "sort", label: "Urutan", type: "number" },
       ]}
       renderItem={(s) => (
-        <div className="flex gap-3">
+        <div className="flex gap-3.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.image} alt="" className="h-16 w-28 shrink-0 rounded-lg bg-black/30 object-cover" />
+          <img src={s.image} alt="" className="h-16 w-28 shrink-0 rounded-[10px] border-[1.5px] border-sand bg-[#f3ead8] object-cover" />
           <div className="min-w-0">
-            <p className="line-clamp-2 text-sm">{s.caption || "Tanpa keterangan"}</p>
-            {!s.active && <span className="mt-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[11px]">Nonaktif</span>}
+            <p className="line-clamp-2 text-sm font-semibold">{s.caption || "Tanpa keterangan"}</p>
+            {!s.active && (
+              <Pill tone="past" className="mt-1">
+                Nonaktif
+              </Pill>
+            )}
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { listResource } from "./resources";
 import { getSettings } from "./settings";
 import { getTodayTomorrow } from "./prayer/service";
-import { applyCorrections } from "./prayer/schedule";
+import { applyPrayerConfig } from "./prayer/schedule";
 import { getWeather } from "./weather";
 import { contentVersion } from "./realtime";
 import { getFinanceSummary } from "./finance";
@@ -69,7 +69,6 @@ export async function getDisplayState(
       listResource<Ied>("ied", `WHERE date >= '${today}'::date`),
     ]);
   const speakers = new Map(speakerList.map((s) => [s.id, s]));
-  const c = settings.prayer.corrections;
   const live = liveCamera();
   const allowed = !!record && (access.trusted || keyMatches(record.accessKey, access.key));
   const camera: CameraInfo | null = live && allowed ? { session: live.id, audio: live.audio, iceServers: iceServers(now) } : null;
@@ -87,7 +86,7 @@ export async function getDisplayState(
     finance,
     verse: verseOfDay(verses, today),
     slides,
-    prayer: { today: applyCorrections(prayerRaw.today, c), tomorrow: applyCorrections(prayerRaw.tomorrow, c) },
+    prayer: { today: applyPrayerConfig(prayerRaw.today, settings.prayer), tomorrow: applyPrayerConfig(prayerRaw.tomorrow, settings.prayer) },
     weather,
     serverTime: now,
     version: contentVersion(),

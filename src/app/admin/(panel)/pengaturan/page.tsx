@@ -1,59 +1,36 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { AccountSection, AdminLinks } from "@/components/admin/AccountSection";
 import { useAdminUser } from "@/components/admin/AdminUser";
-import { Button, Field, ImageField, PageHeader, Select, TextInput, Toggle } from "@/components/admin/ui";
-import { FARDH_KEYS, PRAYER_KEYS, PRAYER_LABELS, type HijriMonthStart, type Settings } from "@/lib/types";
+import { PanelThemeOptions } from "@/components/admin/PanelThemeOptions";
+import { Button, Card, Field, ImageField, NumRow, PageHeader, Select, Skeleton, Stepper, TextInput, Toggle } from "@/components/admin/ui";
+import type { HijriMonthStart, Settings } from "@/lib/types";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 import { HIJRI_MONTHS, formatHijri, hijriCalendar, hijriParts } from "@/lib/hijri";
 import { can } from "@/lib/permissions";
 
+/** Kartu yang bisa dibuka-tutup: judul berbelah ketupat, keterangan, dan panah. */
 function Section({ title, desc, children, defaultOpen }: { title: string; desc: string; children: ReactNode; defaultOpen?: boolean }) {
   return (
-    <details open={defaultOpen} className="group rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.08]">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 p-4">
-        <span>
-          <span className="block font-semibold">{title}</span>
-          <span className="block text-sm text-white/50">{desc}</span>
+    <details open={defaultOpen} className="group card p-0">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="card__title">{title}</span>
+          <span className="mt-0.5 block pl-[19px] text-sm text-ink-muted">{desc}</span>
         </span>
-        <ChevronDown className="size-5 shrink-0 text-white/40 transition group-open:rotate-180" />
+        <ChevronDown className="size-5 shrink-0 text-gold-dark transition-transform group-open:rotate-180" strokeWidth={1.8} aria-hidden="true" />
       </summary>
-      <div className="space-y-4 border-t border-white/5 p-4">{children}</div>
+      <div className="flex flex-col gap-4 border-t border-sand px-4 pt-5 pb-6 sm:px-6">{children}</div>
     </details>
   );
 }
 
-function NumberGrid<K extends string>({
-  keys,
-  labels,
-  values,
-  onChange,
-  suffix,
-}: {
-  keys: readonly K[];
-  labels: Record<K, string>;
-  values: Record<K, number>;
-  onChange: (k: K, v: number) => void;
-  suffix: string;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {keys.map((k) => (
-        <Field key={k} label={`${labels[k]} (${suffix})`}>
-          <TextInput
-            type="number"
-            inputMode="numeric"
-            value={String(values[k])}
-            onChange={(e) => onChange(k, Number(e.target.value))}
-          />
-        </Field>
-      ))}
-    </div>
-  );
+function SaveRow({ children }: { children: ReactNode }) {
+  return <div className="flex justify-end pt-1 max-sm:*:flex-1">{children}</div>;
 }
 
 export default function PengaturanPage() {
@@ -69,17 +46,24 @@ export default function PengaturanPage() {
     <div className={manage ? undefined : "max-w-2xl"}>
       <PageHeader
         title="Pengaturan"
-        description={manage ? "Akun, identitas masjid, waktu sholat, dan lainnya." : "Akun Anda di panel pengurus."}
+        description={manage ? "Akun, tema aplikasi, identitas masjid, dan lainnya." : "Akun Anda di panel pengurus."}
       />
       {manage ? (
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start xl:gap-5">
-          <div className="space-y-3">{account}</div>
-          <div className="min-w-0 space-y-3">
+        <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
+          <div className="stack">{account}</div>
+          <div className="stack">
+            <h2 className="navy-title">Tampilan aplikasi</h2>
+            <Card
+              title="Tema aplikasi"
+              note="Warna kanvas panel pengurus, halaman login, portal, dan simulasi untuk semua pengguna. Kartu krem dan aksen emas tetap. Tema layar TV diatur per TV di Urutan tampilan."
+            >
+              <PanelThemeOptions />
+            </Card>
             <MosqueSettings />
           </div>
         </div>
       ) : (
-        <div className="space-y-3">{account}</div>
+        <div className="stack">{account}</div>
       )}
     </div>
   );
@@ -96,7 +80,7 @@ function MosqueSettings() {
       .catch((e) => toast.error(e.message));
   }, []);
 
-  if (!s) return <div className="h-64 animate-pulse rounded-2xl bg-white/5" />;
+  if (!s) return <Skeleton className="h-64 rounded-[22px]" />;
 
   const patch = <K extends keyof Settings>(key: K, value: Partial<Settings[K]>) =>
     setS((prev) =>
@@ -131,135 +115,109 @@ function MosqueSettings() {
 
   return (
     <>
-      <h2 className="px-1 pt-4 text-sm font-bold tracking-wide text-sky-200/70 uppercase xl:pt-0">Pengaturan masjid</h2>
+      <h2 className="navy-title">Pengaturan masjid</h2>
 
       <Section title="Identitas Masjid" desc="Nama, logo, dan alamat di header layar">
-        <Field label="Nama masjid">
-          <TextInput value={s.mosque.name} onChange={(e) => patch("mosque", { name: e.target.value })} />
-        </Field>
-        <Field label="Subjudul">
-          <TextInput value={s.mosque.subtitle} onChange={(e) => patch("mosque", { subtitle: e.target.value })} />
-        </Field>
-        <Field label="Alamat">
-          <TextInput value={s.mosque.address} onChange={(e) => patch("mosque", { address: e.target.value })} />
-        </Field>
-        <Field label="Logo (opsional)" help="Jika kosong, dipakai lambang matahari bawaan.">
-          <ImageField kind="logo" value={s.mosque.logo} onChange={(url) => patch("mosque", { logo: url })} />
-        </Field>
-        <Button className="w-full" loading={saving === "mosque"} onClick={() => save("mosque")}>
-          Simpan identitas
-        </Button>
+        <div className="form-grid">
+          <Field label="Nama masjid">
+            <TextInput value={s.mosque.name} onChange={(e) => patch("mosque", { name: e.target.value })} />
+          </Field>
+          <Field label="Subjudul">
+            <TextInput value={s.mosque.subtitle} onChange={(e) => patch("mosque", { subtitle: e.target.value })} />
+          </Field>
+          <Field label="Alamat" full>
+            <TextInput value={s.mosque.address} onChange={(e) => patch("mosque", { address: e.target.value })} />
+          </Field>
+          <Field label="Logo (opsional)" help="Jika dihapus, layar dan panel memakai logo bawaan masjid." full>
+            <ImageField kind="logo" value={s.mosque.logo} onChange={(url) => patch("mosque", { logo: url })} />
+          </Field>
+        </div>
+        <SaveRow>
+          <Button loading={saving === "mosque"} onClick={() => save("mosque")}>
+            Simpan identitas
+          </Button>
+        </SaveRow>
       </Section>
 
       <Section title="Live Ka'bah" desc="Siaran langsung YouTube dari Makkah">
         <Field
           label="URL siaran utama"
           help="Link video live (youtube.com/watch?v=…, youtu.be/…) atau link channel (…/channel/UC…/live)."
+          error={!embedOk && s.kabah.youtubeUrl ? "URL utama tidak dikenali." : undefined}
         >
-          <TextInput value={s.kabah.youtubeUrl} onChange={(e) => patch("kabah", { youtubeUrl: e.target.value })} />
+          <TextInput
+            value={s.kabah.youtubeUrl}
+            aria-invalid={!embedOk && !!s.kabah.youtubeUrl}
+            onChange={(e) => patch("kabah", { youtubeUrl: e.target.value })}
+          />
         </Field>
-        {!embedOk && s.kabah.youtubeUrl && <p className="text-sm text-rose-300">URL utama tidak dikenali.</p>}
         <Field
           label="URL siaran cadangan"
           help="Dipakai otomatis bila siaran utama error atau tidak mulai dalam 30 detik."
+          error={!backupOk && s.kabah.backupUrl ? "URL cadangan tidak dikenali." : undefined}
         >
-          <TextInput value={s.kabah.backupUrl} onChange={(e) => patch("kabah", { backupUrl: e.target.value })} />
+          <TextInput
+            value={s.kabah.backupUrl}
+            aria-invalid={!backupOk && !!s.kabah.backupUrl}
+            onChange={(e) => patch("kabah", { backupUrl: e.target.value })}
+          />
         </Field>
-        {!backupOk && s.kabah.backupUrl && <p className="text-sm text-rose-300">URL cadangan tidak dikenali.</p>}
-        <div>
-          <Toggle label="Putar suara siaran" checked={s.kabah.sound} onChange={(v) => patch("kabah", { sound: v })} />
-          <p className="text-xs text-muted">
-            Suara berhenti otomatis saat azan, iqamah, sholat, dan pengumuman darurat. Bila browser TV menahan suara,
-            ketuk layar atau tekan tombol apa saja sekali.
-          </p>
-        </div>
-        <Button className="w-full" loading={saving === "kabah"} onClick={() => save("kabah")}>
-          Simpan
-        </Button>
+        <Toggle
+          label="Putar suara siaran"
+          hint="Suara berhenti otomatis saat azan, iqamah, sholat, dan pengumuman darurat. Bila browser TV menahan suara, ketuk layar atau tekan tombol apa saja sekali."
+          checked={s.kabah.sound}
+          onChange={(v) => patch("kabah", { sound: v })}
+        />
+        <SaveRow>
+          <Button loading={saving === "kabah"} onClick={() => save("kabah")}>
+            Simpan
+          </Button>
+        </SaveRow>
       </Section>
 
       <Section title="QRIS & Rekening Donasi" desc="Ditampilkan pada panel QRIS">
         <Field label="Gambar QRIS">
           <ImageField kind="qris" value={s.qris.image} onChange={(url) => patch("qris", { image: url })} />
         </Field>
-        <Field label="Ajakan">
-          <TextInput value={s.qris.note} onChange={(e) => patch("qris", { note: e.target.value })} />
-        </Field>
-        <Field label="Nama bank">
-          <TextInput value={s.qris.bankName} onChange={(e) => patch("qris", { bankName: e.target.value })} placeholder="Bank Syariah Indonesia" />
-        </Field>
-        <Field label="Nomor rekening">
-          <TextInput inputMode="numeric" value={s.qris.accountNo} onChange={(e) => patch("qris", { accountNo: e.target.value })} />
-        </Field>
-        <Field label="Atas nama">
-          <TextInput value={s.qris.accountName} onChange={(e) => patch("qris", { accountName: e.target.value })} />
-        </Field>
-        <Button className="w-full" loading={saving === "qris"} onClick={() => save("qris")}>
-          Simpan
-        </Button>
-      </Section>
-
-      <Section title="Waktu Sholat & Iqamah" desc="Durasi adzan, iqamah, sholat, dan koreksi jadwal">
-        <p className="text-sm font-semibold text-gold-400">Jeda adzan → iqamah</p>
-        <NumberGrid
-          keys={FARDH_KEYS}
-          labels={PRAYER_LABELS}
-          values={s.prayer.iqamahMin}
-          suffix="menit"
-          onChange={(k, v) => patch("prayer", { iqamahMin: { ...s.prayer.iqamahMin, [k]: v } })}
-        />
-        <p className="text-sm font-semibold text-gold-400">Lama layar &ldquo;sholat berlangsung&rdquo;</p>
-        <NumberGrid
-          keys={FARDH_KEYS}
-          labels={PRAYER_LABELS}
-          values={s.prayer.shalatMin}
-          suffix="menit"
-          onChange={(k, v) => patch("prayer", { shalatMin: { ...s.prayer.shalatMin, [k]: v } })}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Layar adzan (detik)">
-            <TextInput type="number" value={String(s.prayer.adzanSec)} onChange={(e) => patch("prayer", { adzanSec: Number(e.target.value) })} />
+        <div className="form-grid">
+          <Field label="Ajakan" full>
+            <TextInput value={s.qris.note} onChange={(e) => patch("qris", { note: e.target.value })} />
           </Field>
-          <Field label="Layar doa setelah adzan (detik)" help="0 = tanpa layar doa. Tidak tampil saat Jum'at.">
-            <TextInput type="number" min={0} max={600} value={String(s.prayer.doaSec)} onChange={(e) => patch("prayer", { doaSec: Number(e.target.value) })} />
+          <Field label="Nama bank">
+            <TextInput value={s.qris.bankName} onChange={(e) => patch("qris", { bankName: e.target.value })} placeholder="Bank Syariah Indonesia" />
           </Field>
-          <Field label="Khutbah+sholat Jum'at (menit)">
-            <TextInput type="number" value={String(s.prayer.jumatMin)} onChange={(e) => patch("prayer", { jumatMin: Number(e.target.value) })} />
+          <Field label="Nomor rekening">
+            <TextInput inputMode="numeric" value={s.qris.accountNo} onChange={(e) => patch("qris", { accountNo: e.target.value })} />
+          </Field>
+          <Field label="Atas nama" full>
+            <TextInput value={s.qris.accountName} onChange={(e) => patch("qris", { accountName: e.target.value })} />
           </Field>
         </div>
-        <p className="text-sm font-semibold text-gold-400">Koreksi jadwal (menit, boleh negatif)</p>
-        <NumberGrid
-          keys={PRAYER_KEYS}
-          labels={PRAYER_LABELS}
-          values={s.prayer.corrections}
-          suffix="±"
-          onChange={(k, v) => patch("prayer", { corrections: { ...s.prayer.corrections, [k]: v } })}
-        />
-        <Button className="w-full" loading={saving === "prayer"} onClick={() => save("prayer")}>
-          Simpan waktu sholat
-        </Button>
+        <SaveRow>
+          <Button loading={saving === "qris"} onClick={() => save("qris")}>
+            Simpan
+          </Button>
+        </SaveRow>
       </Section>
 
       <Section title="Kalender Hijriah" desc="Sesuaikan dengan keputusan Muhammadiyah">
-        <p className="rounded-xl bg-white/5 p-3 text-sm">
-          Hari ini: <span className="font-semibold text-gold-400">{formatHijri(now, calendar)}</span>
+        <p className="item text-sm">
+          Hari ini: <span className="font-display text-base font-semibold text-gold-dark">{formatHijri(now, calendar)}</span>
         </p>
-        <Field label="Koreksi hari" help="Hanya dipakai bila tidak ada awal bulan di bawah yang berlaku.">
-          <TextInput type="number" min={-3} max={3} value={String(s.hijriOffset)} onChange={(e) => setS({ ...s, hijriOffset: Number(e.target.value) })} />
-        </Field>
-        <div className="space-y-3">
+        <NumRow label="Koreksi hari" hint="Hanya dipakai bila tidak ada awal bulan di bawah yang berlaku.">
+          <Stepper label="koreksi hari Hijriah" min={-3} max={3} value={s.hijriOffset} onChange={(v) => setS({ ...s, hijriOffset: v })} />
+          <span className="unit">hari</span>
+        </NumRow>
+        <div className="flex flex-col gap-3">
           <div>
-            <p className="text-sm font-semibold text-gold-400">Awal bulan sesuai penetapan</p>
-            <p className="text-xs text-white/50">
+            <p className="label">Awal bulan sesuai penetapan</p>
+            <p className="hint mt-0.5">
               Isi tanggal Masehi 1 Ramadhan, 1 Syawal, 1 Dzulhijjah, dan bulan lain sesuai maklumat. Tanggal Hijriah mengikuti
               penetapan ini mulai sehari sebelumnya sampai awal bulan berikutnya yang diisi, paling lama sekitar satu tahun.
             </p>
           </div>
           {s.hijriMonths.map((m, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-[1fr_5.5rem] gap-2 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06] sm:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_auto]"
-            >
+            <div key={i} className="item grid grid-cols-[1fr_5.5rem] items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_auto]">
               <Field label="Bulan">
                 <Select
                   value={String(m.month)}
@@ -273,39 +231,40 @@ function MosqueSettings() {
               <Field label="Tanggal 1 (Masehi)">
                 <TextInput type="date" value={m.start} onChange={(e) => setMonth(i, { start: e.target.value })} />
               </Field>
-              <div className="flex items-end">
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setS({ ...s, hijriMonths: s.hijriMonths.filter((_, idx) => idx !== i) })}
-                >
-                  Hapus
-                </Button>
-              </div>
+              <Button
+                variant="danger"
+                icon
+                aria-label={`Hapus awal bulan ${HIJRI_MONTHS[m.month - 1] ?? ""} ${m.year}`}
+                title="Hapus"
+                onClick={() => setS({ ...s, hijriMonths: s.hijriMonths.filter((_, idx) => idx !== i) })}
+              >
+                <Trash2 className="size-4" strokeWidth={1.8} aria-hidden="true" />
+              </Button>
             </div>
           ))}
-          <Button variant="ghost" className="w-full" onClick={addMonth}>
-            Tambah awal bulan
+          <Button variant="ghost" className="self-start" onClick={addMonth}>
+            <Plus className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> Tambah awal bulan
           </Button>
         </div>
-        <Button
-          className="w-full"
-          disabled={s.hijriMonths.some((m) => !m.start)}
-          loading={saving === "hijriOffset"}
-          onClick={() => save(["hijriOffset", "hijriMonths"])}
-        >
-          Simpan
-        </Button>
+        <SaveRow>
+          <Button
+            disabled={s.hijriMonths.some((m) => !m.start)}
+            loading={saving === "hijriOffset"}
+            onClick={() => save(["hijriOffset", "hijriMonths"])}
+          >
+            Simpan
+          </Button>
+        </SaveRow>
       </Section>
 
       <Section title="Lokasi" desc="Untuk jadwal sholat & cuaca">
-        <Field label="Nama kota">
-          <TextInput value={s.location.cityName} onChange={(e) => patch("location", { cityName: e.target.value })} />
-        </Field>
-        <Field label="ID kota Kemenag (myQuran)" help="Kota Makassar = 2622">
-          <TextInput inputMode="numeric" value={s.location.kemenagCityId} onChange={(e) => patch("location", { kemenagCityId: e.target.value })} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="form-grid">
+          <Field label="Nama kota">
+            <TextInput value={s.location.cityName} onChange={(e) => patch("location", { cityName: e.target.value })} />
+          </Field>
+          <Field label="ID kota Kemenag (myQuran)" help="Kota Makassar = 2622">
+            <TextInput inputMode="numeric" value={s.location.kemenagCityId} onChange={(e) => patch("location", { kemenagCityId: e.target.value })} />
+          </Field>
           <Field label="Latitude">
             <TextInput value={String(s.location.lat)} onChange={(e) => patch("location", { lat: e.target.value as unknown as number })} />
           </Field>
@@ -313,9 +272,11 @@ function MosqueSettings() {
             <TextInput value={String(s.location.lng)} onChange={(e) => patch("location", { lng: e.target.value as unknown as number })} />
           </Field>
         </div>
-        <Button className="w-full" loading={saving === "location"} onClick={() => save("location")}>
-          Simpan lokasi
-        </Button>
+        <SaveRow>
+          <Button loading={saving === "location"} onClick={() => save("location")}>
+            Simpan lokasi
+          </Button>
+        </SaveRow>
       </Section>
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { CrudPage } from "@/components/admin/CrudPage";
+import { Pill } from "@/components/admin/ui";
 import type { Verse } from "@/lib/types";
 
 export default function AyatAdmin() {
@@ -9,6 +10,8 @@ export default function AyatAdmin() {
       resource="verses"
       title="Ayat & Hadits"
       description="Satu ayat/hadits ditampilkan bergiliran setiap hari."
+      listTitle="Daftar ayat dan hadits"
+      addLabel="Tambah ayat"
       defaults={() => ({ arabic: "", translation: "", source: "", active: true })}
       fields={[
         { name: "arabic", label: "Teks Arab", type: "arabic" },
@@ -18,13 +21,13 @@ export default function AyatAdmin() {
       ]}
       renderItem={(v) => (
         <>
-          <p dir="rtl" className="line-clamp-2 font-arabic text-xl leading-loose">
+          <p dir="rtl" lang="ar" className="line-clamp-2 font-arabic text-[22px] leading-loose font-bold text-gold-dark">
             {v.arabic}
           </p>
-          <p className="line-clamp-2 text-sm text-white/70">{v.translation}</p>
-          <p className="mt-1 text-xs font-semibold text-gold-400">
-            {v.source}
-            {!v.active && " · Nonaktif"}
+          <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{v.translation}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-1.5">
+            {v.source && <span className="text-[13px] font-bold text-gold-dark">{v.source}</span>}
+            {!v.active && <Pill tone="past">Nonaktif</Pill>}
           </p>
         </>
       )}

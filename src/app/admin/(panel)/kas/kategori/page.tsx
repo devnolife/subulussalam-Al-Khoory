@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { CrudPage } from "@/components/admin/CrudPage";
+import { Pill } from "@/components/admin/ui";
 import { ZISWAF_KINDS, ZISWAF_LABELS, type FinanceCategory } from "@/lib/types";
 
 export default function KategoriKasAdmin() {
@@ -11,6 +10,8 @@ export default function KategoriKasAdmin() {
       resource="finance_categories"
       title="Kategori kas"
       description="Tandai jenis ZISWAF agar penerimaan dan penyalurannya terekap di layar. Nonaktifkan kategori yang tidak dipakai lagi; menghapusnya membuat transaksi lama menjadi tanpa kategori."
+      listTitle="Daftar kategori"
+      addLabel="Tambah kategori"
       defaults={() => ({ name: "", kind: "in", ziswaf: "", active: true, sort: 0 })}
       fields={[
         { name: "name", label: "Nama kategori", type: "text", placeholder: "Kotak amal Jumat" },
@@ -33,20 +34,20 @@ export default function KategoriKasAdmin() {
         { name: "active", label: "Aktif (bisa dipilih saat mencatat)", type: "bool" },
         { name: "sort", label: "Urutan", type: "number" },
       ]}
-      header={() => (
-        <Link href="/admin/kas" className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-sky-300">
-          <ChevronLeft className="size-4" aria-hidden="true" /> Kembali ke Kas
-        </Link>
-      )}
+      back={{ href: "/admin/kas", label: "Kembali ke Kas" }}
       renderItem={(c) => (
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-medium">
+          <p className="flex items-center gap-2 font-semibold">
             <span className="truncate">{c.name}</span>
-            {!c.active && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">Nonaktif</span>}
+            {!c.active && (
+              <Pill tone="past" className="shrink-0">
+                Nonaktif
+              </Pill>
+            )}
           </p>
-          <p className="text-xs text-white/50">
-            {c.kind === "in" ? "Pemasukan" : "Pengeluaran"}
-            {c.ziswaf ? ` · ${ZISWAF_LABELS[c.ziswaf]} (${c.kind === "in" ? "penerimaan" : "penyaluran"})` : ""}
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-muted">
+            <span className={c.kind === "in" ? "font-bold amount-in" : "font-bold amount-out"}>{c.kind === "in" ? "Pemasukan" : "Pengeluaran"}</span>
+            {c.ziswaf && <Pill>{`${ZISWAF_LABELS[c.ziswaf]} (${c.kind === "in" ? "penerimaan" : "penyaluran"})`}</Pill>}
           </p>
         </div>
       )}

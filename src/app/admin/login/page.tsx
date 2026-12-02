@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MosqueCover } from "@/components/MosqueCover";
+import Image from "next/image";
 import { PortalHeader } from "@/components/PortalHeader";
 import { api } from "@/components/admin/api";
 import { browserPasswordPicker, trialLoginValues } from "@/components/admin/trial-login";
+import { PanelRoot } from "@/components/admin/PanelTheme";
+import { MosqueLogo } from "@/components/MosqueLogo";
 import { Button, FormError } from "@/components/admin/ui";
 import { ROLE_LABELS, ROLES, type Role } from "@/lib/permissions";
 
@@ -72,70 +74,93 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="scene mx-auto flex min-h-dvh max-w-7xl flex-col px-5 sm:px-8 lg:px-12">
-      <PortalHeader />
-      <main className="mx-auto my-auto w-full max-w-lg py-5 md:max-w-5xl md:py-10">
-        <div className="grid overflow-hidden rounded-2xl bg-navy-900 md:grid-cols-[1.05fr_1fr] md:rounded-tl-[4rem]">
-          <MosqueCover variant="login">
-            <p className="max-w-[19ch] font-display text-2xl leading-tight font-bold md:text-4xl">
-              Masjid Subulussalam <span className="whitespace-nowrap">Al-Khoory</span>
-            </p>
-          </MosqueCover>
-          <form ref={formRef} method="post" onSubmit={submit} className="mx-auto w-full max-w-md self-center px-5 py-5 sm:px-8 sm:py-8">
-            <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">Masuk ke panel pengurus</h1>
-            {process.env.NODE_ENV === "development" && (
-              <fieldset disabled={pending !== null} className="mt-5">
-                <legend className="mb-2 text-sm font-semibold">Masuk cepat (uji coba)</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {ROLES.map((role) => (
-                    <Button key={role} type="button" variant="ghost" loading={pending === role} onClick={() => quickLogin(role)}>
-                      {ROLE_LABELS[role]}
-                    </Button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            <div className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="username" className="mb-1.5 block text-sm font-semibold text-sky-200">Nama pengguna</label>
-                <input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoFocus
-                  readOnly={pending !== null}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="field-control"
-                />
+    <PanelRoot>
+      <div className="main flex min-h-dvh flex-col px-4 pt-0 pb-10 sm:px-8">
+        <PortalHeader />
+        <main className="mx-auto my-auto w-full max-w-lg py-6 md:max-w-6xl md:py-10">
+          <div className="grid overflow-hidden rounded-[24px] border-2 border-sand-strong bg-cream-2 text-ink md:grid-cols-[1.05fr_1fr]">
+            <div className="relative isolate min-h-44 overflow-hidden bg-navy-dark sm:min-h-52 md:min-h-[30rem]">
+              <Image
+                src="/masjid/slide/gambar-masjid.jpg"
+                alt="Fasad dan menara masjid kampus"
+                fill
+                sizes="(min-width: 1152px) 520px, (min-width: 768px) 48vw, (min-width: 576px) 512px, 100vw"
+                loading="eager"
+                className="-z-10 object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-deep via-navy-deep/85 to-transparent px-6 pt-16 pb-6 text-white sm:px-8">
+                <p className="max-w-[19ch] font-display text-2xl leading-tight font-semibold md:text-[32px]">
+                  Masjid Subulussalam <span className="whitespace-nowrap">Al-Khoory</span>
+                </p>
+                <p className="mt-1 text-sm text-gold-light">Panel Pengelola TV</p>
               </div>
-              <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-sky-200">Kata sandi</label>
-                <input
-                  type="password"
-                  ref={passwordRef}
-                  id="password"
-                  name="password"
-                  autoComplete="current-password"
-                  aria-describedby={hint ? "petunjuk-masuk-uji" : undefined}
-                  readOnly={pending !== null}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="field-control"
-                />
-              </div>
-              {hint && <p id="petunjuk-masuk-uji" role="status" className="text-sm text-muted">{hint}</p>}
-              <FormError message={error} />
             </div>
-            <Button type="submit" loading={pending === "manual"} disabled={pending !== null || !username.trim() || !password} className="mt-6 w-full">
-              Masuk
-            </Button>
-          </form>
-        </div>
-      </main>
-    </div>
+            <form ref={formRef} method="post" onSubmit={submit} className="mx-auto flex w-full max-w-md flex-col self-center px-5 py-6 sm:px-8 sm:py-9">
+              <MosqueLogo className="brand__logo mb-3 size-14" />
+              <h1 className="font-display text-[28px] leading-tight font-semibold">Masuk ke panel pengurus</h1>
+              <div className="rule mt-4" aria-hidden="true" />
+              {process.env.NODE_ENV === "development" && (
+                <fieldset disabled={pending !== null} className="mt-5">
+                  <legend className="label mb-2">Masuk cepat (uji coba)</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ROLES.map((role) => (
+                      <Button key={role} variant="ghost" size="sm" loading={pending === role} onClick={() => quickLogin(role)}>
+                        {ROLE_LABELS[role]}
+                      </Button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <div className="mt-6 flex flex-col gap-4">
+                <div className="field">
+                  <label htmlFor="username" className="label">
+                    Nama pengguna
+                  </label>
+                  <input
+                    id="username"
+                    name="username"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoFocus
+                    readOnly={pending !== null}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="input"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="password" className="label">
+                    Kata sandi
+                  </label>
+                  <input
+                    type="password"
+                    ref={passwordRef}
+                    id="password"
+                    name="password"
+                    autoComplete="current-password"
+                    aria-describedby={hint ? "petunjuk-masuk-uji" : undefined}
+                    readOnly={pending !== null}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input"
+                  />
+                </div>
+                {hint && (
+                  <p id="petunjuk-masuk-uji" role="status" className="hint">
+                    {hint}
+                  </p>
+                )}
+                <FormError message={error} />
+              </div>
+              <Button type="submit" block loading={pending === "manual"} disabled={pending !== null || !username.trim() || !password} className="mt-6">
+                Masuk
+              </Button>
+            </form>
+          </div>
+        </main>
+      </div>
+    </PanelRoot>
   );
 }

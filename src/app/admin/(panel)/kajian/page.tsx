@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useMosqueName } from "@/components/admin/AdminUser";
 import { CrudPage, type Lookups } from "@/components/admin/CrudPage";
+import { DateBox } from "@/components/admin/DateBox";
 import { ExportButton, ShareButton, ToolBar } from "@/components/admin/share";
 import { linkSpeaker, speakerName, speakerOptions } from "@/components/admin/speakers";
+import { Pill } from "@/components/admin/ui";
 import { WEEKDAYS, kajianScheduleLabel, kajianTimeLabel } from "@/lib/kajian";
 import { kajianWeekText } from "@/lib/share";
 import { witaDateStr, witaParts } from "@/lib/time";
@@ -57,6 +59,8 @@ export default function KajianAdmin() {
       resource="kajian"
       title="Jadwal Kajian"
       description="Kajian rutin pekanan atau sekali waktu. Kajian yang sudah lewat otomatis hilang dari layar."
+      listTitle="Daftar kajian"
+      addLabel="Tambah kajian"
       lookups={["speakers"]}
       defaults={() => ({
         title: "",
@@ -116,22 +120,22 @@ export default function KajianAdmin() {
       ]}
       prepare={(p, lookups) => linkSpeaker(prepareKajian(p), lookups, "speakerId", "speaker")}
       header={(items, lookups) => <KajianTools items={items} lookups={lookups} />}
+      renderLead={(k) => <DateBox date={k.recurrence === "once" ? k.date : null} />}
+      isPast={(k) => k.recurrence === "once" && !!k.date && k.date < today}
       renderItem={(k, lookups) => {
-        const past = k.recurrence === "once" && !!k.date && k.date < today;
         const when = [kajianScheduleLabel(k), kajianTimeLabel(k)].filter(Boolean).join(" · ");
+        const meta = [speakerName(lookups, k.speakerId, k.speaker), k.location].filter(Boolean).join(" · ");
         return (
-          <>
-            {when && (
-              <p className={`text-xs font-semibold uppercase ${past ? "text-muted" : "text-gold-400"}`}>{when}</p>
+          <div className="event__text">
+            {when && <p className="event__jenis">{when}</p>}
+            <p className="event__judul text-lg">{k.title}</p>
+            {meta && <p className="event__meta">{meta}</p>}
+            {!k.active && (
+              <Pill tone="past" className="mt-2 self-start">
+                Nonaktif
+              </Pill>
             )}
-            <p className="font-semibold">{k.title}</p>
-            <p className="text-sm text-white/60">{speakerName(lookups, k.speakerId, k.speaker)}</p>
-            {(!k.active || past) && (
-              <span className="mt-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
-                {past ? "Sudah lewat" : "Nonaktif"}
-              </span>
-            )}
-          </>
+          </div>
         );
       }}
     />

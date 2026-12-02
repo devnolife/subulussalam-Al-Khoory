@@ -5,12 +5,16 @@ import { authorize, handleError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { publish } from "@/lib/realtime";
 import { clearPrayerCache } from "@/lib/prayer/service";
-import { FARDH_KEYS, PRAYER_KEYS } from "@/lib/types";
+import { FARDH_KEYS, PRAYER_KEYS, PRAYER_LABELS } from "@/lib/types";
+import { HHMM, outOfOrder } from "@/lib/prayer/schedule";
+import { PANEL_THEMES } from "@/lib/panel-theme";
 import { hijriStartShift } from "@/lib/hijri";
 
 const minutes = z.coerce.number().int().min(-60).max(60);
 const fardhMinutes = z.coerce.number().int().min(0).max(120);
 const str = (max: number) => z.string().trim().max(max);
+const manualTime = z.union([z.literal(""), z.string().regex(HHMM, "Jam manual harus berformat JJ:MM")]);
+const emptyTimes = Object.fromEntries(PRAYER_KEYS.map((k) => [k, ""])) as Record<(typeof PRAYER_KEYS)[number], "">;
 
 const schema = z
   .object({
@@ -33,6 +37,23 @@ const schema = z
       adzanSec: z.coerce.number().int().min(30).max(900),
       doaSec: z.coerce.number().int().min(0).max(600).default(60),
       jumatMin: z.coerce.number().int().min(10).max(120),
+      manual: z
+        .object({
+          active: z.boolean(),
+          times: z.object(Object.fromEntries(PRAYER_KEYS.map((k) => [k, manualTime])) as Record<(typeof PRAYER_KEYS)[number], typeof manualTime>),
+        })
+        .default({ active: false, times: emptyTimes })
+        .superRefine((m, ctx) => {
+          // Jam manual yang dimatikan tidak dipakai layar, jadi tidak menghalangi penyimpanan pengaturan lain.
+          if (!m.active) return;
+          const bad = outOfOrder(m.times);
+          if (bad) {
+            ctx.addIssue({
+              code: "custom",
+              message: `Jam manual ${PRAYER_LABELS[bad[1]]} harus setelah ${PRAYER_LABELS[bad[0]]}`,
+            });
+          }
+        }),
     }),
     hijriOffset: z.coerce.number().int().min(-3).max(3),
     hijriMonths: z
@@ -60,6 +81,7 @@ const schema = z
       accountName: str(120),
       note: str(200),
     }),
+    panel: z.object({ theme: z.enum(PANEL_THEMES, { error: "Tema aplikasi tidak dikenal" }) }),
   })
   .partial();
 
@@ -81,6 +103,7 @@ const SECTION_LABELS: Record<string, string> = {
   hijriMonths: "awal bulan Hijriah",
   kabah: "siaran Ka'bah",
   qris: "infak & QRIS",
+  panel: "tema aplikasi",
 };
 
 export async function PUT(request: Request) {

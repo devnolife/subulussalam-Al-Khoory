@@ -1,0 +1,285 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "@/components/admin/api";
+import { Button, Card, NumRow, PageHeader, Pill, Skeleton, Stepper, Toggle } from "@/components/admin/ui";
+import { applyPrayerConfig, outOfOrder } from "@/lib/prayer/schedule";
+import { shiftHHMM } from "@/lib/time";
+import { FARDH_KEYS, PRAYER_KEYS, PRAYER_LABELS, type DayTimes, type FardhKey, type PrayerConfig, type PrayerKey, type Settings } from "@/lib/types";
+
+const PRAYER_ARABIC: Record<FardhKey, string> = {
+  subuh: "الفجر",
+  dzuhur: "الظهر",
+  ashar: "العصر",
+  maghrib: "المغرب",
+  isya: "العشاء",
+};
+
+const isFardh = (k: PrayerKey): k is FardhKey => (FARDH_KEYS as readonly string[]).includes(k);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Jeda iqamah, lama layar sholat, koreksi jadwal, dan jam manual (design-new.md §16, halaman Jadwal Sholat). */
+export default function JadwalSholatPage() {
+  const [saved, setSaved] = useState<PrayerConfig | null>(null);
+  const [cfg, setCfg] = useState<PrayerConfig | null>(null);
+  const [raw, setRaw] = useState<{ today: DayTimes; city: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api<Settings>("/api/admin/settings")
+      .then((s) => {
+        setSaved(s.prayer);
+        setCfg(s.prayer);
+      })
+      .catch((e: Error) => toast.error(e.message));
+    api<{ today: DayTimes; city: string }>("/api/admin/prayer-times")
+      .then(setRaw)
+      .catch((e: Error) => toast.error(e.message));
+  }, []);
+
+  const dirty = !!cfg && !!saved && !same(cfg, saved);
+  // Jadwal otomatis setelah koreksi, untuk keterangan di bawah setiap kolom jam manual.
+  const auto = useMemo(() => (raw && cfg ? applyPrayerConfig(raw.today, { corrections: cfg.corrections }) : null), [raw, cfg]);
+  const effective = useMemo(() => (raw && cfg ? applyPrayerConfig(raw.today, cfg) : null), [raw, cfg]);
+  const orderError = useMemo(() => {
+    const bad = effective && outOfOrder(effective.times);
+    return bad ? `${PRAYER_LABELS[bad[1]]} (${effective.times[bad[1]]}) harus setelah ${PRAYER_LABELS[bad[0]]} (${effective.times[bad[0]]}).` : "";
+  }, [effective]);
+
+  // Peringatan sebelum menutup tab bila ada perubahan yang belum disimpan.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  if (!cfg) {
+    return (
+      <div>
+        <PageHeader title="Jadwal Sholat" />
+        <div className="stack">
+          <Skeleton className="h-56 rounded-[22px]" />
+          <Skeleton className="h-72 rounded-[22px]" />
+        </div>
+      </div>
+    );
+  }
+
+  const patch = (value: Partial<PrayerConfig>) => setCfg((c) => (c ? { ...c, ...value } : c));
+  const setManualTime = (k: PrayerKey, value: string) => patch({ manual: { ...cfg.manual, times: { ...cfg.manual.times, [k]: value } } });
+
+  const save = async () => {
+    if (orderError) {
+      toast.error(`Urutan jadwal salah: ${orderError}`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: cfg } });
+      setSaved(s.prayer);
+      setCfg(s.prayer);
+      toast.success("Jadwal sholat disimpan. Semua TV memakai jadwal baru.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const manualCount = PRAYER_KEYS.filter((k) => cfg.manual.times[k]).length;
+
+  return (
+    <div>
+      <PageHeader
+        title="Jadwal Sholat"
+        description="Jeda adzan ke iqamah, lama layar sholat, koreksi, dan jam manual. Berlaku untuk semua layar TV."
+      />
+
+      <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-[minmax(0,1.5fr)_minmax(19rem,1fr)] xl:items-start">
+        <div className="stack">
+          <Card title="Jeda adzan ke iqamah" note="Menit dari awal adzan sampai iqamah. Layar menampilkan hitung mundur iqamah selama jeda ini.">
+            <div className="prayer-grid grid-cols-2 sm:grid-cols-3">
+              {FARDH_KEYS.map((k) => (
+                <div key={k} className="prayer-card">
+                  <span className="prayer-card__ar" lang="ar" dir="rtl">
+                    {PRAYER_ARABIC[k]}
+                  </span>
+                  <span className="prayer-card__name">{PRAYER_LABELS[k]}</span>
+                  <Stepper
+                    label={`jeda iqamah ${PRAYER_LABELS[k]}`}
+                    min={0}
+                    max={120}
+                    value={cfg.iqamahMin[k]}
+                    onChange={(v) => patch({ iqamahMin: { ...cfg.iqamahMin, [k]: v } })}
+                  />
+                  <span className="unit">menit</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card
+            title="Jam manual"
+            note="Jam yang diisi menggantikan jadwal otomatis. Kosongkan satu waktu agar tetap otomatis."
+            aside={cfg.manual.active && manualCount > 0 ? <Pill tone="soon">{manualCount} waktu manual</Pill> : undefined}
+          >
+            <Toggle
+              label="Gunakan jam manual"
+              hint={cfg.manual.active ? "Koreksi menit tidak berlaku untuk waktu yang diisi manual." : "Isian tetap tersimpan saat dimatikan."}
+              checked={cfg.manual.active}
+              onChange={(v) => patch({ manual: { ...cfg.manual, active: v } })}
+            />
+            {cfg.manual.active && (
+              <div className="time-grid">
+                {PRAYER_KEYS.map((k) => {
+                  const value = cfg.manual.times[k];
+                  const id = `jam-manual-${k}`;
+                  return (
+                    <div key={k} className={`time-field${value ? " is-manual" : ""}`}>
+                      <label htmlFor={id} className="label">
+                        {PRAYER_LABELS[k]}
+                      </label>
+                      <input
+                        id={id}
+                        type="time"
+                        className="input tabular-nums"
+                        value={value}
+                        onChange={(e) => setManualTime(k, e.target.value)}
+                        aria-describedby={`${id}-hint`}
+                      />
+                      <span id={`${id}-hint`} className="time-field__hint">
+                        {auto ? `Otomatis ${auto.times[k]}` : "Otomatis"}
+                        {value && (
+                          <button type="button" className="time-field__reset" onClick={() => setManualTime(k, "")}>
+                            <RotateCcw className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                            Pakai otomatis
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          <div className="grid grid-cols-1 gap-[22px] 2xl:grid-cols-2 2xl:items-start">
+            <Card title="Lama layar sholat berlangsung" note="Setelah iqamah, layar gelap menampilkan sholat berlangsung selama ini.">
+              {FARDH_KEYS.map((k) => (
+                <NumRow key={k} label={PRAYER_LABELS[k]}>
+                  <Stepper
+                    label={`lama layar sholat ${PRAYER_LABELS[k]}`}
+                    min={0}
+                    max={120}
+                    value={cfg.shalatMin[k]}
+                    onChange={(v) => patch({ shalatMin: { ...cfg.shalatMin, [k]: v } })}
+                  />
+                  <span className="unit">menit</span>
+                </NumRow>
+              ))}
+            </Card>
+            <Card title="Layar adzan dan Jum'at">
+              <NumRow label="Layar adzan">
+                <Stepper label="lama layar adzan" min={30} max={900} step={10} value={cfg.adzanSec} onChange={(v) => patch({ adzanSec: v })} />
+                <span className="unit">detik</span>
+              </NumRow>
+              <NumRow label="Doa setelah adzan" hint="0 = tanpa layar doa. Tidak tampil saat Jum'at.">
+                <Stepper label="lama layar doa" min={0} max={600} step={10} value={cfg.doaSec} onChange={(v) => patch({ doaSec: v })} />
+                <span className="unit">detik</span>
+              </NumRow>
+              <NumRow label="Khutbah dan sholat Jum'at">
+                <Stepper label="lama khutbah dan sholat Jum'at" min={10} max={120} value={cfg.jumatMin} onChange={(v) => patch({ jumatMin: v })} />
+                <span className="unit">menit</span>
+              </NumRow>
+            </Card>
+          </div>
+
+          <Card title="Koreksi jadwal otomatis" note="Tambah atau kurangi menit dari jadwal Kemenag bila jadwal masjid berbeda. Boleh negatif.">
+            <div className="corr-grid">
+              {PRAYER_KEYS.map((k) => (
+                <NumRow key={k} label={PRAYER_LABELS[k]} hint={cfg.manual.active && cfg.manual.times[k] ? "Jam manual" : undefined}>
+                  <Stepper
+                    label={`koreksi ${PRAYER_LABELS[k]}`}
+                    min={-60}
+                    max={60}
+                    disabled={cfg.manual.active && !!cfg.manual.times[k]}
+                    value={cfg.corrections[k]}
+                    onChange={(v) => patch({ corrections: { ...cfg.corrections, [k]: v } })}
+                  />
+                  <span className="unit">menit</span>
+                </NumRow>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <div className="xl:sticky xl:top-6">
+          <Card
+            title="Jadwal hari ini"
+            note={[raw?.city, dirty ? "Pratinjau perubahan yang belum disimpan" : "Sesuai yang tampil di TV"].filter(Boolean).join(" · ")}
+          >
+            {effective && raw ? (
+              <>
+                <table className="sched">
+                  <thead>
+                    <tr>
+                      <th scope="col">Waktu</th>
+                      <th scope="col">Adzan</th>
+                      <th scope="col">Iqamah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PRAYER_KEYS.map((k) => {
+                      const manual = cfg.manual.active && !!cfg.manual.times[k];
+                      const changed = effective.times[k] !== raw.today.times[k];
+                      return (
+                        <tr key={k} className={isFardh(k) ? undefined : "is-minor"}>
+                          <th scope="row">
+                            {PRAYER_LABELS[k]}
+                            {manual && <span className="sched__tag">manual</span>}
+                          </th>
+                          <td className={changed ? "is-changed" : undefined}>{effective.times[k]}</td>
+                          <td>{isFardh(k) ? shiftHHMM(effective.times[k], cfg.iqamahMin[k]) : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {orderError ? (
+                  <p role="alert" className="notice notice--danger mt-3 text-sm">
+                    Urutan jadwal salah: {orderError}
+                  </p>
+                ) : (
+                  <p className="hint mt-3">
+                    Waktu emas berbeda dari jadwal Kemenag. Hari Jum&apos;at, Dzuhur diganti adzan lalu khutbah dan sholat Jum&apos;at
+                    selama {cfg.jumatMin} menit, tanpa hitung mundur iqamah.
+                  </p>
+                )}
+              </>
+            ) : (
+              <Skeleton className="h-72" />
+            )}
+          </Card>
+        </div>
+      </div>
+
+      <div className={`savebar${dirty ? " is-visible" : ""}`} role="region" aria-label="Simpan perubahan" aria-hidden={!dirty} inert={!dirty}>
+        <div className="savebar__text">
+          <b>Ada perubahan yang belum disimpan</b>
+          <span>Di Jadwal Sholat</span>
+        </div>
+        <div className="savebar__actions">
+          <Button variant="onDark" disabled={saving} onClick={() => saved && setCfg(saved)}>
+            Batalkan
+          </Button>
+          <Button variant="gold" loading={saving} onClick={save}>
+            Simpan perubahan
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

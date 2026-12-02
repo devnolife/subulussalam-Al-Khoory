@@ -53,6 +53,8 @@ export function activeItems(
 export function contentAvailability(state: DisplayState, now: number = state.serverTime): Record<ModuleType, boolean> {
   const q = state.settings.qris;
   return {
+    // Beranda (foto masjid, jam, jadwal sholat) selalu bisa tampil.
+    beranda: true,
     kabah: youtubeSources([state.settings.kabah.youtubeUrl, state.settings.kabah.backupUrl]).length > 0 || cameraActive(state),
     slides: state.slides.length > 0,
     kajian: arrangeKajian(state.kajian, now).length > 0,

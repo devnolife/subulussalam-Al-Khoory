@@ -2,8 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { CONTENT_MENU, FINANCE_MENU, canOpen, type MenuItem } from "@/components/admin/menu";
-import { EmptyState, PageHeader } from "@/components/admin/ui";
-import { TONE_TEXT } from "@/components/display/ui";
+import { Card, EmptyState, PageHeader } from "@/components/admin/ui";
 import { currentUser } from "@/lib/auth";
 
 const SECTIONS = [
@@ -13,19 +12,16 @@ const SECTIONS = [
 
 function MenuGrid({ items }: { items: MenuItem[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map(({ href, label, desc, icon: Icon, tone }) => (
-        <li key={href} className="border-b border-line">
-          <Link
-            href={href}
-            className="flex h-full items-center gap-3 py-3 hover:bg-navy-800"
-          >
-            <Icon className={`size-5 shrink-0 ${TONE_TEXT[tone]}`} aria-hidden="true" />
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map(({ href, label, desc, icon: Icon }) => (
+        <li key={href}>
+          <Link href={href} className="item flex h-full items-center gap-3.5 transition-colors">
+            <Icon className="size-[22px] shrink-0 text-ornament" strokeWidth={1.8} aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{label}</span>
-              <span className="mt-0.5 block text-sm leading-snug text-muted">{desc}</span>
+              <span className="mt-0.5 block text-sm leading-snug text-ink-muted">{desc}</span>
             </span>
-            <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+            <ChevronRight className="size-4 shrink-0 text-gold-dark" strokeWidth={1.8} aria-hidden="true" />
           </Link>
         </li>
       ))}
@@ -39,16 +35,15 @@ export default async function KontenPage() {
   const sections = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => canOpen(user.role, i.href)) })).filter((s) => s.items.length > 0);
   return (
     <div>
-      <PageHeader title="Konten" />
+      <PageHeader title="Konten" description="Semua isi yang tampil di layar TV, dikelompokkan per jenis." />
       {sections.length === 0 ? (
-        <EmptyState>Tidak ada menu konten untuk peran akun Anda.</EmptyState>
+        <EmptyState className="border-gold-light/35 text-on-navy">Tidak ada menu konten untuk peran akun Anda.</EmptyState>
       ) : (
-        <div className="space-y-8">
+        <div className="page">
           {sections.map((s) => (
-            <section key={s.title} aria-label={s.title}>
-              {sections.length > 1 && <h2 className="panel-heading mb-2">{s.title}</h2>}
+            <Card key={s.title} title={s.title}>
               <MenuGrid items={s.items} />
-            </section>
+            </Card>
           ))}
         </div>
       )}

@@ -77,12 +77,14 @@ CREATE TABLE IF NOT EXISTS displays (
   sound BOOLEAN NOT NULL DEFAULT TRUE, access_key TEXT NOT NULL, override_type TEXT, override_until BIGINT);
 ALTER TABLE displays ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT '${DEFAULT_DISPLAY_THEME}'
   CHECK (theme IN (${DISPLAY_THEMES.map((theme) => `'${theme}'`).join(", ")}));
+ALTER TABLE displays ADD COLUMN IF NOT EXISTS layouts JSONB NOT NULL DEFAULT '{}';
 ALTER TABLE playlist_items ADD COLUMN IF NOT EXISTS display_id INT NOT NULL DEFAULT 1;
 ALTER TABLE playlist_items DROP CONSTRAINT IF EXISTS playlist_items_type_key;
 CREATE UNIQUE INDEX IF NOT EXISTS playlist_items_display_type_key ON playlist_items (display_id, type);
 `;
 
 const SEED_PLAYLIST: [string, number][] = [
+  ["beranda", 20],
   ["kabah", 60],
   ["slides", 10],
   ["kajian", 15],

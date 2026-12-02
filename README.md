@@ -36,7 +36,7 @@ Isi awalnya diambil dari portal maslam.id masjid ini (28 November 2026). Gambarn
 
 Untuk pengembangan atau preview Vercel, atur `DEMO_MODE=1` di `.env.local` atau di environment variables project Vercel, lalu jalankan/deploy aplikasi dan buka `/demo`. Tidak perlu mengatur `DATABASE_URL` atau password admin untuk simulasi ini.
 
-Pilih panel dan kondisi layar pada halaman tersebut untuk melihat contoh kegiatan hari ini dan penceramah, petugas Jumat, poster, kas, donatur dan ZISWAF, ayat, donasi, hari besar Islam, pengurus masjid, Ramadhan dan sholat Ied, pengumuman, azan, doa setelah azan, iqamah, sholat, serta pengumuman darurat. Di luar bulan Ramadhan, panel Ramadhan disimulasikan pada hari ke-12 Ramadhan berikutnya pukul 15.00 WITA. API contoh tersedia di `/api/display/state?demo=1`, dan menerima pilihan `module` serta `phase` seperti yang digunakan halaman simulasi.
+Pilih panel dan kondisi layar pada halaman tersebut untuk melihat contoh beranda (foto masjid dan jadwal sholat), kegiatan hari ini dan penceramah, petugas Jumat, poster, kas, donatur dan ZISWAF, ayat, donasi, hari besar Islam, pengurus masjid, Ramadhan dan sholat Ied, pengumuman, azan, doa setelah azan, iqamah, sholat, serta pengumuman darurat. Di luar bulan Ramadhan, panel Ramadhan disimulasikan pada hari ke-12 Ramadhan berikutnya pukul 15.00 WITA. API contoh tersedia di `/api/display/state?demo=1`, dan menerima pilihan `module` serta `phase` seperti yang digunakan halaman simulasi.
 
 Semua data hanya contoh; QRIS tidak bisa dipindai, cuaca bukan data aktual, dan jadwal sholat hanya perkiraan. Panel Live Ka'bah memutar siaran YouTube asli. Simulasi hanya pratinjau: panel admin, upload, dan realtime antarperangkat tetap memerlukan layanan operasional dan tidak disimulasikan. `/admin` dan `/display` biasa tetap memerlukan database; simulasi tidak menulis ke sana. Jangan mengaktifkan `DEMO_MODE` pada deployment operasional.
 
@@ -83,9 +83,25 @@ Cocokkan sidik jari lalu pasang CA sebagai tepercaya **hanya di perangkat masjid
 
 Aplikasi melayani tiga layar: `/display/1`, `/display/2`, dan `/display/3` (`/display` sama dengan TV 1). Di menu **Tampilan**, pilih TV di bagian atas, lalu atur untuk layar itu:
 
-- **Urutan tampilan**: modul yang tampil, urutannya, durasi, dan sematan. Saat aplikasi lama diperbarui, urutan yang sudah ada menjadi milik TV 1 dan disalin ke TV 2 dan TV 3.
+- **Urutan tampilan**: modul yang tampil, urutannya, durasi, dan sematan. Saat aplikasi lama diperbarui, urutan yang sudah ada menjadi milik TV 1 dan disalin ke TV 2 dan TV 3. Modul **Beranda** menampilkan foto masjid, jam besar, dan tujuh waktu sholat sebaris; modul lain tampil di samping jam dan jadwal sholat. Modul baru seperti Beranda ditambahkan ke urutan yang sudah ada dan bisa dinonaktifkan atau dipindah.
 - **Nama layar**, misalnya "Ruang utama" atau "Selasar", agar mudah dikenali di Remote.
-- **Tema layar**: pertahankan **Bawaan masjid**, atau pilih **Klasik** (putih dan navy), **Zamrud** (hijau muda dan zamrud), **Malam** (biru gelap dan krem), atau **Marun** (krem dan merah marun). Pilihan disimpan per TV dan langsung terlihat di pratinjau serta layar terkait. TV yang belum diubah tetap memakai tampilan lama.
+- **Layout slide** (menu Layar TV › Layout slide, untuk admin, Konten, dan Operator TV): tata letak setiap jenis slide sebagai kartu bergambar (pilihan pertama adalah bawaan).
+  - **Beranda**: Foto masjid, Jam besar, atau Mihrab (foto dalam lengkung, jam di kanan).
+  - **Live Ka'bah & kamera**: Bingkai, Lebar penuh, atau Mihrab. Berlaku juga untuk siaran kamera masjid.
+  - **Poster**: Bingkai, Layar penuh, atau Poster + keterangan.
+  - **Jadwal kajian**: Undangan, Mihrab, Poster, atau Agenda (hingga empat kajian dalam satu slide; layout lain menampilkan tiga kajian terdekat, satu per slide).
+  - **Petugas Jum'at**: Undangan, Mihrab, atau Agenda (hingga empat Jum'at).
+  - **Laporan kas**: Ringkasan, Arus kas, Mihrab, atau Papan laporan.
+  - **Ayat / hadits**: Mihrab, Bingkai, atau Mushaf.
+  - **QRIS donasi**: Undangan, Fokus QR, atau Mihrab.
+  - **Pengumuman**: Sorotan, Daftar (hingga lima), atau Papan (satu pengumuman per giliran durasi).
+  - **Hari besar Islam**: Sorotan, Daftar, Linimasa, atau Mihrab.
+  - **ZISWAF**: Ringkasan, Mihrab, Proporsi, atau Diagram. **Donatur**: Daftar, Ringkasan, Mihrab, atau Prasasti (paling banyak dua halaman donatur per putaran).
+  - **Pengurus**: Heksagon (4 per halaman), Kartu (8 per halaman), atau Bagan (pengurus pertama di atas).
+  - **Ramadhan & hari raya**: Sorotan, Mihrab, atau Jadwal; Mihrab dan Jadwal dipakai selama ada hari puasa.
+
+  Pilihan disimpan per TV dan langsung berlaku; pratinjau di samping menahan slide yang dipilih tanpa mengubah TV, dan **Pakai layout ini di semua TV** menyalin semua pilihan ke layar lain. Urutan tampilan menunjukkan layout yang sedang dipakai tiap modul.
+- **Tema layar** (kartu bergambar): **Klasik** (putih, emas, dan pita biru), **Zamrud** (hijau muda dan zamrud), **Malam** (biru gelap dan emas), atau **Marun** (krem dan merah marun). **Bawaan (Klasik)** sama dengan Klasik. Pilihan disimpan per TV dan langsung terlihat di pratinjau serta layar terkait. Tampilan layar mengikuti [design-new.md](design-new.md#20-layar-tv).
 - **Siaran kamera masjid**: *Gantikan Live Ka'bah* (bawaan, kamera tampil pada giliran Live Ka'bah), *Tampilkan terus selama siaran*, atau *Jangan tampilkan kamera*.
 - **Suara video** untuk Live Ka'bah dan siaran kamera. Matikan pada TV yang berdekatan agar suara tidak dobel.
 
@@ -139,7 +155,11 @@ Pengaturan › **Riwayat aktivitas** (khusus admin) mencatat siapa yang login, k
 
 Kendali langsung TV (Tampilkan sekarang, pesan darurat, mode sholat, dan muat ulang) ada di menu **Remote** (`/admin/remote`).
 
-Panel menyesuaikan lebar layar. Di HP dan tablet, menu utama ada di bagian bawah. Mulai lebar laptop (1024 px), semua menu yang boleh dibuka tampil di bilah samping kiri, dan halaman yang padat seperti Beranda, Remote, Tampilan, Kamera, Impor kas, dan Pengaturan memakai dua atau tiga kolom pada layar lebar.
+Admin dapat mengganti **tema aplikasi** di Pengaturan › **Tampilan aplikasi**: **Navy** (bawaan), **Zamrud**, **Malam**, atau **Marun**. Tema mengubah warna kanvas panel pengurus, halaman login, portal, dan simulasi untuk semua pengguna; kartu krem dan aksen emas tetap. Tema layar TV diatur terpisah per TV di menu Tampilan.
+
+Panel menyesuaikan lebar layar. Di HP dan tablet, empat menu utama ada di bagian bawah dan menu lain dibuka lewat tombol **Lainnya**. Di atas lebar 1024 px, semua menu yang boleh dibuka tampil di bilah samping kiri bersama jam dan tanggal masjid, dan halaman yang padat seperti Beranda, Remote, Tampilan, Kamera, Impor kas, dan Pengaturan memakai dua atau tiga kolom pada layar lebar. Tampilan panel mengikuti [design-new.md](design-new.md).
+
+Menghapus data konten atau kas tidak meminta konfirmasi: baris langsung hilang dan toast **Urungkan** muncul selama 6 detik. Data baru benar-benar dihapus, dan layar TV baru berubah, setelah toast itu hilang. Bila halaman ditutup lebih dulu, penghapusan tetap dijalankan.
 
 ## Kas, donatur, dan ZISWAF
 
@@ -147,7 +167,7 @@ Panel menyesuaikan lebar layar. Di HP dan tablet, menu utama ada di bagian bawah
 - Kategori bisa ditandai **zakat, infaq, sedekah, atau wakaf**. Pemasukan pada kategori itu dihitung sebagai penerimaan, pengeluaran sebagai penyaluran.
 - Pemasukan bisa mencatat **nama donatur**. Nama hanya tampil di layar TV bila "Tampilkan nama di layar" diaktifkan; jika tidak, layar menulis "Hamba Allah". Nama yang disembunyikan tidak dikirim ke layar.
 - Panel **Laporan kas** menampilkan saldo, pemasukan dan pengeluaran bulan ini, rincian kategori terbesar bulan ini (bila ada transaksi berkategori), dan transaksi terakhir.
-- Panel **Donatur & ZISWAF** menampilkan donatur 60 hari terakhir (paling banyak 8) dan rekap penerimaan serta penyaluran ZISWAF bulan dan tahun ini. Panel ini dilewati bila belum ada donatur maupun transaksi ZISWAF tahun ini. Atur urutan dan durasinya di menu Tampilan.
+- Panel **Donatur & ZISWAF** menampilkan rekap penerimaan ZISWAF tahun ini per jenis (beserta total yang sudah disalurkan) dan donatur 60 hari terakhir (paling banyak 8), bergantian bila keduanya ada. Panel ini dilewati bila belum ada donatur maupun transaksi ZISWAF tahun ini. Atur urutan dan durasinya di menu Tampilan.
 
 ## Kajian, pembicara, pengurus, dan Ramadhan
 
@@ -159,8 +179,8 @@ Semua menu berikut ada di **Konten** dan bisa dikelola admin maupun peran Konten
   - **Sekali**: pilih tanggal. Kajian otomatis hilang dari layar setelah tanggalnya lewat, atau setelah jam selesai pada hari itu.
   - **Jadwal bebas**: hari/tanggal ditulis manual seperti sebelumnya. Kajian lama otomatis memakai jenis ini.
 
-  Panel kajian menyorot kajian terdekat dengan penanda "Hari ini" atau "Besok", foto pemateri, dan gambar latar (opsional).
-- **Pengurus**: nama, jabatan, dan foto pengurus untuk panel **Pengurus Masjid**. Tanpa foto, layar menampilkan inisial nama. Lebih dari delapan pengurus ditampilkan bergantian per halaman, masing-masing selama durasi yang diatur di menu Tampilan.
+  Panel kajian (layout bawaan Undangan) menyorot kajian terdekat seperti undangan: tanggal besar dengan penanda "Hari ini" atau "Besok" (atau banner kajian bila diisi), pemateri beserta fotonya, waktu, dan tempat. Tiga kajian terdekat tampil bergantian, satu per halaman; layout Agenda menampilkan hingga empat kajian sekaligus. Layout diatur di Layar TV › Layout slide.
+- **Pengurus**: nama, jabatan, dan foto pengurus untuk panel **Pengurus Masjid**. Tanpa foto, layar menampilkan inisial nama. Lebih dari empat pengurus ditampilkan bergantian per halaman, masing-masing selama durasi yang diatur di menu Tampilan.
 - **Petugas tarawih**: imam, penceramah, dan tema ceramah tiap malam. Isi tanggal hari ketika tarawih dikerjakan pada malamnya; nomor malam dihitung dari pengaturan Kalender Hijriah.
 - **Sholat Ied**: tanggal, jam, tempat, khatib, dan imam sholat Idul Fitri atau Idul Adha. Tanggal awal yang terisi hanya perkiraan kalender, jadi sesuaikan dengan penetapan pemerintah.
 
@@ -220,10 +240,15 @@ Direktori `data/` tidak masuk Git atau image Docker. Salin cadangan secara berka
 
 ## Catatan operasional
 
-- Jadwal dari myQuran disimpan di database; jika layanan gagal, perhitungan lokal adalah **perkiraan**, bukan jaminan sama dengan jadwal resmi. Verifikasi dengan jadwal masjid dan sesuaikan koreksi di pengaturan.
+- Jadwal dari myQuran disimpan di database; jika layanan gagal, perhitungan lokal adalah **perkiraan**, bukan jaminan sama dengan jadwal resmi. Verifikasi dengan jadwal masjid, lalu sesuaikan di menu **Jadwal sholat** (Layar TV › Jadwal sholat, khusus admin):
+  - **Jeda adzan ke iqamah** per waktu sholat (menit), yang menjadi hitung mundur iqamah di TV.
+  - **Jam manual**: nyalakan **Gunakan jam manual**, lalu isi jam yang ingin dipakai. Waktu yang dikosongkan tetap otomatis, dan koreksi menit tidak berlaku untuk waktu yang diisi manual. Isian tetap tersimpan saat jam manual dimatikan. Jadwal yang tidak berurutan (mis. Subuh setelah Terbit) ditolak.
+  - **Koreksi jadwal otomatis** (± menit), lama layar sholat berlangsung, layar adzan, doa setelah adzan, dan khutbah Jum'at.
+
+  Kartu **Jadwal hari ini** di halaman itu menampilkan jam adzan dan iqamah yang akan dipakai TV, termasuk perubahan yang belum disimpan. Perubahan baru berlaku setelah **Simpan perubahan** di bar bawah.
 - Tanggal Hijriah menggunakan perhitungan Umm al-Qura dan dapat berbeda dari penetapan setempat. Di Pengaturan › Kalender Hijriah, isi **awal bulan** sesuai penetapan (misalnya 1 Ramadhan atau 1 Syawal); tanggal Hijriah mengikuti penetapan itu mulai sehari sebelumnya sampai awal bulan berikutnya yang diisi, paling lama sekitar satu tahun. Koreksi hari hanya dipakai bila tidak ada awal bulan yang berlaku. Jika penetapan berbeda dari kalender, tanggal terakhir bulan sebelumnya bisa tampil dua kali atau terlewat satu hari.
 - Panel **Hari Besar Islam** menampilkan hari besar terdekat (1 Muharram, Maulid, Isra Mi'raj, Nisfu Sya'ban, awal Ramadhan, Nuzulul Qur'an, Idul Fitri, Arafah, Idul Adha) beserta hitung mundurnya, mengikuti pengaturan Kalender Hijriah.
-- Setelah azan, layar menampilkan doa setelah azan selama waktu yang diatur di Pengaturan (bawaan 60 detik, 0 = nonaktif), lalu hitung mundur iqamah. Iqamah tidak dimulai sebelum doa selesai. Doa tidak ditampilkan pada waktu Jumat.
+- Setelah azan, layar menampilkan doa setelah azan selama waktu yang diatur di Jadwal sholat (bawaan 60 detik, 0 = nonaktif), lalu hitung mundur iqamah. Iqamah tidak dimulai sebelum doa selesai. Doa tidak ditampilkan pada waktu Jumat.
 - Live Ka'bah bawaan memakai dua siaran YouTube dari channel pihak ketiga: utama dan cadangan. Jika siaran utama error atau tidak mulai dalam 30 detik, layar pindah ke cadangan; jika keduanya gagal, layar menampilkan pesan dan mencoba lagi tiap 5 menit selama panel itu tampil. Siaran pihak ketiga bisa berhenti atau berganti link kapan saja, jadi ganti URL di Pengaturan bila perlu. Pratinjau di panel pengurus tidak memutar siaran agar hemat kuota.
 - Suara Live Ka'bah dapat dimatikan di Pengaturan, atau per layar di menu Tampilan, dan selalu berhenti saat azan, doa setelah azan, iqamah, sholat, dan pengumuman darurat. Browser menahan video bersuara sampai ada interaksi; tanpa opsi autoplay di atas, layar menampilkan petunjuk dan suara menyala setelah layar diketuk atau tombol ditekan sekali. Izin ini biasanya bertahan saat halaman dimuat ulang, tetapi perlu diulang setelah browser ditutup.
-- Logo dan QRIS bawaan berasal dari data awal. Bila berganti, unggah file aslinya melalui Pengaturan. Periksa konten awal sebelum layar dipakai.
+- Logo dan QRIS bawaan berasal dari data awal. Logo tampil di panel pengurus, halaman login, dan portal; layar TV hanya menampilkan nama masjid. Bila berganti, unggah file aslinya melalui Pengaturan. Periksa konten awal sebelum layar dipakai.

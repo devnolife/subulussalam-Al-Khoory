@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { can, guardUserChange, RESOURCE_PERMISSION, routePermission, type UserSummary } from "../src/lib/permissions";
+import { bottomTabsFor } from "../src/components/admin/menu";
+import { can, guardUserChange, RESOURCE_PERMISSION, routePermission, type Role, type UserSummary } from "../src/lib/permissions";
 import { RESOURCES } from "../src/lib/resources";
 
 describe("izin peran", () => {
@@ -24,6 +25,8 @@ describe("izin peran", () => {
     expect(routePermission("/admin")).toBeNull();
     expect(routePermission("/admin/remote")).toBe("remote");
     expect(routePermission("/admin/kamera")).toBe("remote");
+    expect(routePermission("/admin/layout-slide")).toBe("playlist");
+    expect(routePermission("/admin/jadwal-sholat")).toBe("settings");
     expect(routePermission("/admin/kas")).toBe("finance");
     expect(routePermission("/admin/kas/impor")).toBe("finance");
     expect(routePermission("/admin/slide")).toBe("content");
@@ -59,5 +62,15 @@ describe("guardUserChange", () => {
 
   it("menolak pengguna yang tidak ada", () => {
     expect(guardUserChange(users, 1, 99, {})).toBe("Pengguna tidak ditemukan");
+  });
+});
+
+describe("navigasi bawah panel", () => {
+  it("memilih paling banyak empat tab utama yang boleh dibuka tiap peran", () => {
+    const hrefs = (role: Role) => bottomTabsFor(role).map((t) => t.href);
+    expect(hrefs("admin")).toEqual(["/admin", "/admin/remote", "/admin/playlist", "/admin/kas"]);
+    expect(hrefs("konten")).toEqual(["/admin", "/admin/remote", "/admin/playlist", "/admin/pengumuman"]);
+    expect(hrefs("operator")).toEqual(["/admin", "/admin/remote", "/admin/playlist", "/admin/pengaturan"]);
+    expect(hrefs("bendahara")).toEqual(["/admin", "/admin/kas", "/admin/pengaturan"]);
   });
 });

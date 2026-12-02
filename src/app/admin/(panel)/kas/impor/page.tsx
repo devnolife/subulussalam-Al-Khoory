@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, CircleCheck, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { CircleCheck, FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
-import { Button, Card, Field, PageHeader, Select, TextInput, Toggle } from "@/components/admin/ui";
+import { buttonClass } from "@/components/admin/classes";
+import { BackLink, Button, Card, Field, PageHeader, Select, TextInput, Toggle } from "@/components/admin/ui";
 import {
   autoConfig,
   buildImportRows,
@@ -44,9 +45,9 @@ const FIELD_HELP: Partial<Record<ImportField, string>> = {
   ref: "Bila ada, dipakai untuk mengenali transaksi yang sudah pernah diimpor. Tanpa kolom ini dipakai tanggal, nominal, dan keterangan.",
 };
 const STATUS: Record<ImportStatus, { label: string; cls: string }> = {
-  new: { label: "Baru", cls: "bg-emerald-400/15 text-emerald-200" },
-  duplicate: { label: "Sudah ada", cls: "bg-white/10 text-white/55" },
-  similar: { label: "Mirip", cls: "bg-amber-400/15 text-amber-200" },
+  new: { label: "Baru", cls: "is-positive" },
+  duplicate: { label: "Sudah ada", cls: "is-past" },
+  similar: { label: "Mirip", cls: "" },
 };
 const PREVIEW_ROWS = 20;
 
@@ -175,9 +176,7 @@ export default function ImporKasPage() {
   };
 
   const back = (
-    <Link href="/admin/kas" className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-sky-300">
-      <ChevronLeft className="size-4" aria-hidden="true" /> Kembali ke Kas
-    </Link>
+    <BackLink href="/admin/kas">Kembali ke Kas</BackLink>
   );
 
   if (result) {
@@ -189,21 +188,21 @@ export default function ImporKasPage() {
     return (
       <div>
         {back}
-        <Card className="mx-auto max-w-xl space-y-4 text-center">
-          <CircleCheck className="mx-auto size-12 text-emerald-300" aria-hidden="true" />
+        <Card className="mx-auto flex max-w-xl flex-col gap-4 text-center">
+          <CircleCheck className="mx-auto size-12 text-positive" strokeWidth={1.8} aria-hidden="true" />
           <div>
-            <h1 className="text-xl font-extrabold">Impor selesai</h1>
-            <p className="mt-1 text-sky-200/80">{result.inserted} transaksi baru disimpan ke buku kas.</p>
+            <h1 className="font-display text-2xl font-semibold">Impor selesai</h1>
+            <p className="mt-1 text-ink-soft">{result.inserted} transaksi baru disimpan ke buku kas.</p>
           </div>
           {details.length > 0 && (
-            <ul className="space-y-1 text-sm text-white/60">
+            <ul className="flex flex-col gap-1 text-sm text-ink-muted">
               {details.map((d) => (
                 <li key={String(d)}>{d}</li>
               ))}
             </ul>
           )}
           <div className="grid gap-2">
-            <Link href="/admin/kas" className="bg-royal-600 hover:bg-royal-500 inline-flex min-h-12 items-center justify-center rounded-2xl px-5 text-sm font-bold">
+            <Link href="/admin/kas" className={buttonClass({ variant: "primary" })}>
               Lihat buku kas
             </Link>
             <Button variant="ghost" onClick={reset}>
@@ -246,15 +245,14 @@ export default function ImporKasPage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy === "read"}
-            className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-white/15 text-sm text-white/70 transition-colors hover:border-gold-400 hover:text-white"
+            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-gold-light/50 text-sm text-on-navy transition-colors hover:border-gold-light hover:text-white"
           >
-            {busy === "read" ? <Loader2 className="size-7 animate-spin" aria-hidden="true" /> : <Upload className="size-7 text-gold-400" aria-hidden="true" />}
-            <span className="font-bold">{busy === "read" ? "Membaca file…" : "Pilih file CSV atau Excel"}</span>
-            <span className="text-xs text-muted">.csv · .xlsx · maks. 5 MB</span>
+            {busy === "read" ? <span className="spinner size-7" aria-hidden="true" /> : <Upload className="size-7 text-gold-light" strokeWidth={1.8} aria-hidden="true" />}
+            <span className="font-display text-lg font-semibold text-white">{busy === "read" ? "Membaca file…" : "Pilih file CSV atau Excel"}</span>
+            <span className="text-[13px]">.csv · .xlsx · maks. 5 MB</span>
           </button>
-          <Card className="space-y-2 text-sm text-white/60">
-            <p className="font-bold text-white/80">Yang bisa dibaca</p>
-            <ul className="list-disc space-y-1 pl-5">
+          <Card title="Yang bisa dibaca">
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft marker:text-ornament">
               <li>Satu baris per transaksi, dengan kolom tanggal dan nominal.</li>
               <li>Nominal di satu kolom (bertanda minus untuk pengeluaran) atau dua kolom pemasukan/pengeluaran.</li>
               <li>Baris judul laporan, saldo awal, dan total dilewati otomatis.</li>
@@ -264,24 +262,24 @@ export default function ImporKasPage() {
         </div>
       ) : (
         <Card className="flex items-center gap-3">
-          <FileSpreadsheet className="size-6 shrink-0 text-gold-400" aria-hidden="true" />
+          <FileSpreadsheet className="size-7 shrink-0 text-ornament" strokeWidth={1.8} aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{loaded.filename}</p>
-            <p className="text-xs text-white/50">
+            <p className="truncate font-display text-lg font-semibold">{loaded.filename}</p>
+            <p className="text-[13px] text-ink-muted">
               {rows.length} baris{loaded.sheets.length > 1 ? ` · ${loaded.sheets.length} lembar` : ""}
             </p>
           </div>
-          <Button variant="ghost" className="min-h-10 px-3" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+          <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()} disabled={!!busy}>
             Ganti
           </Button>
         </Card>
       )}
 
       {loaded && config && built && (
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
+        <div className="mt-[22px] grid grid-cols-1 gap-[22px] xl:grid-cols-2 xl:items-start">
           <Card className="min-w-0">
-            <fieldset disabled={!!busy} className="space-y-4">
-              <legend className="mb-3 font-bold">Cocokkan kolom</legend>
+            <fieldset disabled={!!busy} className="flex min-w-0 flex-col gap-4">
+              <legend className="card__title mb-1">Cocokkan kolom</legend>
               {loaded.sheets.length > 1 && (
                 <Field label="Lembar">
                   <Select
@@ -344,54 +342,49 @@ export default function ImporKasPage() {
             </fieldset>
           </Card>
 
-          <div className="min-w-0 space-y-4">
-            <Card className="space-y-3">
-              <h2 className="font-bold">{statuses ? "Hasil pemeriksaan" : "Hasil pembacaan"}</h2>
+          <div className="stack">
+            <Card title={statuses ? "Hasil pemeriksaan" : "Hasil pembacaan"} className="flex flex-col gap-3 *:mb-0">
               <dl className="grid grid-cols-2 gap-2 text-center">
                 {(statuses
                   ? [
-                      { label: "Baru", value: counts[0], tone: "text-emerald-300" },
-                      { label: "Sudah pernah diimpor", value: counts[1], tone: "text-white/70" },
-                      { label: "Mirip data yang ada", value: counts[2], tone: "text-amber-200" },
-                      { label: "Tidak terbaca", value: errors.length, tone: errors.length ? "text-rose-300" : "text-white/70" },
+                      { label: "Baru", value: counts[0], tone: "amount-in" },
+                      { label: "Sudah pernah diimpor", value: counts[1], tone: "text-ink-soft" },
+                      { label: "Mirip data yang ada", value: counts[2], tone: "text-gold-dark" },
+                      { label: "Tidak terbaca", value: errors.length, tone: errors.length ? "amount-out" : "text-ink-soft" },
                     ]
                   : [
-                      { label: "Transaksi terbaca", value: built.rows.length, tone: "text-white" },
-                      { label: "Tidak terbaca", value: errors.length, tone: errors.length ? "text-rose-300" : "text-white/70" },
+                      { label: "Transaksi terbaca", value: built.rows.length, tone: "text-ink" },
+                      { label: "Tidak terbaca", value: errors.length, tone: errors.length ? "amount-out" : "text-ink-soft" },
                     ]
                 ).map((s) => (
-                  <div key={s.label} className="rounded-2xl bg-white/5 px-1 py-2">
-                    <dt className="text-[11px] text-white/50">{s.label}</dt>
-                    <dd className={`text-lg font-bold tabular-nums ${s.tone}`}>{s.value}</dd>
+                  <div key={s.label} className="item px-2 py-2.5">
+                    <dt className="text-[13px] font-semibold text-ink-muted">{s.label}</dt>
+                    <dd className={`font-display text-2xl font-semibold tabular-nums ${s.tone}`}>{s.value}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="text-sm text-white/70 tabular-nums">
+              <p className="text-sm text-ink-soft tabular-nums">
                 {statuses ? "Akan diimpor: " : ""}
-                <span className="font-bold text-emerald-300">+{rupiah(sum(importRows, "in"))}</span> ·{" "}
-                <span className="font-bold text-rose-300">−{rupiah(sum(importRows, "out"))}</span>
+                <span className="font-bold amount-in">+{rupiah(sum(importRows, "in"))}</span> ·{" "}
+                <span className="font-bold amount-out">−{rupiah(sum(importRows, "out"))}</span>
               </p>
               {statuses && counts[2] > 0 && (
-                <div>
-                  <Toggle
-                    checked={includeSimilar}
-                    onChange={setIncludeSimilar}
-                    label={`Tetap impor ${counts[2]} transaksi yang mirip`}
-                  />
-                  <p className="text-xs text-muted">
-                    Mirip = tanggal, jenis, dan nominalnya sama dengan transaksi yang sudah tercatat (mungkin pernah dicatat manual).
-                  </p>
-                </div>
+                <Toggle
+                  checked={includeSimilar}
+                  onChange={setIncludeSimilar}
+                  label={`Tetap impor ${counts[2]} transaksi yang mirip`}
+                  hint="Mirip = tanggal, jenis, dan nominalnya sama dengan transaksi yang sudah tercatat (mungkin pernah dicatat manual)."
+                />
               )}
               {tooMany && (
-                <p className="rounded-2xl bg-rose-500/10 p-3 text-sm text-rose-200">
+                <p className="notice notice--danger">
                   Maksimal {MAX_IMPORT_ROWS.toLocaleString("id-ID")} transaksi sekali impor. Pecah file menjadi beberapa bagian.
                 </p>
               )}
               {errors.length > 0 && (
-                <details className="rounded-2xl bg-rose-500/10 p-3 text-sm">
-                  <summary className="cursor-pointer font-bold text-rose-200">{errors.length} baris tidak terbaca dan tidak akan diimpor</summary>
-                  <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto text-rose-100/80">
+                <details className="notice notice--danger">
+                  <summary className="cursor-pointer font-bold">{errors.length} baris tidak terbaca dan tidak akan diimpor</summary>
+                  <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">
                     {errors.slice(0, 200).map((i) => (
                       <li key={i.line}>
                         Baris {i.line}: {i.message}
@@ -401,9 +394,9 @@ export default function ImporKasPage() {
                 </details>
               )}
               {skipped.length > 0 && (
-                <details className="rounded-2xl bg-white/5 p-3 text-sm">
-                  <summary className="cursor-pointer text-white/60">{skipped.length} baris dilewati (saldo, total, atau nominal 0)</summary>
-                  <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto text-white/50">
+                <details className="item text-sm">
+                  <summary className="cursor-pointer font-semibold text-ink-soft">{skipped.length} baris dilewati (saldo, total, atau nominal 0)</summary>
+                  <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto text-ink-muted">
                     {skipped.slice(0, 200).map((i) => (
                       <li key={i.line}>
                         Baris {i.line}: {i.message}
@@ -415,11 +408,11 @@ export default function ImporKasPage() {
             </Card>
 
             {statuses && shownNeeds.length > 0 && (
-              <Card className="space-y-4">
-                <div>
-                  <h2 className="font-bold">Kategori</h2>
-                  <p className="text-xs text-muted">Kategori baru otomatis ditandai ZISWAF bila namanya mengandung zakat, infaq, sedekah, atau wakaf.</p>
-                </div>
+              <Card
+                title="Kategori"
+                note="Kategori baru otomatis ditandai ZISWAF bila namanya mengandung zakat, infaq, sedekah, atau wakaf."
+                className="flex flex-col gap-4 *:mb-0"
+              >
                 {shownNeeds.map((need) => (
                   <Field key={need.key} label={`${need.name} · ${kindLabel(need.kind)} · ${need.count} transaksi`}>
                     <Select
@@ -440,42 +433,41 @@ export default function ImporKasPage() {
             )}
 
             {built.rows.length > 0 && (
-              <Card className="p-0">
-                <h2 className="px-4 pt-4 font-bold">Contoh transaksi</h2>
-                <ul className="divide-y divide-white/5">
+              <Card title="Contoh transaksi">
+                <ul className="rows rows--tight">
                   {built.rows.slice(0, PREVIEW_ROWS).map((r, i) => {
                     const status = statuses?.[i];
                     return (
-                      <li key={r.ref} className={`flex items-start justify-between gap-2 px-4 py-3 ${willImport(status) ? "" : "opacity-50"}`}>
+                      <li key={r.ref} className={`flex items-start justify-between gap-2 ${willImport(status) ? "" : "opacity-50"}`}>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{r.description || r.category || kindLabel(r.kind)}</p>
-                          <p className="truncate text-xs text-white/50">
+                          <p className="truncate text-sm font-semibold">{r.description || r.category || kindLabel(r.kind)}</p>
+                          <p className="truncate text-[13px] text-ink-muted">
                             {[formatDateStr(r.date), r.category, r.donor && `Donatur: ${r.donor}`].filter(Boolean).join(" · ")}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className={`text-sm font-bold tabular-nums ${r.kind === "in" ? "text-emerald-300" : "text-rose-300"}`}>
+                          <p className={`text-sm font-bold tabular-nums ${r.kind === "in" ? "amount-in" : "amount-out"}`}>
                             {r.kind === "in" ? "+" : "−"}
                             {rupiah(r.amount)}
                           </p>
-                          {status && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] ${STATUS[status].cls}`}>{STATUS[status].label}</span>}
+                          {status && <span className={`pill mt-1 ${STATUS[status].cls}`}>{STATUS[status].label}</span>}
                         </div>
                       </li>
                     );
                   })}
                 </ul>
                 {built.rows.length > PREVIEW_ROWS && (
-                  <p className="px-4 pb-4 text-xs text-muted">dan {built.rows.length - PREVIEW_ROWS} transaksi lainnya</p>
+                  <p className="hint hint--gap">dan {built.rows.length - PREVIEW_ROWS} transaksi lainnya</p>
                 )}
               </Card>
             )}
 
             {statuses ? (
-              <Button variant="gold" className="w-full" loading={busy === "import"} disabled={!importRows.length || tooMany} onClick={commit}>
+              <Button variant="primary" block loading={busy === "import"} disabled={!importRows.length || tooMany} onClick={commit}>
                 {importRows.length ? `Impor ${importRows.length} transaksi` : "Tidak ada transaksi baru"}
               </Button>
             ) : (
-              <Button className="w-full" loading={busy === "check"} disabled={!built.rows.length || tooMany} onClick={check}>
+              <Button block loading={busy === "check"} disabled={!built.rows.length || tooMany} onClick={check}>
                 Periksa data
               </Button>
             )}

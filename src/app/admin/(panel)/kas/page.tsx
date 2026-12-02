@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, FileText, Tags, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Tags, Upload } from "lucide-react";
 import { useMosqueName } from "@/components/admin/AdminUser";
 import { CrudPage, type Lookups } from "@/components/admin/CrudPage";
-import { ExportButton, ShareButton, ToolBar } from "@/components/admin/share";
-import { Card, Select } from "@/components/admin/ui";
+import { ExportButton, ShareButton } from "@/components/admin/share";
+import { buttonClass } from "@/components/admin/classes";
+import { Medallion } from "@/components/admin/ornaments";
+import { Card, Field, Select } from "@/components/admin/ui";
 import { financePeriods, financeReport } from "@/lib/finance-report";
 import { financeReportText } from "@/lib/share";
 import { formatDateStr, rupiah, witaDateStr } from "@/lib/time";
@@ -28,45 +30,48 @@ function KasReport({ items, categories }: { items: FinanceEntry[]; categories: F
   const period = periods.find((p) => p.key === key) ?? periods[0];
   const report = financeReport(items, categories, period);
   const stats = [
-    { label: "Pemasukan", value: report.totalIn, tone: "text-emerald-300" },
-    { label: "Pengeluaran", value: report.totalOut, tone: "text-rose-300" },
-    { label: "Saldo akhir", value: report.closing, tone: "text-white" },
+    { label: "Pemasukan", value: report.totalIn, tone: "amount-in" },
+    { label: "Pengeluaran", value: report.totalOut, tone: "amount-out" },
+    { label: "Saldo akhir", value: report.closing, tone: "" },
   ];
   return (
-    <Card className="space-y-3">
-      <div className="flex items-center gap-2">
-        <FileText className="size-5 text-gold-400" aria-hidden="true" />
-        <h2 className="font-bold">Laporan kas</h2>
+    <Card title="Laporan kas" note="Teks WhatsApp berisi total per kategori tanpa nama donatur. CSV berisi rincian transaksi.">
+      <div className="flex flex-col gap-3.5">
+        <Field label="Periode laporan">
+          <Select value={period.key} onChange={(e) => setKey(e.target.value)} options={periods.map((p) => ({ value: p.key, label: p.label }))} />
+        </Field>
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {stats.map((s) => (
+            <div key={s.label} className="item px-3 py-2.5 text-center">
+              <dt className="text-[13px] font-semibold text-ink-muted">{s.label}</dt>
+              <dd className={`font-display text-lg font-semibold tabular-nums ${s.tone}`}>{rupiah(s.value)}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1">
+          <ShareButton text={financeReportText(report, mosque)} emptyMessage="Belum ada transaksi" />
+          <ExportButton resource="finance" from={period.from} to={period.to} />
+        </div>
       </div>
-      <Select
-        aria-label="Periode laporan"
-        value={period.key}
-        onChange={(e) => setKey(e.target.value)}
-        options={periods.map((p) => ({ value: p.key, label: p.label }))}
-      />
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl bg-white/5 px-1 py-2">
-            <dt className="text-[11px] text-white/50">{s.label}</dt>
-            <dd className={`text-sm font-bold tabular-nums ${s.tone}`}>{rupiah(s.value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <ToolBar className="">
-        <ShareButton text={financeReportText(report, mosque)} emptyMessage="Belum ada transaksi" />
-        <ExportButton resource="finance" from={period.from} to={period.to} />
-      </ToolBar>
-      <p className="text-xs text-muted">Teks WhatsApp berisi total per kategori tanpa nama donatur. CSV berisi rincian transaksi.</p>
     </Card>
   );
 }
+
+const KAS_LINKS = [
+  { href: "/admin/kas/kategori", label: "Kategori kas & ZISWAF", icon: Tags },
+  { href: "/admin/kas/impor", label: "Impor dari CSV/Excel", icon: Upload },
+];
 
 export default function KasAdmin() {
   return (
     <CrudPage<FinanceEntry>
       resource="finance"
+      itemLabel={(e) => `${e.description || (e.kind === "in" ? "Pemasukan" : "Pengeluaran")} ${rupiah(e.amount)}`}
       title="Kas & Infaq"
       description="Catat pemasukan dan pengeluaran. Saldo dihitung otomatis."
+      listTitle="Transaksi kas"
+      addLabel="Catat transaksi"
+      layout="list"
       lookups={["finance_categories"]}
       defaults={() => ({ date: today(), kind: "in", categoryId: "", amount: "", description: "", donor: "", showDonor: false })}
       fields={[
@@ -129,51 +134,52 @@ export default function KasAdmin() {
             .map((r) => r.donor.trim().toLowerCase()),
         ).size;
         return (
-          <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">
-            <div className="grid gap-3">
-              <Card className="card-zamrud relative overflow-hidden">
-                <p className="relative text-sm font-bold text-sky-100">Saldo kas saat ini</p>
-                <p className="relative mt-1 text-3xl font-extrabold tracking-[-0.02em] tabular-nums">{rupiah(balance)}</p>
-                <p className="relative mt-2 text-sm text-sky-100/80 tabular-nums">
-                  Bulan ini <span className="font-bold text-white">+{rupiah(sum("in"))}</span> ·{" "}
-                  <span className="font-bold text-bata-200">−{rupiah(sum("out"))}</span>
-                </p>
-                {donors > 0 && <p className="relative mt-0.5 text-xs text-sky-200">{donors} donatur tercatat bulan ini</p>}
-              </Card>
-              <Link
-                href="/admin/kas/kategori"
-                className="card flex items-center gap-3 rounded-[20px] px-4 py-3 text-sm font-bold transition-[scale,background-color] duration-150 hover:bg-white/10 active:scale-[0.98]"
-              >
-                <Tags className="size-5 text-gold-400" aria-hidden="true" />
-                <span className="flex-1">Kategori kas &amp; ZISWAF</span>
-                <ChevronRight className="size-5 text-white/30" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/admin/kas/impor"
-                className="card flex items-center gap-3 rounded-[20px] px-4 py-3 text-sm font-bold transition-[scale,background-color] duration-150 hover:bg-white/10 active:scale-[0.98]"
-              >
-                <Upload className="size-5 text-gold-400" aria-hidden="true" />
-                <span className="flex-1">Impor dari CSV/Excel</span>
-                <ChevronRight className="size-5 text-white/30" aria-hidden="true" />
-              </Link>
-            </div>
+          <>
+            <nav aria-label="Kelola kas" className="flex flex-wrap gap-2.5 max-sm:*:flex-1">
+              {KAS_LINKS.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} className={buttonClass()}>
+                  <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> {label}
+                </Link>
+              ))}
+            </nav>
+            <section className="banner" aria-label="Saldo kas">
+              <Medallion word="الرصيد" />
+              <div className="banner__main">
+                <span className="banner__label">Saldo kas saat ini</span>
+                <b className="banner__value">{rupiah(balance)}</b>
+                {donors > 0 && <span className="banner__sub">{donors} donatur tercatat bulan ini</span>}
+              </div>
+              <div className="banner__split">
+                <div>
+                  <span>Masuk bulan ini</span>
+                  <strong>+{rupiah(sum("in"))}</strong>
+                </div>
+                <div>
+                  <span>Keluar bulan ini</span>
+                  <strong>−{rupiah(sum("out"))}</strong>
+                </div>
+              </div>
+            </section>
             <KasReport items={items} categories={categoriesOf(lookups)} />
-          </div>
+          </>
         );
       }}
       renderItem={(r, lookups) => {
         const category = categoriesOf(lookups).find((c) => c.id === r.categoryId);
         const donor = r.kind === "in" && r.donor ? (r.showDonor ? r.donor : `${r.donor} (tampil: Hamba Allah)`) : "";
+        const Icon = r.kind === "in" ? ArrowUp : ArrowDown;
         return (
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate font-medium">
-                {r.description || category?.name || (r.kind === "in" ? "Pemasukan" : "Pengeluaran")}
-              </p>
-              <p className="text-xs text-white/50">{[formatDateStr(r.date), category?.name].filter(Boolean).join(" · ")}</p>
-              {donor && <p className="truncate text-xs text-sky-200/70">Donatur: {donor}</p>}
+          <div className="flex items-center gap-3">
+            <span className={`arrow ${r.kind === "in" ? "arrow--masuk" : "arrow--keluar"}`} aria-hidden="true">
+              <Icon className="size-[18px]" strokeWidth={2} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{r.description || category?.name || (r.kind === "in" ? "Pemasukan" : "Pengeluaran")}</p>
+              <p className="truncate text-[13px] text-ink-muted">{[formatDateStr(r.date), category?.name].filter(Boolean).join(" · ")}</p>
+              {donor && <p className="truncate text-[13px] text-ink-soft">Donatur: {donor}</p>}
             </div>
-            <p className={`shrink-0 font-bold tabular-nums ${r.kind === "in" ? "text-emerald-300" : "text-rose-300"}`}>
+            <p className={`shrink-0 font-display text-lg font-semibold tabular-nums ${r.kind === "in" ? "amount-in" : "amount-out"}`}>
+              <span className="sr-only">{r.kind === "in" ? "Pemasukan " : "Pengeluaran "}</span>
               {r.kind === "in" ? "+" : "−"}
               {rupiah(r.amount)}
             </p>
