@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { DEFAULT_PANEL_THEME, panelThemeVars, type PanelTheme } from "@/lib/panel-theme";
-import { panelFonts } from "./fonts";
+import { brandFonts } from "@/components/fonts";
 
 type PanelThemeState = { theme: PanelTheme; setTheme: (theme: PanelTheme) => void };
 
@@ -32,7 +32,7 @@ export function PanelRoot({ theme, className, children }: { theme?: PanelTheme; 
   const active = theme ?? fromContext;
   return (
     <div
-      className={`adm ${panelFonts}${className ? ` ${className}` : ""}`}
+      className={`adm ${brandFonts}${className ? ` ${className}` : ""}`}
       data-panel-tema={active}
       style={panelThemeVars(active) as CSSProperties}
     >

@@ -15,7 +15,7 @@ function MenuGrid({ items }: { items: MenuItem[] }) {
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {items.map(({ href, label, desc, icon: Icon }) => (
         <li key={href}>
-          <Link href={href} className="item flex h-full items-center gap-3.5 transition-colors">
+          <Link href={href} className="item flex h-full items-center gap-3.5">
             <Icon className="size-[22px] shrink-0 text-ornament" strokeWidth={1.8} aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{label}</span>

@@ -54,7 +54,7 @@ export function RoleGate({ children }: { children: ReactNode }) {
     <div className="pt-10">
       <EmptyState className="mx-auto max-w-lg border-gold-light/35 text-on-navy">
         <ShieldAlert className="mx-auto mb-3 size-8 text-gold-light" strokeWidth={1.8} aria-hidden="true" />
-        <span className="block font-display text-xl font-semibold text-white">Tidak punya akses</span>
+        <h1 className="font-display text-xl font-semibold text-white">Tidak punya akses</h1>
         Halaman ini tidak tersedia untuk peran akun Anda.
         <Link href="/admin" className="mt-4 block font-bold text-gold-light">
           Kembali ke beranda

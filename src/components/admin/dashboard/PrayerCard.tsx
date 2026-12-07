@@ -44,7 +44,12 @@ export function PrayerTodayCard({ prayer, serverNow, city }: { prayer: Prayer | 
     );
   }
   const next = nextPrayer(now, prayer.today, prayer.tomorrow);
-  const source = { kemenag: "Kemenag RI", offline: "Perhitungan perkiraan", manual: "Jam manual pengurus" }[prayer.today.source];
+  const source = {
+    kemenag: "Kemenag RI",
+    muhammadiyah: "Muhammadiyah (KHGT)",
+    offline: "Perhitungan perkiraan",
+    manual: "Jam manual pengurus",
+  }[prayer.today.source];
   return (
     <Card title="Jadwal sholat hari ini" note={[city, source].filter(Boolean).join(" · ")}>
       <div className="rounded-[18px] border-[1.5px] border-sand bg-white px-4 py-3.5 text-center">

@@ -157,7 +157,7 @@ export function AgendaPanel({ items, today, role }: { items: AgendaItem[]; today
             return (
               <li key={a.key} className="mt-2.5 first:mt-0">
                 {canOpen(role, a.href) ? (
-                  <Link href={a.href} className="event transition-colors">
+                  <Link href={a.href} className="event">
                     {body}
                   </Link>
                 ) : (

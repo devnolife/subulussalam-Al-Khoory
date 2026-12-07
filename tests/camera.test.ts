@@ -157,7 +157,7 @@ describe("layar TV", () => {
 
   it("slot Live Ka'bah tersedia selama siaran kamera kecuali kamera dimatikan untuk layar itu", () => {
     const state = createDemoState(Date.parse("2026-11-22T09:00:00Z"), "kajian", "normal");
-    state.settings.kabah = { ...state.settings.kabah, youtubeUrl: "", backupUrl: "" };
+    state.settings.kabah = { ...state.settings.kabah, links: [] };
     expect(contentAvailability(state).kabah).toBe(false);
     state.camera = { session: "s1", audio: false, iceServers: [] };
     expect(contentAvailability(state).kabah).toBe(true);

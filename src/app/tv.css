@@ -173,8 +173,8 @@
   --accent-2: #7a1f2b;
 }
 .tv {
-  --font-body: var(--font-tv-body), system-ui, sans-serif;
-  --font-display: "Reem Kufi", var(--font-tv-body), system-ui, sans-serif;
+  --font-body: var(--font-messiri), system-ui, sans-serif;
+  --font-display: "Reem Kufi", var(--font-messiri), system-ui, sans-serif;
   font-family: var(--font-body);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -340,7 +340,7 @@
   gap: 36px;
   display: flex;
   position: absolute;
-  top: 722px;
+  top: calc(722px + var(--extra-h, 0px) * 0.65);
   left: 0;
   right: 0;
 }
@@ -370,14 +370,14 @@
   gap: 16px;
   display: flex;
   position: absolute;
-  top: 846px;
+  top: calc(846px + var(--extra-h, 0px) * 0.8);
   left: 0;
   right: 0;
 }
 .tv .prayers--column {
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: calc(14px + var(--extra-h, 0px) * 0.1);
   display: flex;
 }
 .tv .prayer {
@@ -462,14 +462,14 @@
 }
 .tv .home,
 .tv .content {
-  animation: 0.7s ease-out both tv-fade-in;
+  animation: 0.7s cubic-bezier(0.23, 1, 0.32, 1) both tv-fade-in;
 }
 .tv .home {
   position: absolute;
   inset: 0;
 }
 .tv .home__hero {
-  height: 700px;
+  height: calc(700px + var(--extra-h, 0px) * 0.5);
   position: absolute;
   top: 0;
   left: 0;
@@ -505,7 +505,7 @@
   right: 90px;
 }
 .tv .home__divider {
-  top: 702px;
+  top: calc(702px + var(--extra-h, 0px) * 0.5);
   left: 86px;
   right: 86px;
 }
@@ -539,16 +539,29 @@
 .tv .sidebar {
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: calc(24px + var(--extra-h, 0px) * 0.125);
   width: 360px;
   display: flex;
   position: absolute;
-  top: 142px;
+  top: calc(142px + var(--extra-h, 0px) * 0.125);
   left: 70px;
 }
 .tv .content {
   position: absolute;
   inset: 146px 86px 112px 470px;
+  display: flex;
+  flex-direction: column;
+}
+.tv .content > * {
+  flex-shrink: 0;
+}
+/*
+ * Layar lebih tinggi dari 16:9 (lihat Stage): modul setinggi isinya turun separuh ruang tambahan agar tetap
+ * di tengah; modul yang mengisi penuh panel (height: 100%) membuat spasi ini menyusut ke 0.
+ */
+.tv .content::before {
+  content: "";
+  flex: 0 1 calc(var(--extra-h, 0px) / 2);
 }
 @keyframes tv-fade-in {
   0% {
@@ -1612,9 +1625,10 @@
   width: 100%;
   height: 100%;
 }
+/* Lapisan layar penuh cukup memudar; geser 12px akan membuka celah di tepi atas selama transisi. */
 .tv .overlay {
   background: var(--bg);
-  animation: 0.7s ease-out both tv-fade-in;
+  animation: 0.6s cubic-bezier(0.23, 1, 0.32, 1) both tv-fade;
   position: absolute;
   inset: 0;
 }
@@ -2945,8 +2959,9 @@
   background: var(--surface-cream);
   color: var(--gold-text);
 }
+/* Emas teks (bukan --gold) agar label bulan tetap terbaca dari jauh di kotak krem: kontras di atas 4,5:1 di semua tema. */
 .tv .hb-row.is-next .hb-row__bulan {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 .tv .hb-row.is-next .hb-row__nama {
   color: #fff;
@@ -3112,7 +3127,8 @@
 
 /* ---------- Tambahan untuk modul layar yang tidak ada di prototipe ---------- */
 .tv .viewport {
-  background: #0b1220;
+  /* Sisa layar di luar rentang rasio yang diisi penuh (lihat canvas.ts) menyatu dengan latar tema. */
+  background: var(--bg);
   cursor: none;
 }
 .tv .topbar__status,
@@ -3875,7 +3891,7 @@
 .tv .home-jam__head {
   display: flex;
   position: absolute;
-  top: 44px;
+  top: calc(44px + var(--extra-h, 0px) * 0.1);
   left: 160px;
   right: 160px;
 }
@@ -3884,13 +3900,13 @@
   width: 100%;
 }
 .tv .home-jam__divider {
-  top: 150px;
+  top: calc(150px + var(--extra-h, 0px) * 0.1);
   left: 86px;
   right: 86px;
 }
 .tv .home--jam .home__status {
   justify-content: center;
-  top: 176px;
+  top: calc(176px + var(--extra-h, 0px) * 0.1);
   left: 0;
   right: 0;
 }
@@ -3900,7 +3916,7 @@
   gap: 10px;
   display: flex;
   position: absolute;
-  top: 286px;
+  top: calc(286px + var(--extra-h, 0px) * 0.4);
   left: 0;
   right: 0;
 }
@@ -3918,8 +3934,8 @@
 .tv .home-mihrab__arch {
   filter: drop-shadow(0 18px 30px #7a572638);
   position: absolute;
-  top: 40px;
-  left: 90px;
+  top: calc(40px + var(--extra-h, 0px) * 0.5);
+  left: calc(90px + var(--extra-w, 0px) * 0.25);
 }
 .tv .home-mihrab__side {
   flex-direction: column;
@@ -3930,7 +3946,7 @@
   position: absolute;
   top: 40px;
   bottom: 104px;
-  left: 850px;
+  left: calc(850px + var(--extra-w, 0px) * 0.5);
   right: 80px;
 }
 .tv .home-mihrab__side .masjid-name {
@@ -3976,8 +3992,9 @@
 
 /* Live Ka'bah / kamera: lebar penuh dan mihrab. */
 .tv .video--penuh .video__frame {
-  width: 100%;
-  margin: 27px 0 0;
+  /* Di layar sangat lebar, tinggi panel yang membatasi. */
+  width: min(100%, calc((795px + var(--extra-h, 0px)) * 16 / 9));
+  margin: 27px auto 0;
 }
 .tv .video--mihrab .video__frame {
   aspect-ratio: auto;
@@ -4687,12 +4704,80 @@
   line-height: 1.4;
 }
 
+/*
+ * Petunjuk layar penuh (FullscreenHint): muncul sebentar selama layar belum penuh. Pil (74px) duduk di tengah pita
+ * ticker (92px) yang isinya berputar terus, agar jadwal sholat dan jam di atasnya tidak pernah tertutup.
+ */
+.tv .fs-hint {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 34px;
+  border: 3px solid #f2d9a6;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a87d3f, #5a3f18);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
+  font: 600 30px/1.2 var(--font-body);
+  white-space: nowrap;
+  color: #fff;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition:
+    opacity 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tv .fs-hint[data-visible="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s linear 200ms;
+}
+.tv .fs-hint:active {
+  transform: translateX(-50%) scale(0.97);
+}
+.tv .fs-hint:focus-visible {
+  outline: 4px solid #f2d9a6;
+  outline-offset: 6px;
+}
+.tv .fs-hint svg {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+}
+.tv .fs-hint kbd {
+  margin: 0 4px;
+  padding: 2px 14px;
+  border: 2px solid rgb(255 255 255 / 0.75);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+}
+/* Satu tekan OK juga menyalakan suara video, jadi petunjuk suara cukup mengalah selama petunjuk ini tampil. */
+.tv .sound-tap {
+  transition: opacity 200ms ease;
+}
+.tv .stage:has(> .fs-hint[data-visible="true"]) .sound-tap {
+  opacity: 0;
+}
+
 /* Pergantian halaman di dalam satu modul (kajian, donatur, pengurus). */
 .tv .page-in {
-  animation: 0.6s ease-out both tv-fade-in;
+  animation: 0.6s cubic-bezier(0.23, 1, 0.32, 1) both tv-fade-in;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tv .fs-hint[data-visible="false"] {
+    transform: translateX(-50%);
+  }
   .tv .page-in,
   .tv .ticker__track,
   .tv .live-badge__dot,

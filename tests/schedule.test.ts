@@ -28,6 +28,7 @@ const FRI = "2026-11-20";
 const at = (date: string, hhmm: string, sec = 0) => witaToMs(date, hhmm) + sec * 1000;
 
 const cfg: PrayerConfig = {
+  source: "kemenag",
   corrections: { imsak: 0, subuh: 0, terbit: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
   iqamahMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 7, isya: 10 },
   shalatMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 10, isya: 10 },

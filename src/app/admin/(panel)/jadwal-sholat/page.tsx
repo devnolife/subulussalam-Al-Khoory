@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Landmark, RotateCcw, Sunrise } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
+import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
 import { Button, Card, NumRow, PageHeader, Pill, Skeleton, Stepper, Toggle } from "@/components/admin/ui";
 import { applyPrayerConfig, outOfOrder } from "@/lib/prayer/schedule";
 import { shiftHHMM } from "@/lib/time";
-import { FARDH_KEYS, PRAYER_KEYS, PRAYER_LABELS, type DayTimes, type FardhKey, type PrayerConfig, type PrayerKey, type Settings } from "@/lib/types";
+import {
+  FARDH_KEYS,
+  PRAYER_KEYS,
+  PRAYER_LABELS,
+  type DayTimes,
+  type FardhKey,
+  type PrayerConfig,
+  type PrayerKey,
+  type PrayerSource,
+  type Settings,
+} from "@/lib/types";
 
 const PRAYER_ARABIC: Record<FardhKey, string> = {
   subuh: "الفجر",
@@ -17,6 +28,23 @@ const PRAYER_ARABIC: Record<FardhKey, string> = {
   isya: "العشاء",
 };
 
+const SOURCE_OPTIONS: SourceOption<PrayerSource>[] = [
+  {
+    value: "muhammadiyah",
+    name: "Muhammadiyah (KHGT)",
+    desc: "Hisab Majelis Tarjih dan Tajdid PP Muhammadiyah dari khgt.muhammadiyah.or.id, sesuai koordinat masjid. Subuh 18°.",
+    icon: Sunrise,
+  },
+  {
+    value: "kemenag",
+    name: "Kemenag RI",
+    desc: "Jadwal resmi Kementerian Agama per kota lewat myQuran, sesuai ID kota di Pengaturan › Lokasi. Subuh 20°.",
+    icon: Landmark,
+  },
+];
+
+const SOURCE_SHORT: Record<PrayerSource, string> = { muhammadiyah: "Muhammadiyah", kemenag: "Kemenag" };
+
 const isFardh = (k: PrayerKey): k is FardhKey => (FARDH_KEYS as readonly string[]).includes(k);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -24,7 +52,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export default function JadwalSholatPage() {
   const [saved, setSaved] = useState<PrayerConfig | null>(null);
   const [cfg, setCfg] = useState<PrayerConfig | null>(null);
-  const [raw, setRaw] = useState<{ today: DayTimes; city: string } | null>(null);
+  const [raw, setRaw] = useState<{ today: DayTimes; city: string; source: PrayerSource } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -34,15 +62,26 @@ export default function JadwalSholatPage() {
         setCfg(s.prayer);
       })
       .catch((e: Error) => toast.error(e.message));
-    api<{ today: DayTimes; city: string }>("/api/admin/prayer-times")
-      .then(setRaw)
-      .catch((e: Error) => toast.error(e.message));
   }, []);
+
+  // Jadwal otomatis untuk sumber yang dipilih, termasuk pilihan yang belum disimpan.
+  const source = cfg?.source;
+  useEffect(() => {
+    if (!source) return;
+    let alive = true;
+    api<{ today: DayTimes; city: string; source: PrayerSource }>(`/api/admin/prayer-times?source=${source}`)
+      .then((r) => alive && setRaw(r))
+      .catch((e: Error) => toast.error(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [source]);
+  const rawReady = raw && raw.source === source ? raw : null;
 
   const dirty = !!cfg && !!saved && !same(cfg, saved);
   // Jadwal otomatis setelah koreksi, untuk keterangan di bawah setiap kolom jam manual.
-  const auto = useMemo(() => (raw && cfg ? applyPrayerConfig(raw.today, { corrections: cfg.corrections }) : null), [raw, cfg]);
-  const effective = useMemo(() => (raw && cfg ? applyPrayerConfig(raw.today, cfg) : null), [raw, cfg]);
+  const auto = useMemo(() => (rawReady && cfg ? applyPrayerConfig(rawReady.today, { corrections: cfg.corrections }) : null), [rawReady, cfg]);
+  const effective = useMemo(() => (rawReady && cfg ? applyPrayerConfig(rawReady.today, cfg) : null), [rawReady, cfg]);
   const orderError = useMemo(() => {
     const bad = effective && outOfOrder(effective.times);
     return bad ? `${PRAYER_LABELS[bad[1]]} (${effective.times[bad[1]]}) harus setelah ${PRAYER_LABELS[bad[0]]} (${effective.times[bad[0]]}).` : "";
@@ -100,6 +139,13 @@ export default function JadwalSholatPage() {
 
       <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-[minmax(0,1.5fr)_minmax(19rem,1fr)] xl:items-start">
         <div className="stack">
+          <Card
+            title="Sumber jadwal otomatis"
+            note="Jadwal yang dipakai sebelum koreksi menit dan jam manual. Bila sumber tidak bisa dihubungi, layar memakai perhitungan perkiraan dengan metode yang sama."
+          >
+            <SourceOptions legend="Sumber jadwal sholat" value={cfg.source} options={SOURCE_OPTIONS} onChange={(v) => patch({ source: v })} />
+          </Card>
+
           <Card title="Jeda adzan ke iqamah" note="Menit dari awal adzan sampai iqamah. Layar menampilkan hitung mundur iqamah selama jeda ini.">
             <div className="prayer-grid grid-cols-2 sm:grid-cols-3">
               {FARDH_KEYS.map((k) => (
@@ -197,7 +243,10 @@ export default function JadwalSholatPage() {
             </Card>
           </div>
 
-          <Card title="Koreksi jadwal otomatis" note="Tambah atau kurangi menit dari jadwal Kemenag bila jadwal masjid berbeda. Boleh negatif.">
+          <Card
+            title="Koreksi jadwal otomatis"
+            note={`Tambah atau kurangi menit dari jadwal ${SOURCE_SHORT[cfg.source]} bila jadwal masjid berbeda. Boleh negatif.`}
+          >
             <div className="corr-grid">
               {PRAYER_KEYS.map((k) => (
                 <NumRow key={k} label={PRAYER_LABELS[k]} hint={cfg.manual.active && cfg.manual.times[k] ? "Jam manual" : undefined}>
@@ -221,7 +270,7 @@ export default function JadwalSholatPage() {
             title="Jadwal hari ini"
             note={[raw?.city, dirty ? "Pratinjau perubahan yang belum disimpan" : "Sesuai yang tampil di TV"].filter(Boolean).join(" · ")}
           >
-            {effective && raw ? (
+            {effective && rawReady ? (
               <>
                 <table className="sched">
                   <thead>
@@ -234,7 +283,7 @@ export default function JadwalSholatPage() {
                   <tbody>
                     {PRAYER_KEYS.map((k) => {
                       const manual = cfg.manual.active && !!cfg.manual.times[k];
-                      const changed = effective.times[k] !== raw.today.times[k];
+                      const changed = effective.times[k] !== rawReady.today.times[k];
                       return (
                         <tr key={k} className={isFardh(k) ? undefined : "is-minor"}>
                           <th scope="row">
@@ -254,7 +303,10 @@ export default function JadwalSholatPage() {
                   </p>
                 ) : (
                   <p className="hint mt-3">
-                    Waktu emas berbeda dari jadwal Kemenag. Hari Jum&apos;at, Dzuhur diganti adzan lalu khutbah dan sholat Jum&apos;at
+                    {rawReady.today.source === "offline"
+                      ? `${SOURCE_SHORT[cfg.source]} sedang tidak bisa dihubungi; jadwal ini perkiraan. `
+                      : `Sumber: ${SOURCE_OPTIONS.find((o) => o.value === cfg.source)?.name}. `}
+                    Waktu emas berbeda dari jadwal sumber. Hari Jum&apos;at, Dzuhur diganti adzan lalu khutbah dan sholat Jum&apos;at
                     selama {cfg.jumatMin} menit, tanpa hitung mundur iqamah.
                   </p>
                 )}

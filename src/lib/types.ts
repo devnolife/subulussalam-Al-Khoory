@@ -19,7 +19,15 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
 /** "HH:MM" per waktu, dalam zona WITA. */
 export type PrayerTimes = Record<PrayerKey, string>;
 /** `manual`: semua waktu hari itu diisi pengurus lewat Jam manual. */
-export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "offline" | "manual" };
+export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "muhammadiyah" | "offline" | "manual" };
+
+/** Sumber jadwal otomatis: Muhammadiyah (API KHGT, Majelis Tarjih) atau Kemenag RI (myQuran). */
+export const PRAYER_SOURCES = ["muhammadiyah", "kemenag"] as const;
+export type PrayerSource = (typeof PRAYER_SOURCES)[number];
+
+/** Kalender Hijriah: KHGT Muhammadiyah (awal bulan dari situs KHGT) atau Umm al-Qura. */
+export const HIJRI_SOURCES = ["khgt", "ummalqura"] as const;
+export type HijriSource = (typeof HIJRI_SOURCES)[number];
 
 export const MODULE_TYPES = [
   "beranda",
@@ -276,6 +284,8 @@ export type Slide = {
 };
 
 export type PrayerConfig = {
+  /** Sumber jadwal otomatis sebelum koreksi dan jam manual. */
+  source: PrayerSource;
   corrections: Record<PrayerKey, number>;
   iqamahMin: Record<FardhKey, number>;
   shalatMin: Record<FardhKey, number>;
@@ -292,14 +302,31 @@ export type PrayerConfig = {
 
 export type HijriMonthStart = { year: number; month: number; start: string };
 
+/** Awal bulan Hijriah dari KHGT Muhammadiyah yang tersimpan di server; `updatedAt` null = belum pernah tersambung. */
+export type KhgtCalendar = { months: HijriMonthStart[]; updatedAt: number | null };
+
+/** Satu link YouTube di giliran Live Ka'bah; `title` kosong = siaran Ka'bah dengan judul dan lencana LIVE bawaan. */
+export type KabahLink = { url: string; title: string };
+
 export type Settings = {
   mosque: { name: string; subtitle: string; address: string; logo: string | null };
   location: { lat: number; lng: number; kemenagCityId: string; cityName: string };
   prayer: PrayerConfig;
+  /** Sumber kalender Hijriah; awal bulan yang diisi pengurus (`hijriMonths`) selalu didahulukan. */
+  hijriSource: HijriSource;
   hijriOffset: number;
-  /** Tanggal Masehi awal bulan Hijriah sesuai penetapan (mis. Muhammadiyah); menimpa perhitungan Umm al-Qura. */
+  /** Tanggal Masehi awal bulan Hijriah sesuai penetapan pengurus; menimpa KHGT dan Umm al-Qura untuk bulan itu. */
   hijriMonths: HijriMonthStart[];
-  kabah: { youtubeUrl: string; backupUrl: string; sound: boolean };
+  /** Data KHGT dari server (hanya dibaca, tidak disimpan lewat Pengaturan). */
+  khgt?: KhgtCalendar;
+  /** Diputar berurutan; link yang gagal, tidak mulai, atau selesai diganti link berikutnya. */
+  kabah: {
+    links: KabahLink[];
+    sound: boolean;
+    /** Format lama, hanya dikirim ke layar TV untuk versi aplikasi sebelumnya (lihat `kabahForDisplay`). */
+    youtubeUrl?: string;
+    backupUrl?: string;
+  };
   qris: { image: string | null; bankName: string; accountNo: string; accountName: string; note: string };
   emergency: { active: boolean; text: string };
   manualPrayer: { prayer: FardhKey | null; startedAt: number | null };
@@ -366,5 +393,7 @@ export type DisplayState = {
   prayer: { today: DayTimes; tomorrow: DayTimes };
   weather: Weather;
   serverTime: number;
+  /** ID video siaran langsung untuk link channel di Live Ka'bah yang sedang live, dengan kunci ID/nama channel. */
+  kabahLive?: Record<string, string>;
   version: number;
 };

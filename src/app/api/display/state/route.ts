@@ -4,6 +4,9 @@ import { handleError, jsonError } from "@/lib/api";
 import { currentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createDemoState } from "@/lib/demo";
+import { resolveKabahLive } from "@/lib/youtube-status";
+import { readKhgtCalendar } from "@/lib/khgt";
+import { kabahForDisplay } from "@/lib/kabah";
 import { parseLayoutParam } from "@/lib/layouts";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_THEMES, parseDisplayId } from "@/lib/types";
 
@@ -21,13 +24,15 @@ export async function GET(request: Request) {
       const requested = url.searchParams.get("tema") ?? DEFAULT_DISPLAY_THEME;
       const theme = DISPLAY_THEMES.find((t) => t === requested);
       if (!theme) return jsonError("Tema layar tidak dikenal", 400);
-      return NextResponse.json(
-        createDemoState(
-          Date.now(), url.searchParams.get("module"), url.searchParams.get("phase"), theme,
-          parseLayoutParam(url.searchParams.get("layout")),
-        ),
-        { headers: { "Cache-Control": "no-store" } },
+      const state = createDemoState(
+        Date.now(), url.searchParams.get("module"), url.searchParams.get("phase"), theme,
+        parseLayoutParam(url.searchParams.get("layout")),
       );
+      state.kabahLive = await resolveKabahLive(state.settings.kabah.links);
+      // Simulasi memakai kalender KHGT yang sudah tersimpan bila ada; tanpa database tetap Umm al-Qura.
+      state.settings.khgt = await readKhgtCalendar().catch(() => undefined);
+      state.settings.kabah = kabahForDisplay(state.settings.kabah, state.kabahLive);
+      return NextResponse.json(state, { headers: { "Cache-Control": "no-store" } });
     }
     const tvParam = url.searchParams.get("tv");
     const tv = tvParam === null ? 1 : parseDisplayId(tvParam);

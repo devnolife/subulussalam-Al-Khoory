@@ -17,7 +17,7 @@ import type { DisplayJumat, DisplayKajian, DisplayState } from "@/lib/types";
 import { ANNOUNCEMENT_COUNT, type SlideLayouts } from "@/lib/layouts";
 import { formatDateStr, monthLabel, shortMonthLabel, witaDateStr, witaToMs } from "@/lib/time";
 import { HIJRI_MONTHS, hijriCalendar, hijriParts } from "@/lib/hijri";
-import { youtubeSources } from "@/lib/youtube";
+import { kabahSources, type KabahSource } from "@/lib/kabah";
 import { WEEKDAYS, arrangeKajian, kajianScheduleLabel, kajianTimeLabel, weekdayOf, type ArrangedKajian } from "@/lib/kajian";
 import {
   Arch,
@@ -144,19 +144,42 @@ export function SoundHint() {
   );
 }
 
+/** Judul dan lencana untuk link tanpa judul: siaran langsung Masjidil Haram. */
+export const KABAH_TITLE = "Live Ka'bah Masjidil Haram";
+const KABAH_PLACE = "Masjidil Haram, Makkah";
+
+/** Giliran link yang sedang diputar; `index` -1 = semua link gagal. `play` naik tiap ganti giliran. */
+type StreamTurn = { index: number; failed: number[]; play: number };
+
+/** Link berikutnya setelah giliran ini (kembali ke awal setelah link terakhir), melewati link yang sudah gagal. */
+function nextTurn(turn: StreamTurn, count: number, failedNow: boolean): StreamTurn {
+  const failed = failedNow ? [...turn.failed, turn.index] : turn.failed;
+  for (let step = 1; step <= count; step++) {
+    const index = (turn.index + step) % count;
+    if (!failed.includes(index)) return { index, failed, play: turn.play + 1 };
+  }
+  return { index: -1, failed, play: turn.play + 1 };
+}
+
 /**
- * Memutar sumber berurutan: pindah ke cadangan bila pemutar error atau siaran tidak mulai dalam 30 detik.
+ * Memutar link YouTube berurutan. Link yang error atau tidak mulai dalam 30 detik dilewati sampai layar
+ * mencoba lagi; video biasa yang selesai diganti link berikutnya, sedangkan siaran langsung terus diputar.
  * Video selalu mulai senyap agar autoplay diizinkan, lalu suara dinyalakan bila pengaturan mengizinkan.
  */
-function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
-  const [index, setIndex] = useState(0);
+function LiveStream({ sources, sound, layout }: { sources: KabahSource[]; sound: boolean; layout: SlideLayouts["kabah"] }) {
+  const [turn, setTurn] = useState<StreamTurn>({ index: 0, failed: [], play: 0 });
   const [needsTap, setNeedsTap] = useState(false);
   const host = useRef<HTMLDivElement>(null);
-  const src = sources[index];
+  const count = sources.length;
+  const source = turn.index >= 0 ? sources[turn.index] : undefined;
+  const src = source?.src;
+  const title = source?.title || KABAH_TITLE;
+  const playlist = source?.kind === "playlist";
+  const play = turn.play;
 
   useEffect(() => {
     if (src) return;
-    const retry = setTimeout(() => setIndex(0), STREAM_RETRY_MS);
+    const retry = setTimeout(() => setTurn((t) => ({ index: 0, failed: [], play: t.play + 1 })), STREAM_RETRY_MS);
     return () => clearTimeout(retry);
   }, [src]);
 
@@ -166,7 +189,7 @@ function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
     // Dibuat manual, bukan lewat JSX, karena player.destroy() ikut menghapus iframe dari DOM.
     const iframe = document.createElement("iframe");
     iframe.src = `${src}&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
-    iframe.title = "Siaran langsung Masjidil Haram, Makkah";
+    iframe.title = title;
     iframe.allow = "autoplay; encrypted-media; picture-in-picture";
     iframe.className = "video__media";
     container.appendChild(iframe);
@@ -176,10 +199,10 @@ function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
     let started = false;
     let player: YouTubePlayer | undefined;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const skip = () => {
+    const advance = (failed: boolean) => {
       if (!active) return;
       active = false;
-      setIndex((i) => i + 1);
+      setTurn((t) => nextTurn(t, count, failed));
     };
     const holdSound = () => {
       soundBlocked = true;
@@ -218,6 +241,13 @@ function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
         player = new YT.Player(iframe, {
           events: {
             onStateChange: (e) => {
+              if (e.data === YT.PlayerState.ENDED) {
+                // Playlist memicu ENDED di akhir tiap video; pindah link hanya setelah video terakhir.
+                const list = player?.getPlaylist?.();
+                const at = player?.getPlaylistIndex?.() ?? -1;
+                if (playlist && list && at >= 0 && at < list.length - 1) return;
+                return advance(false);
+              }
               if (e.data !== YT.PlayerState.PLAYING || started) return;
               started = true;
               if (!sound) return;
@@ -227,17 +257,17 @@ function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
             onAutoplayBlocked: () => {
               if (sound && started) holdSound();
             },
-            onError: skip,
+            onError: () => advance(true),
           },
         });
         timers.push(
           setTimeout(() => {
-            if (!started && player?.getPlayerState?.() !== YT.PlayerState.PLAYING) skip();
+            if (!started && player?.getPlayerState?.() !== YT.PlayerState.PLAYING) advance(true);
           }, STREAM_START_TIMEOUT_MS),
         );
       })
-      // Tanpa IFrame API siaran tetap diputar senyap, hanya tanpa suara dan tanpa pindah otomatis ke cadangan.
-      .catch(() => {});
+      // YouTube tidak terjangkau (internet putus): jangan biarkan bingkai video kosong, lewati link ini.
+      .catch(() => advance(true));
 
     return () => {
       active = false;
@@ -247,50 +277,52 @@ function LiveStream({ sources, sound }: { sources: string[]; sound: boolean }) {
       player?.destroy();
       iframe.remove();
     };
-  }, [src, sound]);
+    // `play` memutar ulang link yang sama, mis. satu-satunya video yang baru selesai.
+  }, [src, sound, title, count, play, playlist]);
 
   if (!src) {
     return (
-      <StreamNotice title="Siaran langsung belum tersedia">
-        Siaran utama dan cadangan tidak dapat diputar. Layar akan mencoba lagi secara otomatis.
-      </StreamNotice>
+      <VideoSlide title={KABAH_TITLE} layout={layout}>
+        <StreamNotice title="Siaran belum tersedia">
+          {count > 1 ? "Semua link YouTube" : "Link YouTube"} di Pengaturan tidak dapat diputar. Layar akan mencoba lagi secara
+          otomatis.
+        </StreamNotice>
+      </VideoSlide>
     );
   }
   return (
-    <>
+    <VideoSlide title={title} layout={layout}>
       <div ref={host} className="video__host" />
       {/* Penangkap ketukan: mencegah klik menjeda video dan menjadikannya interaksi halaman untuk menyalakan suara. */}
       <div className="video__shield" aria-hidden="true" />
-      <LiveBadges place="Masjidil Haram, Makkah" />
+      {!source?.title && <LiveBadges place={KABAH_PLACE} />}
       {sound && needsTap && <SoundHint />}
-    </>
+    </VideoSlide>
   );
 }
 
-export const KABAH_TITLE = "Live Ka'bah Masjidil Haram";
-
 export function KabahPanel({ state }: P) {
-  const { youtubeUrl, backupUrl } = state.settings.kabah;
   // Suara harus diizinkan di Pengaturan Live Ka'bah dan di pengaturan layar TV ini.
   const sound = state.settings.kabah.sound && state.display.sound;
-  const sources = youtubeSources([youtubeUrl, backupUrl]);
-  let content: ReactNode;
+  const sources = kabahSources(state.settings.kabah, state.kabahLive);
+  const layout = state.display.layouts.kabah;
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview")) {
-    content = (
-      <StreamNotice title="Live Ka'bah">
-        Siaran langsung hanya diputar di layar TV agar pratinjau di HP hemat kuota.
-      </StreamNotice>
+    return (
+      <VideoSlide title={sources[0]?.title || KABAH_TITLE} layout={layout}>
+        <StreamNotice title={sources[0]?.title || "Live Ka'bah"}>
+          Video YouTube hanya diputar di layar TV agar pratinjau di HP hemat kuota.
+        </StreamNotice>
+      </VideoSlide>
     );
-  } else if (!sources.length) {
-    content = <StreamNotice title="Live Ka'bah">Belum ada URL siaran. Isi URL YouTube di menu Pengaturan panel pengurus.</StreamNotice>;
-  } else {
-    content = <LiveStream key={sources.join(" ")} sources={sources} sound={sound} />;
   }
-  return (
-    <VideoSlide title={KABAH_TITLE} layout={state.display.layouts.kabah}>
-      {content}
-    </VideoSlide>
-  );
+  if (!sources.length) {
+    return (
+      <VideoSlide title={KABAH_TITLE} layout={layout}>
+        <StreamNotice title="Live Ka'bah">Belum ada link YouTube. Tambahkan di Pengaturan › Live Ka&apos;bah pada panel pengurus.</StreamNotice>
+      </VideoSlide>
+    );
+  }
+  return <LiveStream key={sources.map((x) => `${x.src}|${x.title}`).join(" ")} sources={sources} sound={sound} layout={layout} />;
 }
 
 /** Gambar utuh; sisa ruang diisi versi buram dan pudar dari gambar yang sama di atas warna kartu. */

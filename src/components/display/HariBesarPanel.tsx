@@ -159,10 +159,10 @@ export function HariBesarPanel({ state, now }: { state: DisplayState; now: numbe
   const layout = state.display.layouts.haribesar;
   const count = ISLAMIC_DAY_COUNT[layout];
   const today = witaDateStr(now);
-  const { hijriOffset, hijriMonths } = state.settings;
+  const { hijriOffset, hijriMonths, hijriSource, khgt } = state.settings;
   const events = useMemo(
-    () => upcomingIslamicDays(witaToMs(today, "12:00"), hijriCalendar({ hijriOffset, hijriMonths }), count),
-    [today, hijriOffset, hijriMonths, count],
+    () => upcomingIslamicDays(witaToMs(today, "12:00"), hijriCalendar({ hijriOffset, hijriMonths, hijriSource, khgt }), count),
+    [today, hijriOffset, hijriMonths, hijriSource, khgt, count],
   );
   if (!events.length) return null;
 
