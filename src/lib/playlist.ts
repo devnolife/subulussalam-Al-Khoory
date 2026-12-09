@@ -1,5 +1,5 @@
 import type { DisplayState, ModuleType, PlaylistItem } from "./types";
-import { youtubeSources } from "./youtube";
+import { kabahSources } from "./kabah";
 import { arrangeKajian } from "./kajian";
 import { ramadhanView } from "./ramadhan";
 import { hijriCalendar } from "./hijri";
@@ -55,7 +55,7 @@ export function contentAvailability(state: DisplayState, now: number = state.ser
   return {
     // Beranda (foto masjid, jam, jadwal sholat) selalu bisa tampil.
     beranda: true,
-    kabah: youtubeSources([state.settings.kabah.youtubeUrl, state.settings.kabah.backupUrl]).length > 0 || cameraActive(state),
+    kabah: kabahSources(state.settings.kabah, state.kabahLive).length > 0 || cameraActive(state),
     slides: state.slides.length > 0,
     kajian: arrangeKajian(state.kajian, now).length > 0,
     jumat: state.jumat.length > 0,

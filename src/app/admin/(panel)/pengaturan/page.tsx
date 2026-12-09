@@ -1,17 +1,82 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronDown, Moon, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { AccountSection, AdminLinks } from "@/components/admin/AccountSection";
 import { useAdminUser } from "@/components/admin/AdminUser";
+import { KabahLinks, kabahLinkError } from "@/components/admin/KabahLinks";
 import { PanelThemeOptions } from "@/components/admin/PanelThemeOptions";
+import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
 import { Button, Card, Field, ImageField, NumRow, PageHeader, Select, Skeleton, Stepper, TextInput, Toggle } from "@/components/admin/ui";
-import type { HijriMonthStart, Settings } from "@/lib/types";
-import { youtubeEmbedUrl } from "@/lib/youtube";
+import type { HijriMonthStart, HijriSource, KhgtCalendar, Settings } from "@/lib/types";
+import { formatDateStr, formatGregorian } from "@/lib/time";
 import { HIJRI_MONTHS, formatHijri, hijriCalendar, hijriParts } from "@/lib/hijri";
 import { can } from "@/lib/permissions";
+
+const HIJRI_SOURCE_OPTIONS: SourceOption<HijriSource>[] = [
+  {
+    value: "khgt",
+    name: "KHGT Muhammadiyah",
+    desc: "Kalender Hijriah Global Tunggal dari khgt.muhammadiyah.or.id. Awal bulan diambil otomatis setiap pekan.",
+    icon: Moon,
+  },
+  {
+    value: "ummalqura",
+    name: "Umm al-Qura",
+    desc: "Perhitungan kalender Arab Saudi di perangkat, tanpa internet. Bisa digeser dengan koreksi hari.",
+    icon: CalendarDays,
+  },
+];
+
+/** Status sambungan KHGT dan awal bulan tahun Hijriah berjalan, dengan tombol perbarui. */
+function KhgtStatus({ khgt, year, onUpdate }: { khgt: KhgtCalendar | undefined; year: number; onUpdate: (k: KhgtCalendar) => void }) {
+  const [busy, setBusy] = useState(false);
+  const months = (khgt?.months ?? []).filter((m) => m.year === year);
+  const refresh = async () => {
+    setBusy(true);
+    try {
+      onUpdate(await api<KhgtCalendar>("/api/admin/khgt", { method: "POST" }));
+      toast.success("Kalender KHGT diperbarui");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="item flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-sm">
+          {khgt?.updatedAt ? (
+            <>
+              <span className="font-semibold text-positive">Tersambung</span> · diperbarui {formatGregorian(khgt.updatedAt)}
+            </>
+          ) : (
+            <span className="font-semibold text-gold-dark">Belum tersambung. Sementara memakai Umm al-Qura.</span>
+          )}
+        </p>
+        <Button variant="ghost" size="sm" loading={busy} onClick={refresh}>
+          <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden="true" /> Perbarui sekarang
+        </Button>
+      </div>
+      {months.length > 0 && (
+        <div>
+          <p className="label">Awal bulan {year} H menurut KHGT</p>
+          <ul className="khgt-months mt-1.5">
+            {months.map((m) => (
+              <li key={m.month}>
+                <span>{HIJRI_MONTHS[m.month - 1]}</span>
+                <b>{formatDateStr(m.start)}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Kartu yang bisa dibuka-tutup: judul berbelah ketupat, keterangan, dan panah. */
 function Section({ title, desc, children, defaultOpen }: { title: string; desc: string; children: ReactNode; defaultOpen?: boolean }) {
@@ -110,9 +175,6 @@ function MosqueSettings() {
     setS({ ...s, hijriMonths: [...s.hijriMonths, { year, month, start: "" }] });
   };
 
-  const embedOk = !!youtubeEmbedUrl(s.kabah.youtubeUrl);
-  const backupOk = !!youtubeEmbedUrl(s.kabah.backupUrl);
-
   return (
     <>
       <h2 className="navy-title">Pengaturan masjid</h2>
@@ -139,29 +201,13 @@ function MosqueSettings() {
         </SaveRow>
       </Section>
 
-      <Section title="Live Ka'bah" desc="Siaran langsung YouTube dari Makkah">
-        <Field
-          label="URL siaran utama"
-          help="Link video live (youtube.com/watch?v=…, youtu.be/…) atau link channel (…/channel/UC…/live)."
-          error={!embedOk && s.kabah.youtubeUrl ? "URL utama tidak dikenali." : undefined}
-        >
-          <TextInput
-            value={s.kabah.youtubeUrl}
-            aria-invalid={!embedOk && !!s.kabah.youtubeUrl}
-            onChange={(e) => patch("kabah", { youtubeUrl: e.target.value })}
-          />
-        </Field>
-        <Field
-          label="URL siaran cadangan"
-          help="Dipakai otomatis bila siaran utama error atau tidak mulai dalam 30 detik."
-          error={!backupOk && s.kabah.backupUrl ? "URL cadangan tidak dikenali." : undefined}
-        >
-          <TextInput
-            value={s.kabah.backupUrl}
-            aria-invalid={!backupOk && !!s.kabah.backupUrl}
-            onChange={(e) => patch("kabah", { backupUrl: e.target.value })}
-          />
-        </Field>
+      <Section title="Live Ka'bah" desc="Link YouTube yang diputar di giliran Live Ka'bah">
+        <p className="hint text-sm">
+          Diputar berurutan dari atas. Link yang gagal atau tidak mulai dalam 30 detik dilewati; video biasa yang selesai diganti
+          link berikutnya, sedangkan siaran langsung terus diputar. Kosongkan judul untuk siaran Ka&apos;bah agar layar memakai
+          judul bawaan dan lencana LIVE.
+        </p>
+        <KabahLinks links={s.kabah.links} onChange={(links) => patch("kabah", { links })} />
         <Toggle
           label="Putar suara siaran"
           hint="Suara berhenti otomatis saat azan, iqamah, sholat, dan pengumuman darurat. Bila browser TV menahan suara, ketuk layar atau tekan tombol apa saja sekali."
@@ -169,7 +215,16 @@ function MosqueSettings() {
           onChange={(v) => patch("kabah", { sound: v })}
         />
         <SaveRow>
-          <Button loading={saving === "kabah"} onClick={() => save("kabah")}>
+          <Button
+            loading={saving === "kabah"}
+            onClick={() => {
+              if (s.kabah.links.some((l) => kabahLinkError(l.url))) {
+                toast.error("Perbaiki link yang ditandai merah dulu.");
+                return;
+              }
+              save("kabah");
+            }}
+          >
             Simpan
           </Button>
         </SaveRow>
@@ -200,11 +255,18 @@ function MosqueSettings() {
         </SaveRow>
       </Section>
 
-      <Section title="Kalender Hijriah" desc="Sesuaikan dengan keputusan Muhammadiyah">
+      <Section title="Kalender Hijriah" desc="KHGT Muhammadiyah atau Umm al-Qura, plus penetapan pengurus">
         <p className="item text-sm">
           Hari ini: <span className="font-display text-base font-semibold text-gold-dark">{formatHijri(now, calendar)}</span>
         </p>
-        <NumRow label="Koreksi hari" hint="Hanya dipakai bila tidak ada awal bulan di bawah yang berlaku.">
+        <SourceOptions legend="Sumber kalender Hijriah" value={s.hijriSource} options={HIJRI_SOURCE_OPTIONS} onChange={(v) => setS({ ...s, hijriSource: v })} />
+        {s.hijriSource === "khgt" && (
+          <KhgtStatus khgt={s.khgt} year={hijriParts(now, calendar).year} onUpdate={(khgt) => setS((prev) => (prev ? { ...prev, khgt } : prev))} />
+        )}
+        <NumRow
+          label="Koreksi hari"
+          hint={s.hijriSource === "khgt" ? "Hanya dipakai bila data KHGT dan awal bulan di bawah tidak tersedia." : "Hanya dipakai bila tidak ada awal bulan di bawah yang berlaku."}
+        >
           <Stepper label="koreksi hari Hijriah" min={-3} max={3} value={s.hijriOffset} onChange={(v) => setS({ ...s, hijriOffset: v })} />
           <span className="unit">hari</span>
         </NumRow>
@@ -212,8 +274,9 @@ function MosqueSettings() {
           <div>
             <p className="label">Awal bulan sesuai penetapan</p>
             <p className="hint mt-0.5">
-              Isi tanggal Masehi 1 Ramadhan, 1 Syawal, 1 Dzulhijjah, dan bulan lain sesuai maklumat. Tanggal Hijriah mengikuti
-              penetapan ini mulai sehari sebelumnya sampai awal bulan berikutnya yang diisi, paling lama sekitar satu tahun.
+              {s.hijriSource === "khgt"
+                ? "Opsional. Isi hanya bila masjid menetapkan awal bulan berbeda dari KHGT; isian ini menggantikan KHGT untuk bulan yang sama."
+                : "Isi tanggal Masehi 1 Ramadhan, 1 Syawal, 1 Dzulhijjah, dan bulan lain sesuai maklumat. Tanggal Hijriah mengikuti penetapan ini mulai sehari sebelumnya sampai awal bulan berikutnya yang diisi, paling lama sekitar satu tahun."}
             </p>
           </div>
           {s.hijriMonths.map((m, i) => (
@@ -249,8 +312,8 @@ function MosqueSettings() {
         <SaveRow>
           <Button
             disabled={s.hijriMonths.some((m) => !m.start)}
-            loading={saving === "hijriOffset"}
-            onClick={() => save(["hijriOffset", "hijriMonths"])}
+            loading={saving === "hijriSource"}
+            onClick={() => save(["hijriSource", "hijriOffset", "hijriMonths"])}
           >
             Simpan
           </Button>

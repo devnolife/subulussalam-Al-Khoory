@@ -6,7 +6,7 @@ import { ChevronDown, ChevronUp, Copy, ExternalLink, KeyRound, Pin, Video } from
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { buttonClass } from "@/components/admin/classes";
-import { Button, Card, Field, LiveDot, Notice, PageHeader, Select, Skeleton, TextInput, Toggle } from "@/components/admin/ui";
+import { Button, Card, Field, LiveDot, Notice, PageHeader, Select, Skeleton, TextInput, Toggle, useConfirm } from "@/components/admin/ui";
 import { DisplayPreview } from "@/components/admin/DisplayPreview";
 import { ThemeOptions } from "@/components/admin/ThemeOptions";
 import { TvPicker, copyText } from "@/components/admin/TvPicker";
@@ -190,7 +190,9 @@ export default function TampilanAdmin() {
                         {record && (
                           <p className="hint mt-1.5">
                             Layout {layoutNames(record, MODULE_LAYOUT_SLOTS[item.type])} ·{" "}
-                            <Link href="/admin/layout-slide">Ubah layout</Link>
+                            <Link href="/admin/layout-slide" className="link">
+                              Ubah layout
+                            </Link>
                           </p>
                         )}
                         {item.type === "kabah" && cameraMode !== "off" && (
@@ -253,6 +255,7 @@ function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (
   const origin = useOrigin();
   const [name, setName] = useState(record.name);
   const [busy, setBusy] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
   const link = `${origin}/display/${record.id}?kunci=${record.accessKey}`;
 
   const save = async (patch: Record<string, unknown>, what: string, success: string): Promise<DisplayRecord | null> => {
@@ -277,10 +280,12 @@ function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (
     setName(saved?.name ?? record.name);
   };
 
-  const rotate = () => {
-    const ok = confirm(
-      `Buat kunci baru untuk ${displayLabel(record)}? Layar yang memakai tautan lama tetap tampil, tetapi tidak menerima siaran kamera sampai dibuka dengan tautan baru.`,
-    );
+  const rotate = async () => {
+    const ok = await ask({
+      title: `Buat kunci baru untuk ${displayLabel(record)}?`,
+      message: "Layar yang memakai tautan lama tetap tampil, tetapi tidak menerima siaran kamera sampai dibuka dengan tautan baru.",
+      confirmLabel: "Buat kunci baru",
+    });
     if (ok) save({ rotateKey: true }, "key", "Kunci baru dibuat. Buka tautan baru di TV.");
   };
 
@@ -291,6 +296,7 @@ function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (
 
   return (
     <Card title={`Pengaturan ${displayLabel(record)}`}>
+      {confirmDialog}
       <div className="flex flex-col gap-4">
         <Field label="Nama layar" help="Contoh: Ruang utama, Selasar, Lantai 2. Kosongkan untuk memakai “TV n”.">
           <TextInput

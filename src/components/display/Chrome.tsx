@@ -124,7 +124,8 @@ function StatusChips({ state, offline }: { state: DisplayState; offline: boolean
 
 function Topbar({ state, offline }: { state: DisplayState; offline: boolean }) {
   const { mosque, location } = state.settings;
-  const weather = state.weather;
+  // Cuaca dari salinan lama bisa berjam-jam basi; saat offline lebih baik tidak ditampilkan.
+  const weather = offline ? null : state.weather;
   return (
     <header className="topbar">
       <div className="topbar__brand">

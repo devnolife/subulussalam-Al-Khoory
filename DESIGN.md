@@ -12,7 +12,7 @@ Layar TV masjid (`/display`, 1920×1080, dibaca dari jauh) dan panel pengurus re
 
 ## Layar TV
 
-- Kanvas 1920×1080 diskalakan; CSS di `src/app/tv.css`, dibatasi di bawah `.tv`. Tata letak, ukuran, dan semua modul ada di [design-new.md bagian 20](design-new.md#20-layar-tv).
+- Kanvas didesain 1920×1080 dan mengisi layar penuh di rasio apa pun (16:10, 4:3, ultrawide) tanpa huruf melar; CSS di `src/app/tv.css`, dibatasi di bawah `.tv`. Tata letak, ukuran, dan semua modul ada di [design-new.md bagian 20](design-new.md#20-layar-tv).
 - Dua tata letak: **Beranda** (foto masjid, jam besar, tujuh waktu sholat sebaris) dan **modul** (kop berisi nama masjid tanpa logo, jam serta enam waktu sholat di kiri, konten di kanan). Ticker biru berbingkai emas selalu di bawah.
 - Empat tema (Klasik, Zamrud, Malam, Marun) lewat `data-tema`; `bawaan` di database sama dengan Klasik. Emas tidak berubah antar tema.
 - Setiap jenis slide (termasuk beranda) punya tiga atau empat layout yang dipilih per TV (`display.layouts`, daftar di `lib/layouts.ts`, spesifikasi di design-new.md bagian 20.9). Komponen modul membaca layout dari `state.display.layouts`; layout baru perlu sketsa di `components/admin/layoutThumbs.ts`.
@@ -34,7 +34,7 @@ Panel `/admin` (termasuk login, portal, dan simulasi) memakai bahasa visual send
 - Huruf: El Messiri untuk teks dan Reem Kufi untuk judul serta angka (`components/admin/fonts.ts`, hanya dimuat di panel). Amiri untuk teks Arab.
 - Rancang mulai dari HP (360 px). Sampai 1024 px, bilah samping menjadi header tipis dan menu ada di navigasi bawah (`AdminNav`: empat tab utama dan sheet "Lainnya"). Di atas 1024 px, bilah samping krem 288 px (`AdminSidebar`, isi dari `components/admin/menu.ts`) berisi brand, jam masjid, dan menu.
 - Halaman yang menyimpan banyak pengaturan sekaligus (Jadwal sholat) memakai save bar navy di bawah (`.savebar`) yang muncul saat ada perubahan, dengan Batalkan dan Simpan perubahan.
-- Form tambah/ubah tampil sebagai drawer di kanan (`Sheet`), dengan tombol Batal dan Simpan di kakinya. Hapus tidak memakai dialog konfirmasi: `CrudPage` menyembunyikan baris dan menampilkan toast "Urungkan" 6 detik (`components/admin/pendingDelete.ts`); DELETE baru dikirim setelah toast hilang.
+- Form tambah/ubah tampil sebagai drawer di kanan (`Sheet`), dengan tombol Batal dan Simpan di kakinya. Hapus tidak memakai dialog konfirmasi: `CrudPage` menyembunyikan baris dan menampilkan toast "Urungkan" 6 detik (`components/admin/pendingDelete.ts`); DELETE baru dikirim setelah toast hilang. Konfirmasi lain (mengambil alih siaran kamera, membuat kunci layar baru) memakai `useConfirm` dari `components/admin/ui.tsx`, bukan `window.confirm`.
 - Tema aplikasi (Navy, Zamrud, Malam, Marun) hanya mengganti warna kanvas lewat variabel di akar `.adm` (`PanelRoot`, `lib/panel-theme.ts`, design-new.md bagian 2.4). Komponen panel memakai token `--navy*`/`--on-navy` (atau kelas Tailwind `bg-navy-*`, `text-on-navy`), bukan warna navy literal.
 - Pilihan bergambar (tema layar, tema aplikasi, layout slide) memakai kartu `.opt` di dalam `fieldset` (`ThemeOptions`, `LayoutOptions`), bukan dropdown. Pratinjau teks berjalan di halaman Pengumuman (`TickerPreview`) memakai `lib/ticker.ts` yang sama dengan layar TV. Grafik arus kas selalu punya legenda teks dan tiap batang punya teks untuk pembaca layar.
 - Target sentuh minimal 44 px. Panel juga dipakai dengan mouse, jadi tulis "Pilih", bukan "Ketuk".

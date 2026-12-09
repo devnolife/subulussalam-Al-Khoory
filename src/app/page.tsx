@@ -11,7 +11,7 @@ import { DISPLAY_IDS } from "@/lib/types";
 /** Satu pilihan layar: kotak putih berikon emas di dalam kartu krem. */
 function ScreenLink({ href, title, icon: Icon }: { href: string; title: string; icon: typeof Tv }) {
   return (
-    <Link href={href} className="item flex min-h-16 items-center gap-3.5 transition-colors">
+    <Link href={href} className="item flex min-h-16 items-center gap-3.5">
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ornament/15 text-gold-dark" aria-hidden="true">
         <Icon className="size-[22px]" strokeWidth={1.8} />
       </span>

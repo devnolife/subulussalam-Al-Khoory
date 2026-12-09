@@ -368,26 +368,32 @@ Kedalaman lain dibuat lewat warna (krem di atas navy, putih di atas krem) dan bo
 |---|---|---|---|
 | Tekan tombol | `scale(.97)` | 160ms | ease-out |
 | Tekan chip / item sheet / opsi / ikon bnav | `scale(.97)` / `.97` / `.98` / `.94` | 160ms | ease-out |
+| Tekan baris tautan (`a.item`, `a.event`) / menu samping | `scale(.985)` / `.98` | 160ms | ease-out |
 | Hover warna (menu, border tombol, stat) | background, border, color | 150ms | ease |
 | Fokus input | border-color, box-shadow | 150ms | ease |
 | Pindah halaman `.page--enter` | dari `opacity:0; translateY(4px)` | 200ms | ease-out |
 | Drawer masuk / keluar | `translateX(100%) → 0` | 340ms / 240ms | ease-drawer |
 | Scrim drawer | opacity | 240ms | ease |
+| Dialog konfirmasi masuk / keluar | opacity + `scale(.96) → 1` | 200ms / 150ms | ease-out |
 | Sheet masuk / keluar | `translateY(100%) → 0` | 280ms / 200ms | ease-drawer |
 | Scrim sheet | opacity | 200ms | ease |
 | Save bar | `translateY(110%) → 0` | 300ms | ease-drawer |
 | Toast | opacity + `translate(-50%, 8px) → (-50%, 0)` | 200ms | ease-out |
-| Switch | track 200ms ease, knob `translateX(22px)` 200ms | | ease-out |
+| Switch | lapisan gradien emas `::before` opacity 200ms ease, knob `translateX(22px)` 200ms | | ease-out |
 | Centang opsi | opacity 150ms, `scale(.6) → 1` 200ms | | ease-out |
 | Lebar batang persen | width | 300ms | ease-out |
 | Spinner | rotate 360° | 700ms | linear, infinite |
-| Titik "Langsung" | ring `box-shadow 0 → 8px`, `rgba(47,125,91,.5) → 0` | 2s | ease-out, infinite |
+| Titik "Langsung" | ring `::after` `scale(1) → scale(3)`, opacity `.5 → 0` | 2s | ease-out, infinite |
 | Ticker | `translateX(-50%)`, isi digandakan | `max(16, jumlahKarakter/5)` detik | linear, infinite |
 
 Aturan:
 
 - Keluar selalu lebih cepat dari masuk (drawer 340/240, sheet 280/200).
 - Untuk drawer dan sheet, `visibility` menunggu animasi keluar selesai: `transition: transform 240ms var(--ease-drawer), visibility 0s linear 240ms;` saat tertutup, dan `visibility 0s` saat terbuka.
+- Drawer dan dialog konfirmasi di panel memakai `<dialog>` bawaan: masuk lewat keyframe, keluar lewat `transition: transform 240ms var(--ease-drawer), display 240ms allow-discrete, overlay 240ms allow-discrete;` agar dialog tetap tampil sampai animasi keluar selesai. Isi drawer yang terakhir dibiarkan tampil selama animasi keluar.
+- Aksi yang dipicu keyboard tidak dianimasikan (mis. tautan "Lewati ke konten" langsung muncul saat Tab).
+- Gradien tidak bisa ditransisikan; pudarkan lapisan gradien (`::before`) dengan opacity.
+- Animasi yang berulang terus (titik live) hanya memakai `transform` dan `opacity`, bukan `box-shadow`.
 - Animasi masuk halaman hanya saat berpindah halaman, bukan saat render ulang setelah tambah atau hapus baris.
 - Hover hanya di `@media (hover: hover) and (pointer: fine)`.
 - `prefers-reduced-motion: reduce`: semua animasi dan transisi menjadi 1ms; ticker dan titik live dimatikan total.
@@ -886,8 +892,9 @@ Bulan disingkat 3 huruf: Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des.
 .preview + .chips, .preview + .hint { margin-top: 14px; }
 
 .live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--green); }
-.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-out infinite; }
-@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(47,125,91,.5); } to { box-shadow: 0 0 0 8px rgba(47,125,91,0); } }
+.live i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.live i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 2s var(--ease-out) infinite; }
+@keyframes ping { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
 
 .tv-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--muted); }
 .tv-url code { padding: 4px 10px; border-radius: 8px; background: #fff; font-size: 14px; color: var(--ink); }
@@ -979,6 +986,8 @@ Semua baris dipisah `1px dashed var(--line)`, dan baris terakhir tanpa garis. La
 ```
 
 Aksi baris: tombol ikon sm `up`/`down` (disabled di ujung daftar) dan `btn--danger` `trash`. Tombol tambah: `.btn.add-row` (`margin-top: 14px`) dengan ikon plus, misalnya "+ Tambah baris".
+
+`.yt-row` (link YouTube di Pengaturan › Live Ka'bah) memakai kotak putih seperti `.item`: kolom `168px 1fr auto` berisi sampul 16:9 bernomor (gambar YouTube untuk video; ikon + jenis untuk channel/playlist), field link dan judul opsional beserta baris "Video · Buka di YouTube", lalu naik/turun/hapus bertumpuk. Di ≤640px sampul menjadi 104px dan aksi pindah ke baris bawah. Fokus ikut baris yang dipindah, dan baris baru langsung fokus ke field link.
 
 ### 13.18 Ledger (kolom uang)
 
@@ -1241,13 +1250,16 @@ Semua halaman: header (`h1` + deskripsi + Unduh JSON + Simpan), lalu isi di `.pa
 | 11 | Donatur `#donatur` | Kartu "Pengaturan" (switch "Tampilkan nominal donasi") → ledger "Daftar donatur" (nominal opsional) → hint | [desktop-11](screenshots/desktop-11-donatur.jpg) |
 | 12 | Profil Masjid `#profil` | Grid-2: "Identitas", "Lokasi & zona waktu" (lat, long, select zona), "Foto beranda" (`.photo` 16:9 + 2 field), "Video (opsional)" | [desktop-12](screenshots/desktop-12-profil.jpg) |
 
-Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus admin): kartu "Jeda adzan ke iqamah",
+Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus admin): kartu "Sumber jadwal otomatis"
+(dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah",
 "Jam manual" (switch **Gunakan jam manual**, `.time-grid` 4 kolom/2 kolom di ≤1024px berisi input `time`; tiap kolom
 menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at", dan
 "Koreksi jadwal otomatis" (stepper nonaktif untuk waktu yang diisi manual). Kolom kanan sticky "Jadwal hari ini" (`.sched`)
 menampilkan jam adzan dan iqamah yang akan dipakai TV, termasuk perubahan yang belum disimpan; waktu yang berbeda dari
-jadwal Kemenag berwarna emas dan jam manual diberi tag. Perubahan disimpan lewat save bar (§13.24). Jadwal yang tidak
-berurutan ditolak di panel dan server (`outOfOrder`). Imsak & Hijriah dan Alarm iqamah dari prototipe belum dipakai.
+jadwal sumber berwarna emas dan jam manual diberi tag. Perubahan disimpan lewat save bar (§13.24). Jadwal yang tidak
+berurutan ditolak di panel dan server (`outOfOrder`). Alarm iqamah dari prototipe belum dipakai. Sumber kalender Hijriah
+(KHGT Muhammadiyah atau Umm al-Qura) dipilih di Pengaturan › Kalender Hijriah dengan `.opt--source` yang sama, diikuti kotak
+status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daftar `.khgt-months` awal bulan tahun berjalan.
 
 Di aplikasi ini halaman 2 menjadi **Layar TV › Layout slide** (`/admin/layout-slide`, per TV, lihat bagian 20.9); lama tayang
 tetap diatur per modul di **Urutan tampilan**.
@@ -1453,8 +1465,22 @@ dibatasi di bawah kelas `.tv`, jadi tidak bentrok dengan panel (`.adm`) maupun u
 
 ### 20.1 Kanvas dan skala
 
-- Panggung tetap **1920×1080** (`.stage`), diskalakan dengan `transform: translate(-50%, -50%) scale(min(vw/1920, vh/1080))`
-  di tengah `.viewport` gelap `#0b1220`. Kursor disembunyikan.
+- Panggung didesain **1920×1080** (`.stage`) dan selalu mengisi layar penuh. Rasio panggung mengikuti layar
+  (`fitCanvas` di `src/components/display/canvas.ts`): tinggi tetap 1080 di layar yang lebih lebar dari 16:9, lebar
+  tetap 1920 di layar yang lebih tinggi (mis. 16:10 menjadi 1920×1200), lalu diskalakan dengan
+  `transform: translate(-50%, -50%) scale(…)` di tengah `.viewport`. Huruf tidak pernah melar. Di layar 16:9 hasilnya
+  sama persis dengan desain.
+- Ruang tambahan tersedia sebagai `--extra-w`/`--extra-h` (0 di 16:9) dan dibagi rata: kop dan ticker tetap menempel
+  ke tepi; celah kolom jadwal sholat melebar; `.content` membesar, dan modul yang tingginya mengikuti isi turun separuh
+  ruang tambahan agar tetap di tengah; foto dan baris jadwal Beranda ikut turun. Rasio yang diisi penuh 4:3 sampai
+  2,4:1 (ultrawide 2560×1080/3440×1440); di luar itu sisa layar memakai warna `--bg` tema. Kursor disembunyikan.
+- Tombol **OK** remote (Enter, `Select`/`Accept`, keyCode 13/23) membuat halaman layar penuh (`FullscreenHint` di
+  `src/components/display/FullscreenHint.tsx`). Selama layar belum penuh (bukan fullscreen, F11, atau kiosk),
+  petunjuk pil emas `.fs-hint` "Tekan OK pada remote untuk layar penuh" (tinggi 74px) muncul 8 detik di tengah pita
+  ticker (`bottom: 9px`), saat halaman dibuka dan setiap kali remote atau mouse dipakai. Pil sengaja menutupi ticker,
+  bukan jadwal sholat atau jam. Petunjuk bisa diklik, masuk
+  300ms ease-out, keluar 200ms, dan tidak tampil di pratinjau panel (iframe). Selama petunjuk ini tampil,
+  `.sound-tap` disembunyikan karena tekan OK yang sama juga menyalakan suara video.
 - Latar `--bg` polos ditambah **motif kisi bintang** (`<Pattern />`, sel 120×120: dua persegi 50×50 diputar 45°,
   lingkaran r10, empat garis penghubung), warna `--motif`, opasitas `--motif-opacity`.
 - Semua ukuran di bawah dalam piksel panggung.
@@ -1504,7 +1530,7 @@ Semua angka memakai `font-variant-numeric: tabular-nums`.
 - `.divider` emas di y=702 (kiri/kanan 86): garis 2px `#8c6a35 → #c9a66b → #8c6a35` dengan titik 10px di ujung.
 - Blok jam sebaris di y=722: dua baris tanggal (Masehi, Hijriah) rata kanan 28px, jam 112px.
 - Tujuh bingkai sholat (Imsak sampai Isya) di y=846, masing-masing 238×132 (262×132 bila enam).
-- Chip status (simulasi, offline, jadwal lokal) di kanan atas.
+- Chip status (simulasi, offline, jadwal lokal) di kanan atas. Saat offline, cuaca disembunyikan karena salinannya bisa berjam-jam basi.
 
 **Modul lain:**
 
@@ -1549,7 +1575,7 @@ berwarna `#f6d77d`. Kecepatan `max(20, jumlah huruf × 0.22)` detik per putaran.
 | Modul | Tampilan |
 |---|---|
 | Beranda | Bagian 20.4. |
-| Live Ka'bah / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kiri atas. Pemberitahuan (belum ada URL, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
+| Live Ka'bah / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kiri atas. Judul slide memakai judul link YouTube bila diisi di Pengaturan; link tanpa judul tampil sebagai "Live Ka'bah Masjidil Haram" dengan lencana, link berjudul tanpa lencana. Pemberitahuan (belum ada link, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
 | Slide poster | Keterangan poster sebagai judul slide (mengecil sampai 34px agar satu baris; "Poster Kegiatan" bila kosong), bingkai 16:9 lebar 1180 dengan border 12px `#c9a66b` dan radius 28 seperti bingkai video. Gambar utuh (`contain`); sisa ruang diisi versi buram 45% dari gambar yang sama di atas `--surface-warm`. Di bawahnya belah ketupat 12px per poster, yang aktif berisi emas. |
 | Jadwal kajian | Bawaan **undangan** (`.kg-inv`): kolom 400 berisi kotak tanggal emas (sisa hari, hari, tanggal 190px, bulan, tanggal Hijriah) atau banner kajian, lalu label jenis, judul 60px, jadwal rutin, dan fakta (pemateri dengan foto, waktu, tempat). Tiga kajian terdekat, satu per halaman. Layout lain di bagian 20.9. |
 | Petugas Jumat | Undangan dengan tanggal Jum'at, tema khutbah sebagai judul, khatib/imam/muazin berlabel, dan dua Jum'at berikutnya. |

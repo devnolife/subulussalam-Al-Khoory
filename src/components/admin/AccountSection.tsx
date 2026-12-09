@@ -100,7 +100,7 @@ export function AdminLinks() {
       <ul className="flex flex-col gap-2.5">
         {ADMIN_LINKS.map(({ href, label, desc, icon: Icon }) => (
           <li key={href}>
-            <Link href={href} className="item flex items-center gap-3 transition-colors">
+            <Link href={href} className="item flex items-center gap-3">
               <Icon className="size-[22px] shrink-0 text-ornament" strokeWidth={1.8} aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">{label}</span>

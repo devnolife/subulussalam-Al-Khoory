@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { activeItems } from "../src/lib/playlist";
-import { youtubeEmbedUrl, youtubeSources } from "../src/lib/youtube";
-import { formatHijri, hijriStartShift } from "../src/lib/hijri";
+import { parseYouTube, youtubeEmbedUrl } from "../src/lib/youtube";
+import { parsePlayerPage, youtubeStatus } from "../src/lib/youtube-status";
+import { DEFAULT_KABAH_LINKS, kabahForDisplay, kabahSources, normalizeKabah } from "../src/lib/kabah";
+import { formatHijri, hijriCalendar, hijriParts, hijriStartShift } from "../src/lib/hijri";
+import { khgtFromStored, khgtStaleYears, khgtYears, parseKhgtCalendar } from "../src/lib/khgt";
+import { parseKhgtPrayer } from "../src/lib/prayer/service";
+import { computeOfflineTimes } from "../src/lib/prayer/offline";
 import { upcomingIslamicDays } from "../src/lib/islamic-days";
-import { witaToMs } from "../src/lib/time";
+import { addDays, witaToMs } from "../src/lib/time";
 import { MODULE_TYPES, type ModuleType, type PlaylistItem } from "../src/lib/types";
 import { initials } from "../src/components/display/ui";
+import { fitCanvas } from "../src/components/display/canvas";
+import { mediaUrls } from "../src/components/display/offline";
 import { isAnnouncementLive, tickerItems } from "../src/lib/ticker";
 import { PANEL_THEMES, PANEL_THEME_OPTIONS } from "../src/lib/panel-theme";
 import {
@@ -62,37 +69,155 @@ describe("activeItems", () => {
   });
 });
 
-describe("youtubeEmbedUrl", () => {
+describe("fitCanvas", () => {
+  it("mengisi layar penuh: 16:9 tetap 1920x1080, layar lebih tinggi atau lebih lebar menambah ruang kanvas", () => {
+    expect(fitCanvas(1920, 1080)).toEqual({ width: 1920, height: 1080, scale: 1 });
+    expect(fitCanvas(1440, 900)).toEqual({ width: 1920, height: 1200, scale: 0.75 });
+    expect(fitCanvas(1024, 768)).toEqual({ width: 1920, height: 1440, scale: 1024 / 1920 });
+    expect(fitCanvas(2560, 1080)).toEqual({ width: 2560, height: 1080, scale: 1 });
+  });
+
+  it("berhenti di 4:3 dan 2,4:1 agar tata letak tetap proporsional", () => {
+    const tall = fitCanvas(1280, 1024);
+    expect([tall.width, tall.height]).toEqual([1920, 1440]);
+    expect(tall.scale).toBeCloseTo(1280 / 1920);
+    const wide = fitCanvas(3840, 1080);
+    expect([wide.width, wide.height]).toEqual([2592, 1080]);
+    expect(wide.scale).toBe(1);
+  });
+});
+
+describe("parseYouTube", () => {
   it.each([
     ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "embed/dQw4w9WgXcQ?"],
     ["https://youtu.be/dQw4w9WgXcQ?si=abc", "embed/dQw4w9WgXcQ?"],
     ["https://www.youtube.com/live/dQw4w9WgXcQ", "embed/dQw4w9WgXcQ?"],
     ["dQw4w9WgXcQ", "embed/dQw4w9WgXcQ?"],
-    ["https://www.youtube.com/channel/UCos52azQNBgW63_9uDJoPDA/live", "live_stream?channel=UCos52azQNBgW63_9uDJoPDA"],
+    ["https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", "embed/dQw4w9WgXcQ?"],
+    ["https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", "videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG"],
+    ["https://www.youtube.com/embed/videoseries?si=abc&list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", "videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG"],
+    ["https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "embed/dQw4w9WgXcQ?"],
   ])("%s", (input, expected) => {
     const url = youtubeEmbedUrl(input);
     expect(url).toContain(expected);
     expect(url).toContain("mute=1");
   });
 
-  it("menolak URL yang tidak dikenali", () => {
-    expect(youtubeEmbedUrl("")).toBeNull();
-    expect(youtubeEmbedUrl("https://example.com")).toBeNull();
+  it("mengenali link channel lewat halaman /live-nya, tanpa embed live_stream yang sudah tidak didukung YouTube", () => {
+    expect(parseYouTube("https://www.youtube.com/channel/UCos52azQNBgW63_9uDJoPDA/live")).toMatchObject({
+      kind: "channel",
+      id: "UCos52azQNBgW63_9uDJoPDA",
+      page: "https://www.youtube.com/channel/UCos52azQNBgW63_9uDJoPDA/live",
+      embed: null,
+    });
+    expect(parseYouTube("https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA")).toMatchObject({
+      kind: "channel",
+      id: "UCos52azQNBgW63_9uDJoPDA",
+    });
+    expect(parseYouTube("https://www.youtube.com/@SaudiQuranTv/live")).toMatchObject({
+      kind: "channel",
+      id: "@SaudiQuranTv",
+      page: "https://www.youtube.com/@SaudiQuranTv/live",
+    });
+  });
+
+  it("menolak link yang tidak dikenali", () => {
+    expect(parseYouTube("")).toBeNull();
+    expect(parseYouTube("https://example.com")).toBeNull();
+    expect(parseYouTube("https://vimeo.com/123456789")).toBeNull();
   });
 });
 
-describe("youtubeSources", () => {
-  it("menjaga urutan utama lalu cadangan, membuang duplikat dan URL tidak dikenal", () => {
-    const sources = youtubeSources([
-      "bukan url",
-      "https://youtu.be/NGJ2z3cIKHI",
-      "",
-      "NGJ2z3cIKHI",
-      "https://www.youtube.com/watch?v=l43w1oD0B8g",
-    ]);
-    expect(sources).toHaveLength(2);
-    expect(sources[0]).toContain("embed/NGJ2z3cIKHI?");
-    expect(sources[1]).toContain("embed/l43w1oD0B8g?");
+describe("parsePlayerPage", () => {
+  const page = (details: string, status = "OK", embed = true) =>
+    `var ytInitialPlayerResponse = {"playabilityStatus":{"status":"${status}","playableInEmbed":${embed}},"videoDetails":{"videoId":"IsJTAdC3-Jw","title":"Makkah \\u0026 Live",${details}}};`;
+
+  it("mengambil ID siaran yang sedang live dari halaman channel", () => {
+    expect(parsePlayerPage(page('"isLive":true'), "channel")).toEqual({ status: "ok", videoId: "IsJTAdC3-Jw", title: "Makkah & Live" });
+  });
+
+  it("menandai channel yang belum live dan video yang tidak bisa diputar", () => {
+    expect(parsePlayerPage(page('"isUpcoming":true,"isLive":true'), "channel").status).toBe("offline");
+    expect(parsePlayerPage("<html>channel tanpa siaran</html>", "channel").status).toBe("offline");
+    expect(parsePlayerPage(page('"isLive":false', "UNPLAYABLE"), "video").status).toBe("unavailable");
+    expect(parsePlayerPage(page('"isLive":false', "OK", false), "video").status).toBe("unavailable");
+    expect(parsePlayerPage(page('"isLive":false'), "video").status).toBe("ok");
+  });
+});
+
+describe("youtubeStatus", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("tetap memakai siaran yang tadi live bila pemeriksaan ulang gagal karena gangguan jaringan", async () => {
+    const link = parseYouTube("https://www.youtube.com/@CacheUji/live")!;
+    const live = '"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"IsJTAdC3-Jw","title":"Live","isLive":true}';
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(live)).mockRejectedValue(new Error("timeout"));
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    expect((await youtubeStatus(link)).videoId).toBe("IsJTAdC3-Jw");
+    now += 11 * 60_000;
+    expect((await youtubeStatus(link)).status).toBe("ok");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await youtubeStatus(link)).toMatchObject({ status: "ok", videoId: "IsJTAdC3-Jw" });
+  });
+});
+
+describe("kabah links", () => {
+  it("mengubah format lama (utama + cadangan) menjadi daftar dan mengganti link bawaan yang sudah mati", () => {
+    const custom = "https://youtu.be/dQw4w9WgXcQ";
+    expect(normalizeKabah({ youtubeUrl: custom, backupUrl: "https://www.youtube.com/watch?v=NGJ2z3cIKHI", sound: false })).toEqual({
+      links: [{ url: custom, title: "" }, ...DEFAULT_KABAH_LINKS],
+      sound: false,
+    });
+    expect(normalizeKabah({ youtubeUrl: "", backupUrl: "" }).links).toEqual([]);
+    expect(normalizeKabah(undefined).links).toEqual(DEFAULT_KABAH_LINKS);
+  });
+
+  it("memutar sesuai urutan, membawa judul, dan membuang link kosong, duplikat, atau tidak dikenal", () => {
+    const sources = kabahSources({
+      links: [
+        { url: "bukan url", title: "" },
+        { url: "https://youtu.be/NGJ2z3cIKHI", title: "Kajian" },
+        { url: "", title: "" },
+        { url: "NGJ2z3cIKHI", title: "Duplikat" },
+        { url: "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", title: "" },
+      ],
+      sound: true,
+    });
+    expect(sources.map((x) => x.title)).toEqual(["Kajian", ""]);
+    expect(sources[0].src).toContain("embed/NGJ2z3cIKHI?");
+    expect(sources[1].src).toContain("embed/videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG");
+  });
+
+  it("memutar channel lewat ID siaran yang sedang live dan melewati channel yang tidak live", () => {
+    const kabah = {
+      links: [
+        { url: "https://www.youtube.com/@SaudiQuranTv/live", title: "" },
+        { url: "https://www.youtube.com/channel/UCos52azQNBgW63_9uDJoPDA/live", title: "Cadangan" },
+      ],
+      sound: true,
+    };
+    expect(kabahSources(kabah)).toEqual([]);
+    const sources = kabahSources(kabah, { "@SaudiQuranTv": "IsJTAdC3-Jw" });
+    expect(sources).toHaveLength(1);
+    expect(sources[0].src).toContain("embed/IsJTAdC3-Jw?");
+  });
+
+  it("tetap mengirim youtubeUrl dan backupUrl untuk layar TV versi lama", () => {
+    const kabah = {
+      links: [
+        { url: "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", title: "" },
+        { url: "https://www.youtube.com/@SaudiQuranTv/live", title: "" },
+        { url: "https://youtu.be/dQw4w9WgXcQ", title: "" },
+      ],
+      sound: true,
+    };
+    expect(kabahForDisplay(kabah, { "@SaudiQuranTv": "IsJTAdC3-Jw" })).toMatchObject({
+      youtubeUrl: "https://www.youtube.com/watch?v=IsJTAdC3-Jw",
+      backupUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    });
+    expect(kabahForDisplay({ links: [], sound: true }, {})).toMatchObject({ youtubeUrl: "", backupUrl: "" });
   });
 });
 
@@ -120,9 +245,10 @@ describe("awal bulan Hijriah sesuai penetapan", () => {
     expect(formatHijri(noon("2026-03-21"), ramadhanLater)).toBe("1 Syawal 1447 H");
   });
 
-  it("penetapan berikutnya menggantikan geseran sebelumnya", () => {
+  it("dua awal bulan berurutan menentukan panjang bulan secara pasti", () => {
     const cal = { offset: 0, months: [...ramadhanLater.months, { year: 1447, month: 10, start: "2026-03-20" }] };
-    expect(formatHijri(noon("2026-03-19"), cal)).toBe("30 Ramadhan 1447 H");
+    expect(formatHijri(noon("2026-03-18"), cal)).toBe("28 Ramadhan 1447 H");
+    expect(formatHijri(noon("2026-03-19"), cal)).toBe("29 Ramadhan 1447 H");
     expect(formatHijri(noon("2026-03-20"), cal)).toBe("1 Syawal 1447 H");
   });
 
@@ -131,6 +257,111 @@ describe("awal bulan Hijriah sesuai penetapan", () => {
     expect(hijriStartShift(wrong)).toBeNull();
     expect(hijriStartShift(ramadhanLater.months[0])).toBe(-1);
     expect(formatHijri(noon("2026-04-30"), { offset: 0, months: [wrong] })).toBe(formatHijri(noon("2026-04-30")));
+  });
+});
+
+describe("kalender KHGT Muhammadiyah", () => {
+  const noon = (date: string) => witaToMs(date, "12:00");
+  const khgt = [
+    { year: 1448, month: 6, start: "2026-11-10" },
+    { year: 1448, month: 7, start: "2026-12-10" },
+    { year: 1448, month: 8, start: "2027-01-09" },
+  ];
+  const cal = { offset: 0, months: [], khgt };
+
+  it("menghitung tanggal langsung dari awal bulan KHGT, termasuk hari ke-30", () => {
+    expect(formatHijri(noon("2026-12-05"))).toBe("25 Jumadil Akhir 1448 H");
+    expect(formatHijri(noon("2026-12-05"), cal)).toBe("26 Jumadil Akhir 1448 H");
+    expect(formatHijri(noon("2026-12-09"), cal)).toBe("30 Jumadil Akhir 1448 H");
+    expect(formatHijri(noon("2026-12-10"), cal)).toBe("1 Rajab 1448 H");
+  });
+
+  it("penetapan pengurus menggantikan KHGT untuk bulan yang sama", () => {
+    const manual = { offset: 0, months: [{ year: 1448, month: 6, start: "2026-11-11" }], khgt };
+    expect(formatHijri(noon("2026-12-05"), manual)).toBe("25 Jumadil Akhir 1448 H");
+    expect(formatHijri(noon("2026-12-09"), manual)).toBe("29 Jumadil Akhir 1448 H");
+    expect(formatHijri(noon("2026-12-10"), manual)).toBe("1 Rajab 1448 H");
+  });
+
+  it("penetapan pengurus yang berbeda sehari dari KHGT tetap menghasilkan tanggal berurutan tanpa ganda atau terlewat", () => {
+    // Data KHGT 1448 H yang sebenarnya (khgt.muhammadiyah.or.id).
+    const khgt1448 = ["2026-06-16", "2026-07-15", "2026-08-14", "2026-09-12", "2026-10-12", "2026-11-10", "2026-12-10", "2027-01-09", "2027-02-08", "2027-03-09", "2027-04-08", "2027-05-07"].map(
+      (start, i) => ({ year: 1448, month: i + 1, start }),
+    );
+    const cases = [
+      { label: "Ramadhan sehari lebih lambat", months: [{ year: 1448, month: 9, start: "2027-02-09" }], first: ["2027-02-09", 9] },
+      { label: "Syawal sehari lebih awal", months: [{ year: 1448, month: 10, start: "2027-03-08" }], first: ["2027-03-08", 10] },
+    ] as const;
+    for (const c of cases) {
+      const cal = { offset: 0, months: [...c.months], khgt: khgt1448 };
+      expect(hijriParts(noon(c.first[0]), cal), c.label).toMatchObject({ day: 1, month: c.first[1] });
+      let prev = hijriParts(noon("2026-07-01"), cal);
+      for (let d = "2026-07-02"; d <= "2027-05-30"; d = addDays(d, 1)) {
+        const h = hijriParts(noon(d), cal);
+        const sameMonth = h.month === prev.month && h.day === prev.day + 1;
+        const nextMonth = h.day === 1 && h.month === (prev.month % 12) + 1 && (prev.day === 29 || prev.day === 30);
+        expect(sameMonth || nextMonth, `${c.label}: ${d} ${prev.day}/${prev.month} -> ${h.day}/${h.month}`).toBe(true);
+        prev = h;
+      }
+    }
+  });
+
+  it("Umm al-Qura mengabaikan data KHGT", () => {
+    const settings = { hijriOffset: 0, hijriMonths: [], khgt: { months: khgt, updatedAt: 1 } };
+    expect(hijriCalendar({ ...settings, hijriSource: "khgt" }).khgt).toHaveLength(3);
+    expect(hijriCalendar({ ...settings, hijriSource: "ummalqura" }).khgt).toEqual([]);
+  });
+
+  it("membaca awal bulan dari halaman kalender KHGT", () => {
+    const cell = (d: string) => `<div data-bs-toggle="tooltip" data-bs-html="true" data-bs-title="&lt;div&gt;&lt;strong&gt;${d}&lt;/strong&gt;&lt;/div&gt;"><div>${d}</div></div>`;
+    const month = (name: string, range: string, first: string) =>
+      `<h2 class="fs-32">\n ${name} 1448 H </h2></div><div class="row"><p class="col-lg-8 text-muted mb-0 fs-18">${range}</p><div class="texture"></div>${cell(first)}${cell("x")}`;
+    const html = month("Jumadilakhir", "November 2026 - Desember 2026", "10 Nov") + month("Rajab", "Desember 2026 - Januari 2027", "10 Des") + month("Bulan Asing", "Januari 2027 - Februari 2027", "9 Jan");
+    expect(parseKhgtCalendar(html)).toEqual([
+      { year: 1448, month: 6, start: "2026-11-10" },
+      { year: 1448, month: 7, start: "2026-12-10" },
+    ]);
+  });
+
+  it("menandai tahun yang belum ada atau lebih dari sepekan untuk diambil ulang", () => {
+    const now = noon("2026-12-05");
+    expect(khgtYears(now)).toEqual([1447, 1448, 1449]);
+    const stored = { years: { 1447: { months: [], fetchedAt: now - 8 * 86_400_000 }, 1448: { months: khgt, fetchedAt: now } } };
+    expect(khgtStaleYears(stored, now)).toEqual([1447, 1449]);
+    expect(khgtFromStored(stored)).toEqual({ months: khgt, updatedAt: now });
+    expect(khgtFromStored(null)).toEqual({ months: [], updatedAt: null });
+  });
+});
+
+describe("jadwal sholat Muhammadiyah (KHGT)", () => {
+  const khgtMakassar = { subuh: "04:27", terbit: "05:37", zuhur: "11:54", ashar: "15:20", maghrib: "18:07", isya: "19:22" };
+
+  it("memetakan respons API KHGT dan menambahkan Imsak 10 menit sebelum Subuh", () => {
+    expect(parseKhgtPrayer({ times: khgtMakassar })).toEqual({
+      imsak: "04:17",
+      subuh: "04:27",
+      terbit: "05:37",
+      dzuhur: "11:54",
+      ashar: "15:20",
+      maghrib: "18:07",
+      isya: "19:22",
+    });
+    expect(parseKhgtPrayer({ times: { ...khgtMakassar, isya: "..." } })).toBeNull();
+    expect(parseKhgtPrayer(null)).toBeNull();
+  });
+
+  it("perhitungan offline Muhammadiyah mendekati KHGT (selisih paling banyak 1 menit)", () => {
+    const off = computeOfflineTimes("2026-12-05", -5.181821, 119.44111, "muhammadiyah").times;
+    const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const pairs: [string, string][] = [
+      [off.subuh, khgtMakassar.subuh],
+      [off.terbit, khgtMakassar.terbit],
+      [off.dzuhur, khgtMakassar.zuhur],
+      [off.ashar, khgtMakassar.ashar],
+      [off.maghrib, khgtMakassar.maghrib],
+      [off.isya, khgtMakassar.isya],
+    ];
+    for (const [a, b] of pairs) expect(Math.abs(mins(a) - mins(b))).toBeLessThanOrEqual(1);
   });
 });
 
@@ -251,5 +482,20 @@ describe("tema aplikasi", () => {
       expect(contrast(p.onCanvas, p.deep), theme).toBeGreaterThanOrEqual(4.5);
       expect(contrast("#f2d9a6", p.navy), theme).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("mediaUrls", () => {
+  it("collects every content image in nested display data once", () => {
+    const state = {
+      slides: [{ image: "/uploads/abc-123.webp" }, { image: "/uploads/abc-123.webp" }],
+      board: [{ photo: "/uploads/ketua.jpg" }, { photo: null }],
+      settings: { qris: { image: "/masjid/qris.jpg" } },
+    };
+    expect(mediaUrls(state).sort()).toEqual(["/masjid/qris.jpg", "/uploads/abc-123.webp", "/uploads/ketua.jpg"]);
+  });
+
+  it("ignores other paths, external links, and path traversal", () => {
+    expect(mediaUrls(["/api/display/state", "https://example.com/uploads/a.jpg", "/uploads/../admin", "uploads/a.jpg"])).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import { Camera, MonitorPlay, ShieldAlert, VideoOff } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { Broadcaster, type ViewerState } from "@/components/admin/broadcaster";
-import { BackLink, Button, Card, Field, LiveDot, Notice, PageHeader, Select, Toggle } from "@/components/admin/ui";
+import { BackLink, Button, Card, Field, LiveDot, Notice, PageHeader, Select, Toggle, useConfirm } from "@/components/admin/ui";
 import type { CameraStatus, EndReason } from "@/lib/camera-protocol";
 import { displayLabel, type IceServer, type ScreenStatus } from "@/lib/types";
 
@@ -94,6 +94,7 @@ function screenState(d: ScreenStatus, peers: ViewerState[], live: boolean): { la
 /** Halaman perangkat berkamera: pratinjau, lalu siarkan langsung ke layar TV lewat WebRTC. */
 export default function KameraPage() {
   const support = useSyncExternalStore(subscribeNothing, readSupport, (): Support => "ok");
+  const [ask, confirmDialog] = useConfirm();
   const videoRef = useRef<HTMLVideoElement>(null);
   // Objek tetap: dibaca callback siaran dan pembersihan saat halaman ditutup.
   const box = useRef({
@@ -116,6 +117,10 @@ export default function KameraPage() {
   const openVideoRef = useRef<(device: string, q: Quality) => Promise<boolean>>(async () => false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState("");
+  /** Nama kamera yang sedang menyala, untuk pilihan Kamera bila browser belum mencantumkannya di daftar perangkat. */
+  const [activeLabel, setActiveLabel] = useState("");
+  /** Izin kamera di browser ini; "denied" berarti daftar kamera tidak bisa dibaca sama sekali. */
+  const [camPermission, setCamPermission] = useState<PermissionState | null>(null);
   const [quality, setQuality] = useState<Quality>("720");
   const [audio, setAudio] = useState(false);
   const [media, setMedia] = useState<"off" | "opening" | "on">("off");
@@ -176,6 +181,7 @@ export default function KameraPage() {
       setMedia("on");
       const actual = track.getSettings().deviceId;
       if (actual) setDeviceId(actual);
+      setActiveLabel(track.label);
       refreshDevices();
       return true;
     } catch (e) {
@@ -295,9 +301,11 @@ export default function KameraPage() {
           toast.warning(`Siaran kamera kini dijalankan oleh ${current.by}.`);
           return false;
         }
-        const ok = confirm(
-          `Siaran kamera oleh ${current.by} sedang berjalan sejak ${clock(current.startedAt)}. Ganti dengan siaran dari perangkat ini?`,
-        );
+        const ok = await ask({
+          title: "Ganti siaran kamera?",
+          message: `Siaran kamera oleh ${current.by} sedang berjalan sejak ${clock(current.startedAt)}. Siaran itu akan dihentikan dan layar menampilkan kamera dari perangkat ini.`,
+          confirmLabel: "Ganti siaran",
+        });
         if (!ok) return false;
       }
       if (!b.stream || cancelled()) return false;
@@ -398,18 +406,27 @@ export default function KameraPage() {
   useEffect(() => {
     if (support !== "ok" || !navigator.permissions) return;
     let alive = true;
-    navigator.permissions
-      .query({ name: "camera" as PermissionName })
-      .then((p) => {
-        if (alive && p.state === "granted" && !box.current.video) openVideoRef.current("", "720");
-      })
-      .catch(() => {});
     const md = navigator.mediaDevices;
     const onDevices = () => {
       md.enumerateDevices()
         .then((list) => alive && setDevices(list.filter((d) => d.kind === "videoinput" && d.deviceId)))
         .catch(() => {});
     };
+    navigator.permissions
+      .query({ name: "camera" as PermissionName })
+      .then((p) => {
+        if (!alive) return;
+        setCamPermission(p.state);
+        p.onchange = () => {
+          if (!alive) return;
+          setCamPermission(p.state);
+          onDevices();
+        };
+        if (p.state === "granted" && !box.current.video) openVideoRef.current("", "720");
+      })
+      .catch(() => {});
+    // Bila izin sudah pernah diberikan, nama semua kamera langsung terbaca tanpa menunggu kamera menyala.
+    onDevices();
     md.addEventListener("devicechange", onDevices);
     return () => {
       alive = false;
@@ -455,10 +472,28 @@ export default function KameraPage() {
 
   const cam = status?.camera;
   const other = !live && cam?.live ? cam : null;
+
+  // Pilihan Kamera: daftar kamera asli; kamera yang menyala tetap tampil walau browser belum mencantumkannya.
+  const listed = devices.map((d, i) => ({ value: d.deviceId, label: d.label || `Kamera ${i + 1}` }));
+  const activeMissing = !!deviceId && !devices.some((d) => d.deviceId === deviceId);
+  const cameraOptions = activeMissing
+    ? [{ value: deviceId, label: activeLabel || "Kamera yang sedang dipakai" }, ...listed]
+    : listed.length
+      ? listed
+      : [{ value: "", label: camPermission === "denied" ? "Akses kamera ditolak" : "Belum ada kamera terbaca" }];
+  // Sebelum kamera dinyalakan, browser memakai kamera bawaan; daftar menunjuk kamera pertama.
+  const cameraValue = deviceId || cameraOptions[0].value;
+  const cameraHelp =
+    devices.length || media === "on"
+      ? undefined
+      : camPermission === "denied"
+        ? "Browser ini menolak akses kamera. Izinkan kamera untuk alamat ini di pengaturan situs browser, lalu muat ulang halaman. Browser bawaan editor biasanya tidak bisa memakai kamera; buka di Chrome atau Edge."
+        : "Tekan Nyalakan kamera dan izinkan akses di browser; semua kamera di perangkat ini lalu muncul di sini.";
   const screens = status?.displays ?? [];
 
   return (
     <div>
+      {confirmDialog}
       <BackLink href="/admin/remote">Kembali ke Remote</BackLink>
       <PageHeader title="Kamera Masjid" description="Siarkan video langsung dari perangkat ini ke layar TV." />
 
@@ -552,16 +587,15 @@ export default function KameraPage() {
           <div className="stack">
             <Card title="Pengaturan kamera">
               <div className="flex flex-col gap-4">
-                {devices.length > 1 && (
-                  <Field label="Kamera">
-                    <Select
-                      value={deviceId}
-                      disabled={media === "opening"}
-                      onChange={(e) => changeVideo(e.target.value, quality)}
-                      options={devices.map((d, i) => ({ value: d.deviceId, label: d.label || `Kamera ${i + 1}` }))}
-                    />
-                  </Field>
-                )}
+                {/* Selalu tampil: nama kamera hanya bisa dibaca setelah browser diberi izin kamera. */}
+                <Field label="Kamera" help={cameraHelp}>
+                  <Select
+                    value={cameraValue}
+                    disabled={media === "opening" || !devices.length}
+                    onChange={(e) => changeVideo(e.target.value, quality)}
+                    options={cameraOptions}
+                  />
+                </Field>
                 <Field label="Kualitas gambar" help="Tiap TV menerima kiriman sendiri. Pilih Hemat bila gambar di TV tersendat.">
                   <Select
                     value={quality}

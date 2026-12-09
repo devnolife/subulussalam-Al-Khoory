@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, PanelsTopLeft, Tv } from "lucide-react";
 import { PortalHeader } from "@/components/PortalHeader";
 import { buttonClass } from "@/components/admin/classes";
-import { panelFonts } from "@/components/admin/fonts";
+import { brandFonts } from "@/components/fonts";
 import { DISPLAY_IDS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Halaman tidak ditemukan · Masjid Subulussalam Al-Khoory" };
@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: "Halaman tidak ditemukan · Masjid Su
 export default function NotFound() {
   const demo = process.env.DEMO_MODE === "1";
   return (
-    <div className={`adm ${panelFonts}`}>
+    <div className={`adm ${brandFonts}`}>
       <div className="main flex min-h-dvh flex-col px-4 pt-0 pb-10 sm:px-8">
-        <PortalHeader link={null} />
+        <PortalHeader link={null} lazyLogo />
         <main className="mx-auto my-auto w-full max-w-xl py-10">
           <section className="card px-6 py-8 text-center sm:px-10" aria-labelledby="judul-404">
             <p className="font-display text-[64px] leading-none font-semibold text-gold-dark tabular-nums" aria-hidden="true">

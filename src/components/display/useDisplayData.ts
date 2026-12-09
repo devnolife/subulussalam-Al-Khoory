@@ -7,6 +7,12 @@ import { computeOfflineTimes } from "@/lib/prayer/offline";
 import { applyPrayerConfig } from "@/lib/prayer/schedule";
 import { normalizeLayouts } from "@/lib/layouts";
 import { isPreview, screenClientId, screenKey, withPreviewModule } from "./screen";
+import { registerScreenWorker, warmScreenCache } from "./offline";
+
+/** Server yang tidak menjawab dianggap putus, agar layar segera memakai salinan data. */
+const FETCH_TIMEOUT_MS = 10_000;
+/** Jeda sebelum menyambung ulang realtime yang ditutup karena respons error (mis. 502 dari proxy). */
+const STREAM_RETRY_MS = 10_000;
 
 /** Salinan data terakhir per layar, dipakai bila server tidak terjangkau. */
 const snapshotKey = (tv: DisplayId) => `masjid-display-snapshot:${tv}`;
@@ -54,7 +60,8 @@ async function fetchScreen(tv: DisplayId): Promise<DisplayState | { demoError: s
       if (key) params.set("key", key);
     }
   }
-  const res = await fetch(`/api/display/state?${params}`, { cache: "no-store" });
+  const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(FETCH_TIMEOUT_MS) : undefined;
+  const res = await fetch(`/api/display/state?${params}`, { cache: "no-store", signal });
   if (demo && (res.status === 400 || res.status === 404)) {
     const body: { error?: string } = await res.json();
     return { demoError: body.error || `Simulasi tidak dapat dibuka (HTTP ${res.status})` };
@@ -85,9 +92,11 @@ export function useDisplayData(tv: DisplayId) {
         setDemoError("");
         setStatus("online");
       } else if (!isPreview()) {
+        setStatus("online");
         // Siaran kamera tidak ikut disimpan: sesi lama tidak berguna saat server tidak terjangkau.
         localStorage.setItem(snapshotKey(tv), JSON.stringify({ ...data, camera: null }));
         localStorage.removeItem(LEGACY_SNAPSHOT_KEY);
+        warmScreenCache(data);
       }
     }).catch(() => {
       setStatus("offline");
@@ -104,7 +113,11 @@ export function useDisplayData(tv: DisplayId) {
   useEffect(() => {
     load();
     if (new URLSearchParams(location.search).get("demo") === "1") return;
+    if (!isPreview()) registerScreenWorker();
     let debounce: ReturnType<typeof setTimeout> | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let es: EventSource | undefined;
+    let stopped = false;
     const params = new URLSearchParams({ tv: String(tv) });
     // Pratinjau di panel admin tidak dihitung sebagai layar TV terhubung.
     if (!isPreview()) {
@@ -112,23 +125,35 @@ export function useDisplayData(tv: DisplayId) {
       const key = screenKey(tv);
       if (key) params.set("key", key);
     }
-    const es = new EventSource(`/api/stream?${params}`);
-    es.addEventListener("hello", () => {
-      setStatus("online");
-      load();
-    });
-    es.addEventListener("update", () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(load, 250);
-    });
-    es.addEventListener("command", (e) => {
-      const data = JSON.parse((e as MessageEvent).data);
-      if (data.command === "reload") location.reload();
-    });
-    es.onerror = () => setStatus("offline");
+    const connect = () => {
+      const source = new EventSource(`/api/stream?${params}`);
+      es = source;
+      source.addEventListener("hello", () => {
+        setStatus("online");
+        load();
+      });
+      source.addEventListener("update", () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(load, 250);
+      });
+      source.addEventListener("command", (e) => {
+        const data = JSON.parse((e as MessageEvent).data);
+        if (data.command === "reload") location.reload();
+      });
+      source.onerror = () => {
+        setStatus("offline");
+        // Browser menyambung ulang sendiri hanya bila jaringan putus; respons error menutup EventSource untuk selamanya.
+        if (source.readyState !== EventSource.CLOSED || stopped) return;
+        clearTimeout(retry);
+        retry = setTimeout(connect, STREAM_RETRY_MS);
+      };
+    };
+    connect();
     return () => {
+      stopped = true;
       clearTimeout(debounce);
-      es.close();
+      clearTimeout(retry);
+      es?.close();
     };
   }, [load, tv]);
 
@@ -144,7 +169,7 @@ export function useDisplayData(tv: DisplayId) {
         load();
       }
       const p = witaParts(now);
-      if (p.hour === 2 && p.minute === 30 && Date.now() - startedAt > 3_600_000) location.reload();
+      if (p.hour === 2 && p.minute === 30 && Date.now() - startedAt > 3_600_000) reloadIfReachable();
     }, 30_000);
     const refresh = setInterval(load, 10 * 60_000);
     return () => {
@@ -171,6 +196,13 @@ export function useDisplayData(tv: DisplayId) {
   }, []);
 
   return { state, status, offset, demoError };
+}
+
+/** Muat ulang hanya bila server menjawab; tanpa service worker, muat ulang saat offline berakhir di halaman error. */
+function reloadIfReachable() {
+  fetch(location.pathname, { method: "HEAD", cache: "no-store" })
+    .then((res) => res.ok && location.reload())
+    .catch(() => {});
 }
 
 /** Waktu sekarang (disinkronkan dengan server), berdetak tiap detik. */

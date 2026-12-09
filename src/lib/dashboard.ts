@@ -67,7 +67,7 @@ export async function getDashboard(role: Role, now = Date.now()): Promise<Dashbo
   const today = witaDateStr(now);
   const settings = await getSettings();
   const calendar = hijriCalendar(settings);
-  const prayerLoad = getTodayTomorrow(today, settings.location.kemenagCityId, settings.location.lat, settings.location.lng)
+  const prayerLoad = getTodayTomorrow(today, settings.location, settings.prayer.source)
     .then(({ today: t, tomorrow }) => {
       return { today: applyPrayerConfig(t, settings.prayer), tomorrow: applyPrayerConfig(tomorrow, settings.prayer) };
     })

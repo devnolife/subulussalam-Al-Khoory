@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Video, VideoOff } from "lucide-react";
 import type { CameraInfo, DisplayState } from "@/lib/types";
 import type { IceCandidate, Signal, ViewerMessage } from "@/lib/camera-protocol";
-import { youtubeSources } from "@/lib/youtube";
+import { kabahSources } from "@/lib/kabah";
 import { KabahPanel, LiveBadges, SoundHint, StreamNotice, VideoSlide } from "./Modules";
 import { isPreview, randomId, screenKey } from "./screen";
 
@@ -198,7 +198,7 @@ function CameraViewer({ state, camera }: Props) {
   }, [phase, wantSound]);
 
   if (phase === "failed") {
-    return youtubeSources([state.settings.kabah.youtubeUrl, state.settings.kabah.backupUrl]).length ? (
+    return kabahSources(state.settings.kabah, state.kabahLive).length ? (
       <KabahPanel state={state} />
     ) : (
       <VideoSlide title={CAMERA_TITLE} layout={state.display.layouts.kabah}>

@@ -5,6 +5,8 @@ export type YouTubePlayer = {
   playVideo(): void;
   isMuted?: () => boolean;
   getPlayerState?: () => number;
+  getPlaylist?: () => string[] | null;
+  getPlaylistIndex?: () => number;
 };
 
 type PlayerEvent = { data: number };
@@ -20,7 +22,7 @@ export type YouTubeApi = {
       };
     },
   ) => YouTubePlayer;
-  PlayerState: { PLAYING: number; PAUSED: number };
+  PlayerState: { ENDED: number; PLAYING: number; PAUSED: number };
 };
 
 declare global {
@@ -31,6 +33,14 @@ declare global {
 }
 
 let loading: Promise<YouTubeApi> | null = null;
+let failedAt = 0;
+/** Setelah YouTube gagal dimuat, slot Live Ka'bah dilewati selama ini sebelum dicoba lagi. */
+const YOUTUBE_RETRY_MS = 5 * 60_000;
+
+/** False bila YouTube baru saja tidak terjangkau (mis. internet masjid putus). */
+export function youtubeReachable(now: number = Date.now()): boolean {
+  return now - failedAt >= YOUTUBE_RETRY_MS;
+}
 
 /** Memuat YouTube IFrame API satu kali per halaman; gagal muat boleh dicoba lagi. */
 export function loadYouTubeApi(): Promise<YouTubeApi> {
@@ -39,6 +49,7 @@ export function loadYouTubeApi(): Promise<YouTubeApi> {
     const previous = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       previous?.();
+      failedAt = 0;
       if (window.YT) resolve(window.YT);
     };
     const script = document.createElement("script");
@@ -46,6 +57,7 @@ export function loadYouTubeApi(): Promise<YouTubeApi> {
     script.async = true;
     script.onerror = () => {
       loading = null;
+      failedAt = Date.now();
       script.remove();
       reject(new Error("YouTube IFrame API gagal dimuat"));
     };

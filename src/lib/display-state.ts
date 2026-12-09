@@ -10,6 +10,8 @@ import { defaultDisplay, getDisplay, publicDisplay } from "./displays";
 import { keyMatches } from "./access-key";
 import { liveCamera } from "./camera";
 import { iceServers } from "./ice";
+import { resolveKabahLive } from "./youtube-status";
+import { kabahForDisplay } from "./kabah";
 import type {
   Announcement,
   BoardMember,
@@ -52,8 +54,9 @@ export async function getDisplayState(
   const now = Date.now();
   const today = witaDateStr(now);
   const [settings, record] = await Promise.all([getSettings(), getDisplay(tv)]);
-  const [playlist, announcements, kajian, jumat, verses, slides, finance, prayerRaw, weather, speakerList, board, tarawih, ied] =
+  const [kabahLive, playlist, announcements, kajian, jumat, verses, slides, finance, prayerRaw, weather, speakerList, board, tarawih, ied] =
     await Promise.all([
+      resolveKabahLive(settings.kabah.links),
       listResource<PlaylistItem>("playlist", `WHERE display_id = ${tv}`),
       listResource<Announcement>("announcements", `WHERE active AND (ends_at IS NULL OR ends_at >= '${today}'::date)`),
       listResource<Kajian>("kajian", `WHERE active AND (recurrence <> 'once' OR date IS NULL OR date >= '${today}'::date)`),
@@ -61,7 +64,7 @@ export async function getDisplayState(
       listResource<Verse>("verses", "WHERE active"),
       listResource<Slide>("slides", "WHERE active"),
       getFinanceSummary(today),
-      getTodayTomorrow(today, settings.location.kemenagCityId, settings.location.lat, settings.location.lng),
+      getTodayTomorrow(today, settings.location, settings.prayer.source),
       getWeather(settings.location.lat, settings.location.lng),
       listResource<Speaker>("speakers"),
       listResource<BoardMember>("board_members", "WHERE active"),
@@ -73,7 +76,7 @@ export async function getDisplayState(
   const allowed = !!record && (access.trusted || keyMatches(record.accessKey, access.key));
   const camera: CameraInfo | null = live && allowed ? { session: live.id, audio: live.audio, iceServers: iceServers(now) } : null;
   return {
-    settings,
+    settings: { ...settings, kabah: kabahForDisplay(settings.kabah, kabahLive) },
     display: record ? publicDisplay(record) : defaultDisplay(tv),
     camera,
     playlist,
@@ -89,6 +92,7 @@ export async function getDisplayState(
     prayer: { today: applyPrayerConfig(prayerRaw.today, settings.prayer), tomorrow: applyPrayerConfig(prayerRaw.tomorrow, settings.prayer) },
     weather,
     serverTime: now,
+    kabahLive,
     version: contentVersion(),
   };
 }

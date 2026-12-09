@@ -23,6 +23,8 @@
     --on-navy: #c9d5ee;
     --green: #2f7d5b;
     --red: #b4533c;
+    /* Merah untuk teks kecil di atas krem: kontras ≥ 4.5:1 (WCAG AA), --red untuk isian dan garis. */
+    --red-ink: #a94a34;
     --side: 288px;
     --bnav-h: 0px;
     --bnav-total: 0px;
@@ -67,7 +69,6 @@
     border-radius: 10px;
     background: var(--ink);
     color: #fff;
-    transition: top 150ms ease;
   }
 
   .adm .skip:focus {
@@ -235,7 +236,12 @@
     color: var(--ink-soft);
     transition:
       background-color 150ms ease,
-      color 150ms ease;
+      color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  .adm .nav__link:active {
+    transform: scale(0.98);
   }
 
   .adm .nav__link .ic {
@@ -464,7 +470,7 @@
   .adm .btn--danger {
     border-color: #efcfc5;
     background: #fff8f5;
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .btn--gold {
@@ -622,6 +628,19 @@
     opacity: 0.62;
   }
 
+  /* Baris yang bisa diketuk (tautan kegiatan, menu konten, pilihan layar) ikut mengecil sedikit saat ditekan. */
+  .adm a.item,
+  .adm a.event {
+    transition:
+      border-color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  .adm a.item:active,
+  .adm a.event:active {
+    transform: scale(0.985);
+  }
+
   /* Daftar dengan garis putus-putus antar-baris, baris terakhir tanpa garis */
   .adm .rows > * {
     padding-block: 12px;
@@ -678,7 +697,7 @@
   }
 
   .adm .label .req {
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .input {
@@ -734,7 +753,7 @@
   .adm .error {
     font-size: 13px;
     font-weight: 600;
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .prefix {
@@ -897,7 +916,17 @@
     background: #e5dcc8;
     cursor: pointer;
     appearance: none;
-    transition: background-color 200ms ease;
+  }
+
+  /* Gradien emas tidak bisa ditransisikan lewat background; lapisan ini memudar bersamaan dengan gerak tombol bulat. */
+  .adm .switch input::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--gold-grad);
+    opacity: 0;
+    transition: opacity 200ms ease;
   }
 
   .adm .switch input::after {
@@ -913,8 +942,8 @@
     transition: transform 200ms var(--ease-out);
   }
 
-  .adm .switch input:checked {
-    background: var(--gold-grad);
+  .adm .switch input:checked::before {
+    opacity: 1;
   }
 
   .adm .switch input:checked::after {
@@ -951,7 +980,7 @@
 
   .adm .pill.is-danger {
     background: #fff1ec;
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .pill.is-positive {
@@ -1055,20 +1084,32 @@
   }
 
   .adm .live i {
+    position: relative;
     width: 8px;
     height: 8px;
     flex-shrink: 0;
     border-radius: 50%;
     background: var(--green);
-    animation: adm-pulse 2s ease-out infinite;
+  }
+
+  .adm .live i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: adm-ping 2s var(--ease-out) infinite;
   }
 
   .adm .live.is-off {
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .live.is-off i {
     background: var(--red);
+  }
+
+  .adm .live.is-off i::after {
     animation: none;
   }
 
@@ -1078,6 +1119,9 @@
 
   .adm .live.is-idle i {
     background: #c3b9a5;
+  }
+
+  .adm .live.is-idle i::after {
     animation: none;
   }
 
@@ -1087,6 +1131,9 @@
 
   .adm .live.is-warn i {
     background: var(--gold);
+  }
+
+  .adm .live.is-warn i::after {
     animation: none;
   }
 
@@ -1502,6 +1549,134 @@
     gap: 6px;
   }
 
+  /* ---------- Daftar link YouTube (Pengaturan › Live Ka'bah) ---------- */
+  .adm .yt-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .adm .yt-row {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px;
+    padding: 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .adm .yt-row__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .adm .yt-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .adm .yt-row__meta .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .adm .yt-row__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Hasil pemeriksaan link ke YouTube, satu baris penuh di bawah jenis link */
+  .adm .yt-status {
+    display: flex;
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    color: var(--muted);
+  }
+
+  .adm .yt-status svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+  }
+
+  .adm .yt-status > span {
+    overflow-wrap: anywhere;
+  }
+
+  .adm .yt-status--ok {
+    color: var(--green);
+  }
+
+  .adm .yt-status--warn {
+    color: var(--gold-dark);
+  }
+
+  .adm .yt-status--bad {
+    color: var(--red-ink);
+  }
+
+  .adm .yt-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #0b1220;
+  }
+
+  .adm .yt-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .adm .yt-thumb--empty {
+    align-content: center;
+    gap: 4px;
+    background: rgb(184 146 79 / 0.14);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-dark);
+  }
+
+  .adm .yt-thumb__num {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 6px;
+    border-radius: 999px;
+    background: var(--gold-grad);
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---------- Batang persen ---------- */
   .adm .bar {
     height: 6px;
@@ -1551,7 +1726,7 @@
   }
 
   .adm .amount-out {
-    color: var(--red);
+    color: var(--red-ink);
   }
 
   .adm .arrow {
@@ -1765,16 +1940,103 @@
     background: linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
     box-shadow: -20px 0 40px rgb(42 49 64 / 0.18);
     color: var(--ink);
+    z-index: 70;
+    transform: translateX(100%);
+    pointer-events: none;
+    /* Keluar lebih cepat dari masuk; display/overlay discrete menahan dialog sampai geseran selesai. */
+    transition:
+      transform 240ms var(--ease-drawer),
+      display 240ms allow-discrete,
+      overlay 240ms allow-discrete;
   }
 
   .adm dialog.drawer[open] {
     display: flex;
+    transform: none;
+    pointer-events: auto;
     animation: adm-drawer-in 340ms var(--ease-drawer);
   }
 
-  .adm dialog.drawer::backdrop {
+  .adm dialog.drawer::backdrop,
+  .adm dialog.confirm::backdrop {
     background: rgb(42 49 64 / 0.35);
+    opacity: 0;
+    transition:
+      opacity 240ms ease,
+      display 240ms allow-discrete,
+      overlay 240ms allow-discrete;
+  }
+
+  .adm dialog.confirm::backdrop {
+    transition-duration: 150ms;
+  }
+
+  .adm dialog.drawer[open]::backdrop,
+  .adm dialog.confirm[open]::backdrop {
+    opacity: 1;
     animation: adm-fade-in 240ms ease;
+  }
+
+  /* ---------- Dialog konfirmasi (pengganti window.confirm) ---------- */
+  .adm dialog.confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    width: min(440px, calc(100% - 32px));
+    max-width: none;
+    height: fit-content;
+    margin: auto;
+    padding: 0;
+    border: 2px solid var(--line-strong);
+    border-radius: 22px;
+    background: var(--cream);
+    box-shadow: 0 24px 60px rgb(42 49 64 / 0.3);
+    color: var(--ink);
+    opacity: 0;
+    transform: scale(0.96);
+    pointer-events: none;
+    transition:
+      opacity 150ms ease,
+      transform 150ms var(--ease-out),
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+
+  .adm dialog.confirm[open] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    animation: adm-pop-in 200ms var(--ease-out);
+  }
+
+  .adm .confirm__body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 22px 18px;
+  }
+
+  .adm .confirm__body h2 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .adm .confirm__body p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  .adm .confirm__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0 22px 22px;
   }
 
   .adm .drawer__head,
@@ -1852,6 +2114,10 @@
     .adm .opts--layout,
     .adm .opts--responsive {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .adm .opts--source {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -1937,6 +2203,54 @@
   .adm .opt:has(input:checked) .opt__check {
     opacity: 1;
     transform: none;
+  }
+
+  /* Awal bulan KHGT di Pengaturan › Kalender Hijriah: nama bulan dan tanggal Masehi sebaris */
+  .adm .khgt-months {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0 24px;
+  }
+
+  .adm .khgt-months li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-block: 6px;
+    border-bottom: 1px dashed var(--line);
+    font-size: 14px;
+  }
+
+  .adm .khgt-months span {
+    color: var(--muted);
+  }
+
+  .adm .khgt-months b {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Pilihan sumber data (jadwal sholat, kalender Hijriah): ikon emas di kiri atas, tanpa gambar */
+  .adm .opt--source {
+    padding: 14px 48px 14px 14px;
+  }
+
+  .adm .opt__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 2px;
+    border-radius: 12px;
+    background: rgb(184 146 79 / 0.14);
+    color: var(--gold-dark);
+  }
+
+  .adm .opt--source .opt__check {
+    top: 14px;
+    right: 14px;
   }
 
   /* ---------- Pratinjau teks berjalan ---------- */
@@ -2033,6 +2347,26 @@
     font-weight: 700;
     color: var(--gold-light);
     cursor: pointer;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .adm .toast__btn:active {
+    transform: scale(0.97);
+  }
+
+  /*
+   * Di layar <=600px Sonner membuat toast selebar wadah dikurangi offset dan rata kiri, sedangkan wadahnya bergeser
+   * 16px dengan lebar 100%. Margin auto di atas akan menengahkan toast di wadah yang melebihi layar (geser ke kanan).
+   */
+  @media (max-width: 600px) {
+    .adm [data-sonner-toast].toast {
+      margin-inline: 0;
+    }
+  }
+
+  /* Elemen yang sudah punya umpan balik :active tidak perlu kotak sorot ketuk bawaan Android. */
+  .adm :is(.btn, .chip, .opt, .stat, .item, .event, .nav__link, .stepper__btn, .time-field__reset, .toast__btn, .switch) {
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* ---------- Bottom nav dan sheet "Lainnya" (<=1024px) ---------- */
@@ -2382,6 +2716,17 @@
       flex-direction: column;
     }
 
+    .adm .yt-row {
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .adm .yt-row__actions {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      justify-content: flex-end;
+    }
+
     .adm .event__side {
       flex-direction: row;
       grid-column: 1 / -1;
@@ -2464,7 +2809,7 @@
       animation-iteration-count: 1 !important;
     }
 
-    .adm .live i,
+    .adm .live i::after,
     .adm .ticker__track {
       animation: none !important;
     }
@@ -2484,12 +2829,21 @@
   }
 }
 
-@keyframes adm-pulse {
+@keyframes adm-ping {
   from {
-    box-shadow: 0 0 0 0 rgb(47 125 91 / 0.5);
+    opacity: 0.5;
+    transform: scale(1);
   }
   to {
-    box-shadow: 0 0 0 8px rgb(47 125 91 / 0);
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes adm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 

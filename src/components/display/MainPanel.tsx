@@ -10,6 +10,7 @@ import { DonaturPanel, donaturPages } from "./DonaturPanel";
 import { KasPanel } from "./KasPanel";
 import { PengurusPanel, boardPages } from "./PengurusPanel";
 import { RamadhanPanel } from "./RamadhanPanel";
+import { youtubeReachable } from "./youtubeApi";
 import {
   AyatPanel,
   JumatPanel,
@@ -50,17 +51,26 @@ export type PlaylistCursor = {
 /** startedAt 0 = modul sudah dipilih tetapi waktunya belum mulai dihitung. */
 type Cursor = { type: ModuleType | null; startedAt: number; seq: number };
 
+const NO_OVERRIDE = { type: null, until: null };
+
 /**
  * Memutar modul sesuai playlist (urutan, durasi, pin, override admin).
  * Selama `covered` (layar sholat atau pengumuman darurat) rotasi berhenti; setelahnya playlist mulai lagi
  * dari modul pertama dengan durasi penuh, sama seperti saat panel dipasang ulang.
  */
-export function usePlaylist(state: DisplayState, now: number, covered: boolean): PlaylistCursor {
+export function usePlaylist(state: DisplayState, now: number, covered: boolean, offline = false): PlaylistCursor {
   // Ketersediaan konten bergantung waktu (kajian lewat, musim Ramadhan), cukup dihitung ulang tiap menit.
   const minute = Math.floor(now / 60_000) * 60_000;
-  const availability = useMemo(() => contentAvailability(state, minute), [state, minute]);
+  // Tanpa server atau tanpa YouTube, Live Ka'bah dilewati, juga bila sedang ditahan lewat Remote. Siaran kamera masjid
+  // tetap tampil selama server terjangkau.
+  const kabahDown = !cameraActive(state) && (offline || !youtubeReachable(minute));
+  const availability = useMemo(() => {
+    const available = contentAvailability(state, minute);
+    if (kabahDown) available.kabah = false;
+    return available;
+  }, [state, minute, kabahDown]);
   const ramadhan = useMemo(() => ramadhanFor(state, minute), [state, minute]);
-  const override = state.display.override;
+  const override = kabahDown && state.display.override.type === "kabah" ? NO_OVERRIDE : state.display.override;
   const overrideActive = !!override.type && (!override.until || override.until > now);
   const focus = cameraActive(state) && state.display.cameraMode === "focus";
   const items = useMemo(

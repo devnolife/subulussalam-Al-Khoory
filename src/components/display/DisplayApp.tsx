@@ -39,7 +39,7 @@ function Screen({ state, now, offline }: { state: DisplayState; now: number; off
       ? { kind: "normal" as const }
       : prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer);
   const emergency = phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
-  const { current, seq, ramadhan } = usePlaylist(state, now, phase.kind !== "normal" || emergency);
+  const { current, seq, ramadhan } = usePlaylist(state, now, phase.kind !== "normal" || emergency, offline);
   const [forced] = useState(previewModule);
   // Tema "bawaan" memakai palet Klasik.
   const tema: TvTema = state.display.theme === "bawaan" ? "klasik" : state.display.theme;

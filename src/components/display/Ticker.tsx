@@ -10,10 +10,10 @@ import { tickerItems } from "@/lib/ticker";
 /** Teks berjalan di pita biru bawah; hari besar terdekat ikut tampil dengan warna emas. */
 export function Ticker({ state, now }: { state: DisplayState; now: number }) {
   const today = witaDateStr(now);
-  const { hijriOffset, hijriMonths } = state.settings;
+  const { hijriOffset, hijriMonths, hijriSource, khgt } = state.settings;
   const nearest = useMemo(
-    () => upcomingIslamicDays(witaToMs(today, "12:00"), hijriCalendar({ hijriOffset, hijriMonths }), 1)[0],
-    [today, hijriOffset, hijriMonths],
+    () => upcomingIslamicDays(witaToMs(today, "12:00"), hijriCalendar({ hijriOffset, hijriMonths, hijriSource, khgt }), 1)[0],
+    [today, hijriOffset, hijriMonths, hijriSource, khgt],
   );
 
   // Pengumuman di state layar sudah disaring server: hanya yang aktif dan belum lewat tanggalnya.

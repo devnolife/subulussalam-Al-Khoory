@@ -245,7 +245,7 @@ export default function ImporKasPage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy === "read"}
-            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-gold-light/50 text-sm text-on-navy transition-colors hover:border-gold-light hover:text-white"
+            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-gold-light/50 text-sm text-on-navy transition-[border-color,color,scale] duration-150 hover:border-gold-light hover:text-white enabled:active:scale-[0.99]"
           >
             {busy === "read" ? <span className="spinner size-7" aria-hidden="true" /> : <Upload className="size-7 text-gold-light" strokeWidth={1.8} aria-hidden="true" />}
             <span className="font-display text-lg font-semibold text-white">{busy === "read" ? "Membaca file…" : "Pilih file CSV atau Excel"}</span>

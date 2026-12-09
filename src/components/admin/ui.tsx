@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ChevronLeft, ImagePlus, X } from "lucide-react";
 import { initials } from "@/components/display/ui";
 import { uploadImage, type ImageKind } from "./api";
@@ -352,7 +352,7 @@ export function ImageField({
           type="button"
           onClick={() => ref.current?.click()}
           disabled={busy}
-          className="empty flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 bg-white text-sm font-semibold transition-colors hover:border-ornament"
+          className="empty flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 bg-white text-sm font-semibold transition-[border-color,scale] duration-150 hover:border-ornament enabled:active:scale-[0.99]"
         >
           {busy ? <span className="spinner" aria-hidden="true" /> : <ImagePlus className="size-6 text-ornament" strokeWidth={1.8} aria-hidden="true" />}
           {busy ? "Mengunggah…" : "Pilih gambar dari galeri atau kamera"}
@@ -379,6 +379,12 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Isi terakhir saat terbuka tetap dirender selama animasi keluar, karena pemanggil biasanya mengosongkan form saat menutup.
+  const [shown, setShown] = useState({ title, footer, children });
+  if (open && (shown.title !== title || shown.footer !== footer || shown.children !== children)) {
+    setShown({ title, footer, children });
+  }
+  const view = open ? { title, footer, children } : shown;
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
@@ -399,13 +405,80 @@ export function Sheet({
       className="drawer"
     >
       <header className="drawer__head">
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId}>{view.title}</h2>
         <Button variant="quiet" icon onClick={onClose} aria-label="Tutup">
           <X className="size-5" strokeWidth={1.8} aria-hidden="true" />
         </Button>
       </header>
-      <div className="drawer__body">{children}</div>
-      {footer && <footer className="drawer__foot">{footer}</footer>}
+      <div className="drawer__body">{view.children}</div>
+      {view.footer && <footer className="drawer__foot">{view.footer}</footer>}
+    </dialog>
+  );
+}
+
+type ConfirmRequest = { title: string; message: ReactNode; confirmLabel: string };
+
+/**
+ * Pengganti window.confirm yang mengikuti gaya panel. Render `dialog` sekali di halaman,
+ * lalu `await ask({...})` mengembalikan true bila pengguna memilih tombol konfirmasi.
+ */
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const [open, setOpen] = useState(false);
+  const resolver = useRef<((ok: boolean) => void) | null>(null);
+  const ask = useCallback(
+    (next: ConfirmRequest) =>
+      new Promise<boolean>((resolve) => {
+        resolver.current?.(false);
+        resolver.current = resolve;
+        setRequest(next);
+        setOpen(true);
+      }),
+    [],
+  );
+  const answer = useCallback((ok: boolean) => {
+    resolver.current?.(ok);
+    resolver.current = null;
+    setOpen(false);
+  }, []);
+  return [ask, <ConfirmDialog key="confirm" open={open} request={request} onAnswer={answer} />] as const;
+}
+
+function ConfirmDialog({ open, request, onAnswer }: { open: boolean; request: ConfirmRequest | null; onAnswer: (ok: boolean) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const messageId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onAnswer(false);
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onAnswer(false);
+      }}
+      className="confirm"
+    >
+      <div className="confirm__body">
+        <h2 id={titleId}>{request?.title}</h2>
+        <p id={messageId}>{request?.message}</p>
+      </div>
+      <div className="confirm__actions">
+        <Button variant="ghost" onClick={() => onAnswer(false)}>
+          Batal
+        </Button>
+        <Button onClick={() => onAnswer(true)}>{request?.confirmLabel}</Button>
+      </div>
     </dialog>
   );
 }

@@ -147,7 +147,9 @@ export default function LayoutSlideAdmin() {
               <DisplayPreview tv={tv} module={preview.module} focus={preview.focus} />
               <p className="hint">
                 Pratinjau menahan slide {LAYOUT_SLOT_LABELS[previewSlot]} dengan data tersimpan dan tema {tvLabel}; TV tetap
-                memutar urutan biasa. Atur urutan dan lama tayang di <Link href="/admin/playlist">Urutan tampilan</Link>.
+                memutar urutan biasa. Atur urutan dan lama tayang di <Link href="/admin/playlist" className="link">
+                  Urutan tampilan
+                </Link>.
               </p>
               <Button variant="ghost" loading={copying} disabled={!record} onClick={copyToAll}>
                 {!copying && <Copy className="size-4" strokeWidth={1.8} aria-hidden="true" />} Pakai layout ini di semua TV
