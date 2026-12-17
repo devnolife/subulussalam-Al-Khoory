@@ -74,6 +74,14 @@ export function periodLabel(mode: LedgerMode, start: string, short = false): str
 }
 
 /**
+ * Periode terpilih saat tampilan diganti: periode `next` yang memuat awal periode lama. Dari "Semua transaksi" tidak ada
+ * tanggal yang bisa dipakai, jadi kembali ke bawaan (null).
+ */
+export function switchPeriod(from: LedgerMode, next: LedgerMode, chosen: string | null): string | null {
+  return chosen && from !== "all" && chosen !== ALL_START ? periodStart(next, chosen) : null;
+}
+
+/**
  * Periode yang punya transaksi ditambah periode ini (dan periode `keep`, mis. yang sedang dibuka), terbaru dulu.
  * Mode "all" hanya punya satu periode.
  */

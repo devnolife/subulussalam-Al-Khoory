@@ -446,7 +446,9 @@ export default function ImporKasPage() {
               )}
               {skipped.length > 0 && (
                 <details className="item text-sm">
-                  <summary className="cursor-pointer font-semibold text-ink-soft">{skipped.length} baris dilewati (saldo, total, atau nominal 0)</summary>
+                  <summary className="cursor-pointer font-semibold text-ink-soft">
+                    {skipped.length} baris dilewati (saldo, total, nominal 0, atau contoh templat)
+                  </summary>
                   <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto text-ink-muted">
                     {skipped.slice(0, 200).map((i) => (
                       <li key={i.line}>

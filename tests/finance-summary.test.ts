@@ -15,6 +15,7 @@ import {
   periodLabel,
   periodStart,
   rangeLedger,
+  switchPeriod,
   weekLabel,
   weekLedger,
   weekStart,
@@ -219,6 +220,13 @@ describe("buku kas per pekan", () => {
     const [all] = financePeriods(items, "2026-12-16", null, "all");
     const ledger = rangeLedger(items, all.start, periodEnd("all", all.start));
     expect([all.count, ledger.opening, ledger.rows.length, ledger.closing]).toEqual([3, 0, 3, 65000]);
+  });
+
+  it("keeps the chosen period when switching views, but not when leaving the all-time view", () => {
+    expect(switchPeriod("week", "month", "2026-12-14")).toBe("2026-12-01");
+    expect(switchPeriod("month", "week", "2026-12-01")).toBe("2026-11-30");
+    expect(switchPeriod("all", "week", periodStart("all", "2026-12-16"))).toBeNull();
+    expect(switchPeriod("week", "all", null)).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ import {
   rangeLedger,
   shortDate,
   shortStamp,
+  switchPeriod,
   type LedgerMode,
 } from "@/lib/finance-week";
 import { rupiah, witaDateStr } from "@/lib/time";
@@ -89,7 +90,7 @@ export function KasTable({
 
   const changeMode = (next: LedgerMode) => {
     setMode(next);
-    setChosen(chosen ? periodStart(next, chosen) : null);
+    setChosen(switchPeriod(mode, next, chosen));
   };
 
   const filtered = !!(filter.q.trim() || filter.kind || filter.category);
