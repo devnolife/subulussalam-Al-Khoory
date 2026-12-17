@@ -18,6 +18,17 @@ export default function KategoriKasAdmin() {
       listTitle="Daftar kategori"
       addLabel="Tambah kategori"
       defaults={() => ({ name: "", kind: "in", groupName: "", code: "", nameEn: "", ziswaf: "", active: true, sort: 0 })}
+      // Kode akun unik per kategori, jadi salinan tidak membawa kode; nama diberi penanda agar mudah dibedakan.
+      duplicate={(c) => ({
+        name: `${c.name} (salinan)`,
+        kind: c.kind,
+        groupName: c.groupName ?? "",
+        code: "",
+        nameEn: c.nameEn ?? "",
+        ziswaf: c.ziswaf ?? "",
+        active: c.active,
+        sort: c.sort,
+      })}
       fields={[
         { name: "name", label: "Nama kategori", type: "text", required: true, placeholder: "Kotak amal Jumat" },
         {

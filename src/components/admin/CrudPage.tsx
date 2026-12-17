@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
-import { Copy, ListChecks, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, type ImageKind } from "./api";
 import { commitDelete, isPendingDelete, onDeleteRestored, scheduleDelete, undoDelete } from "./pendingDelete";
+import { SelectBar, SelectButton, SelectCheck, useSelection, type Selection } from "./selection";
 import {
   BackLink,
   Button,
@@ -69,12 +70,18 @@ const shorten = (text: string) => (text.length > 56 ? `${text.slice(0, 56).trimE
 const snapshot = (fields: FieldDef[], values: Record<string, unknown>) =>
   JSON.stringify(fields.map((f) => (values[f.name] === null || values[f.name] === undefined ? "" : String(values[f.name]))));
 
-/** Aksi baris untuk `renderList`, sama dengan tombol ubah/hapus di daftar bawaan. */
+/** Aksi baris untuk `renderList`, sama dengan tombol di daftar bawaan. */
 export type ListActions<T> = {
   lookups: Lookups;
   edit: (item: T) => void;
   /** Hapus dengan toast "Urungkan". */
   remove: (item: T) => void;
+  /** Hapus beberapa baris dengan satu toast "Urungkan". */
+  removeMany: (items: T[]) => void;
+  /** Buka form tambah berisi salinan baris. */
+  duplicate: (item: T) => void;
+  /** Mode "Pilih"; tombol Pilih ada di kepala kartu, bilah dan kotak centangnya dirender oleh `renderList`. */
+  selection: Selection;
   /** Nama baris yang sudah dipendekkan, untuk label tombol. */
   label: (item: T) => string;
 };
@@ -145,8 +152,7 @@ export function CrudPage<T extends Row>({
   const [initial, setInitial] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
-  const [selecting, setSelecting] = useState(false);
-  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const selection = useSelection();
   const [ask, confirmDialog] = useConfirm();
   const lookupKey = (lookups ?? []).join(",");
   const addId = useId();
@@ -328,39 +334,19 @@ export function CrudPage<T extends Row>({
   const shown = (items ?? []).filter(matches);
   const upcoming = isPast ? shown.filter((i) => !isPast(i)) : shown;
   const past = isPast ? shown.filter(isPast) : [];
-  // Fitur daftar bawaan; halaman dengan `renderList` (kas, kategori) punya tabel dan pencariannya sendiri.
+  // Daftar bawaan; halaman dengan `renderList` (kas, kategori) menampilkan pencarian dan bilah pilihannya sendiri.
   const defaultList = !renderList;
   const showSearch = defaultList && count > SEARCH_MIN;
-  const selectedItems = (items ?? []).filter((i) => selected.has(i.id));
-  const toggle = (id: number) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const stopSelecting = () => {
-    setSelecting(false);
-    setSelected(new Set());
-  };
-
+  const { selecting } = selection;
   const row = (item: T, pastRow: boolean) => {
     const name = shorten(itemLabel(item));
-    const checked = selected.has(item.id);
+    const checked = selection.selected.has(item.id);
     return (
       <li
         key={item.id}
         className={`item flex h-full gap-3 ${renderLead ? "items-center" : "items-start"}${pastRow ? " is-past" : ""}${checked ? " is-selected" : ""}`}
       >
-        {selecting && (
-          <input
-            type="checkbox"
-            className="item__check"
-            checked={checked}
-            onChange={() => toggle(item.id)}
-            aria-label={`Pilih ${name}`}
-          />
-        )}
+        <SelectCheck selection={selection} id={item.id} label={name} />
         {renderLead?.(item)}
         <div className="min-w-0 flex-1">{renderItem?.(item, lookupData)}</div>
         {!selecting && (
@@ -394,18 +380,14 @@ export function CrudPage<T extends Row>({
           aside={
             <>
               {items && <span className="muted">{count} item</span>}
-              {defaultList && count > 1 && !selecting && (
-                <Button variant="ghost" onClick={() => setSelecting(true)}>
-                  <ListChecks className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> Pilih
-                </Button>
-              )}
+              {count > 1 && <SelectButton selection={selection} />}
               <Button id={addId} onClick={() => edit(defaults())}>
                 <Plus className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> {addLabel}
               </Button>
             </>
           }
         >
-          {(showSearch || selecting) && (
+          {(showSearch || (defaultList && selecting)) && (
             <div className="crud-tools">
               {showSearch && (
                 <label className="search-box">
@@ -419,36 +401,7 @@ export function CrudPage<T extends Row>({
                   />
                 </label>
               )}
-              {selecting && (
-                <div className="crud-select" role="region" aria-label="Pilihan data">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setSelected(selected.size === shown.length && shown.length > 0 ? new Set() : new Set(shown.map((i) => i.id)))
-                    }
-                  >
-                    {selected.size === shown.length && shown.length > 0 ? "Lepas semua" : "Pilih semua"}
-                  </Button>
-                  <span className="muted" role="status">
-                    {selected.size} dipilih
-                  </span>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    disabled={!selected.size}
-                    onClick={() => {
-                      removeMany(selectedItems);
-                      stopSelecting();
-                    }}
-                  >
-                    <Trash2 className="size-4" strokeWidth={1.8} aria-hidden="true" /> Hapus {selected.size || ""}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={stopSelecting}>
-                    Selesai
-                  </Button>
-                </div>
-              )}
+              {defaultList && <SelectBar selection={selection} items={shown} onDelete={removeMany} />}
             </div>
           )}
           {!items ? (
@@ -464,6 +417,9 @@ export function CrudPage<T extends Row>({
               lookups: lookupData,
               edit: (item) => edit({ ...item }),
               remove,
+              removeMany,
+              duplicate: copy,
+              selection,
               label: (item) => shorten(itemLabel(item)),
             })
           ) : shown.length === 0 ? (

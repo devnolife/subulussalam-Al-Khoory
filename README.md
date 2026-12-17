@@ -171,11 +171,11 @@ Panel menyesuaikan lebar layar. Di HP dan tablet, empat menu utama ada di bagian
 
 Menghapus data konten atau kas tidak meminta konfirmasi: baris langsung hilang dan toast **Urungkan** muncul selama 6 detik. Data baru benar-benar dihapus, dan layar TV baru berubah, setelah toast itu hilang. Bila halaman ditutup lebih dulu, penghapusan tetap dijalankan.
 
-Di halaman konten (pengumuman, kajian, pembicara, petugas Jumat dan tarawih, sholat Ied, pengurus, ayat, poster):
+Di halaman konten (pengumuman, kajian, pembicara, petugas Jumat dan tarawih, sholat Ied, pengurus, ayat, poster), serta Kas dan Kategori kas:
 
-- **Pilih** di kepala daftar memunculkan kotak centang untuk menghapus beberapa data sekaligus, dengan satu tombol **Urungkan**.
-- Tombol **Duplikat** pada tiap baris membuka form tambah berisi salinannya. Salinan petugas Jumat otomatis jatuh sepekan kemudian, dan salinan petugas tarawih pada malam berikutnya.
-- Daftar dengan lebih dari 5 data punya kotak cari.
+- **Pilih** di kepala daftar memunculkan kotak centang untuk menghapus beberapa data sekaligus, dengan satu tombol **Urungkan**. Di tabel Kas dan Kategori, kotak centang menggantikan nomor baris; "Pilih semua" hanya memilih baris yang sedang tampil (sesuai periode dan saringan).
+- Tombol **Duplikat** pada tiap baris membuka form tambah berisi salinannya. Salinan petugas Jumat otomatis jatuh sepekan kemudian, salinan petugas tarawih pada malam berikutnya, salinan transaksi kas bertanggal hari ini, dan salinan kategori bernama "… (salinan)" tanpa kode.
+- Daftar konten dengan lebih dari 5 data punya kotak cari; tabel Kategori kas selalu punya kotak cari (nama, kode, master kategori).
 - Isian wajib bertanda bintang merah dan dicek sebelum disimpan.
 
 Menutup form yang isinya sudah diubah menanyakan "Buang perubahan?" lebih dulu.

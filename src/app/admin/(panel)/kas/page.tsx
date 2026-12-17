@@ -77,6 +77,16 @@ export default function KasAdmin() {
       lookups={["finance_categories"]}
       defaults={() => ({ date: today(), kind: "in", categoryId: "", amount: "", description: "", donor: "", showDonor: false })}
       formTitle={(r, isNew) => `${isNew ? "Catat" : "Ubah"} ${r.kind === "out" ? "pengeluaran" : "pemasukan"}`}
+      // Transaksi berulang (listrik, insentif khatib): salinan bertanggal hari ini.
+      duplicate={(e) => ({
+        date: today(),
+        kind: e.kind,
+        categoryId: e.categoryId ?? "",
+        amount: String(e.amount),
+        description: e.description,
+        donor: e.donor,
+        showDonor: e.showDonor,
+      })}
       // Mencatat banyak kuitansi berturut-turut: tanggal, jenis, dan kategori tetap; nominal dan lainnya dikosongkan.
       saveAgain={{
         label: "Simpan & catat lagi",

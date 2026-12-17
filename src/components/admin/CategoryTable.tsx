@@ -1,8 +1,10 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Copy, Pencil, Search, Trash2 } from "lucide-react";
 import type { ListActions } from "./CrudPage";
-import { Button, Pill } from "./ui";
+import { SelectBar, SelectCheck } from "./selection";
+import { Button, Pill, TextInput } from "./ui";
 import { shortStamp } from "@/lib/finance-week";
 import { ZISWAF_LABELS, type FinanceCategory } from "@/lib/types";
 
@@ -18,11 +20,35 @@ const KINDS = [
  * biaya. Kode dan nama di depan agar tetap terbaca di layar sempit; tombol ubah dan hapus menempel di kanan.
  */
 export function CategoryTable({ items, actions }: { items: FinanceCategory[]; actions: ListActions<FinanceCategory> }) {
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = items.filter((c) =>
+    words.every((w) => [c.name, c.code, c.nameEn, c.groupName].filter(Boolean).join(" ").toLowerCase().includes(w)),
+  );
+  const { selection } = actions;
   return (
     <div className="flex flex-col gap-5">
+      <div className="crud-tools !mb-0">
+        <label className="search-box">
+          <Search className="size-4" strokeWidth={1.8} aria-hidden="true" />
+          <TextInput
+            type="search"
+            aria-label="Cari kategori"
+            placeholder="Cari nama, kode, atau master kategori…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <SelectBar selection={selection} items={shown} onDelete={actions.removeMany} />
+      </div>
+      {words.length > 0 && (
+        <p className="hint" role="status">
+          {shown.length} dari {items.length} kategori cocok.
+        </p>
+      )}
       <p className="hint">Geser tabel ke samping untuk melihat semua kolom. Tombol ubah dan hapus selalu ada di kanan.</p>
       {KINDS.map(({ kind, title, empty }) => {
-        const rows = items.filter((c) => c.kind === kind);
+        const rows = shown.filter((c) => c.kind === kind);
         return (
           <section key={kind} className="flex flex-col gap-2">
             <h3 className="section-label">
@@ -54,15 +80,17 @@ export function CategoryTable({ items, actions }: { items: FinanceCategory[]; ac
                   {rows.length === 0 ? (
                     <tr>
                       <td colSpan={12} className="kas-table__empty">
-                        {empty}
+                        {words.length ? "Tidak ada kategori yang cocok." : empty}
                       </td>
                     </tr>
                   ) : (
                     rows.map((c, i) => {
                       const name = actions.label(c);
                       return (
-                        <tr key={c.id}>
-                          <td className="is-num">{i + 1}</td>
+                        <tr key={c.id} className={selection.selected.has(c.id) ? "is-selected" : undefined}>
+                          <td className="is-num">
+                            {selection.selecting ? <SelectCheck selection={selection} id={c.id} label={name} /> : i + 1}
+                          </td>
                           <td className="is-nowrap tabular-nums">{c.code || dash}</td>
                           <td className="is-text font-semibold">{c.name}</td>
                           <td className="is-text">{c.nameEn || dash}</td>
@@ -77,6 +105,16 @@ export function CategoryTable({ items, actions }: { items: FinanceCategory[]; ac
                             <span className="flex gap-1.5">
                               <Button variant="ghost" size="sm" icon onClick={() => actions.edit(c)} aria-label={`Ubah ${name}`} title="Ubah">
                                 <Pencil className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                icon
+                                onClick={() => actions.duplicate(c)}
+                                aria-label={`Duplikat ${name}`}
+                                title="Duplikat"
+                              >
+                                <Copy className="size-4" strokeWidth={1.8} aria-hidden="true" />
                               </Button>
                               <Button
                                 variant="danger"

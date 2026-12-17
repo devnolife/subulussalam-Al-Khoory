@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Pencil, Search, Trash2, X } from "lucide-react";
 import type { ListActions } from "./CrudPage";
+import { SelectBar, SelectCheck } from "./selection";
 import { Button, Select, TextInput } from "./ui";
 import { categoryLabel, categoryOptions } from "@/lib/finance-categories";
 import {
@@ -83,6 +84,7 @@ export function KasTable({
   const ledger = rangeLedger(items, period.start, periodEnd(mode, period.start));
   const categoryOf = new Map(categories.map((c) => [c.id, c]));
   const unit = UNIT[mode];
+  const { selecting } = actions.selection;
   const periodName = mode === "all" ? "semua waktu" : `${unit} ${period.label}`;
 
   const changeMode = (next: LedgerMode) => {
@@ -140,6 +142,9 @@ export function KasTable({
       <span className="flex gap-1.5">
         <Button variant="ghost" size="sm" icon onClick={() => actions.edit(item)} aria-label={`Ubah ${name}`} title="Ubah">
           <Pencil className="size-4" strokeWidth={1.8} aria-hidden="true" />
+        </Button>
+        <Button variant="ghost" size="sm" icon onClick={() => actions.duplicate(item)} aria-label={`Duplikat ${name}`} title="Duplikat">
+          <Copy className="size-4" strokeWidth={1.8} aria-hidden="true" />
         </Button>
         <Button variant="danger" size="sm" icon onClick={() => actions.remove(item)} aria-label={`Hapus ${name}`} title="Hapus">
           <Trash2 className="size-4" strokeWidth={1.8} aria-hidden="true" />
@@ -246,6 +251,7 @@ export function KasTable({
           : `${ledger.rows.length} transaksi pada ${periodName}.`}
         {filtered && mode !== "all" && " Pilih “Semua transaksi” untuk mencari di semua periode."}
       </p>
+      <SelectBar selection={actions.selection} items={rows.map((r) => r.item)} onDelete={actions.removeMany} />
 
       <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {stats.map((s) => (
@@ -309,8 +315,10 @@ export function KasTable({
               rows.map(({ item, no, in: masuk, out: keluar, balance }) => {
                 const category = item.categoryId ? categoryOf.get(item.categoryId) : undefined;
                 return (
-                  <tr key={item.id}>
-                    <td className="is-num">{no}</td>
+                  <tr key={item.id} className={actions.selection.selected.has(item.id) ? "is-selected" : undefined}>
+                    <td className="is-num">
+                      {selecting ? <SelectCheck selection={actions.selection} id={item.id} label={actions.label(item)} /> : no}
+                    </td>
                     <td className="is-nowrap tabular-nums">{category?.code || dash}</td>
                     <td className="is-nowrap">{shortDate(item.date)}</td>
                     <td className="is-text">{categoryCell(item)}</td>
@@ -364,7 +372,8 @@ export function KasTable({
             const category = item.categoryId ? categoryOf.get(item.categoryId) : undefined;
             const extra = [item.description, item.kind === "in" && item.donor ? item.donor : ""].filter(Boolean).join(" · ");
             return (
-              <li key={item.id} className="kas-card">
+              <li key={item.id} className={`kas-card${actions.selection.selected.has(item.id) ? " is-selected" : ""}`}>
+                <SelectCheck selection={actions.selection} id={item.id} label={actions.label(item)} />
                 <div className="kas-card__main">
                   <span className="kas-card__meta">
                     #{no} · {shortDate(item.date)}

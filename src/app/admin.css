@@ -1666,6 +1666,17 @@
     }
   }
 
+  /* Baris terpilih (mode "Pilih"); kotak centang menggantikan nomor baris. */
+  .adm .kas-table tbody tr.is-selected > *,
+  .adm .kas-card.is-selected {
+    background: #fff5df;
+  }
+
+  .adm .kas-table td.is-num .item__check {
+    margin: 0;
+    vertical-align: middle;
+  }
+
   /* Di HP tombol aksi ditumpuk agar kolom yang menempel tidak menutupi isi tabel. */
   @media (max-width: 640px) {
     .adm .kas-table .col-act {
