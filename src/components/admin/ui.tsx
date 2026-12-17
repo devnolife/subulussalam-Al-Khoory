@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { ChevronLeft, ImagePlus, X } from "lucide-react";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { ChevronLeft, ImagePlus, Search, X } from "lucide-react";
 import { initials } from "@/components/display/ui";
 import { uploadImage, type ImageKind } from "./api";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./classes";
@@ -129,6 +129,55 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`input ${props.className ?? ""}`} />;
 }
 
+const groupDigits = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+/**
+ * Isian rupiah dengan pemisah ribuan titik saat mengetik ("1500000" tampil "1.500.000"). `value` dan `onChange`
+ * memakai angka polos tanpa titik; posisi kursor dijaga agar tidak melompat ke akhir saat titik bertambah.
+ */
+export function MoneyInput({
+  value,
+  onChange,
+  ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
+  value: string;
+  onChange: (digits: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  /** Jumlah digit di kiri kursor sesudah ketikan terakhir, untuk mengembalikan kursor setelah titik diatur ulang. */
+  const caret = useRef<number | null>(null);
+  const digits = value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  const shown = groupDigits(digits);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (caret.current === null || !el || document.activeElement !== el) return;
+    let left = caret.current;
+    caret.current = null;
+    let pos = 0;
+    while (pos < shown.length && left > 0) {
+      if (/\d/.test(shown[pos])) left--;
+      pos++;
+    }
+    el.setSelectionRange(pos, pos);
+  });
+  return (
+    <input
+      {...props}
+      ref={ref}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      value={shown}
+      onChange={(e) => {
+        const raw = e.target.value;
+        caret.current = raw.slice(0, e.target.selectionStart ?? raw.length).replace(/\D/g, "").length;
+        onChange(raw.replace(/\D/g, ""));
+      }}
+      className={`input tabular-nums ${props.className ?? ""}`}
+    />
+  );
+}
+
 export function FormError({ message }: { message: string }) {
   return message ? (
     <p role="alert" className="notice notice--danger">
@@ -141,14 +190,92 @@ export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return <textarea rows={3} {...props} className={`input ${props.className ?? ""}`} />;
 }
 
-export function Select({ options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string; label: string }[] }) {
+type SelectOption = { value: string; label: string; group?: string };
+
+/**
+ * Select dengan kotak cari di atasnya untuk pilihan yang panjang. Mengetik menyaring pilihan (nama, kode, kelompok);
+ * bila pilihan saat ini tidak cocok, pilihan cocok pertama langsung dipilih. Pilihan bernilai kosong selalu ada.
+ */
+export function SearchSelect({
+  value,
+  onChange,
+  options,
+  placeholder = "Ketik untuk mencari…",
+  ...props
+}: Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & {
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+}) {
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (o: SelectOption) => words.every((w) => `${o.label} ${o.group ?? ""}`.toLowerCase().includes(w));
+  const matches = words.length ? options.filter((o) => o.value !== "" && hit(o)) : options;
+  const shown = words.length ? options.filter((o) => o.value === "" || o.value === value || hit(o)) : options;
+  const label = props["aria-label"] ?? "pilihan";
+  return (
+    <span className="search-select">
+      <span className="search-box">
+        <Search className="size-4" strokeWidth={1.8} aria-hidden="true" />
+        <input
+          type="search"
+          className="input"
+          value={q}
+          placeholder={placeholder}
+          aria-label={`Cari ${label}`}
+          onChange={(e) => {
+            const next = e.target.value;
+            setQ(next);
+            const nextWords = next.toLowerCase().split(/\s+/).filter(Boolean);
+            const first = options.find(
+              (o) => o.value !== "" && nextWords.every((w) => `${o.label} ${o.group ?? ""}`.toLowerCase().includes(w)),
+            );
+            const current = options.find((o) => o.value === value);
+            const currentHit = current && current.value !== "" && nextWords.every((w) => `${current.label} ${current.group ?? ""}`.toLowerCase().includes(w));
+            if (nextWords.length && first && !currentHit) onChange(first.value);
+          }}
+          // Enter di kotak cari tidak mengirim form.
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
+        />
+      </span>
+      <Select {...props} value={value} onChange={(e) => onChange(e.target.value)} options={shown} />
+      {words.length > 0 && (
+        <span className="hint" role="status">
+          {matches.length ? `${matches.length} pilihan cocok` : "Tidak ada pilihan yang cocok"}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Pilihan dengan `group` yang sama dan berurutan dibungkus satu `<optgroup>`; tanpa `group` tampil di luar kelompok. */
+export function Select({ options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: SelectOption[] }) {
+  const blocks: { group?: string; options: SelectOption[] }[] = [];
+  for (const o of options) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.group === o.group) last.options.push(o);
+    else blocks.push({ group: o.group, options: [o] });
+  }
+  const render = (list: SelectOption[]) =>
+    list.map((o) => (
+      <option key={o.value} value={o.value}>
+        {o.label}
+      </option>
+    ));
   return (
     <select {...props} className={`input ${props.className ?? ""}`}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
+      {blocks.map((b, i) =>
+        b.group ? (
+          <optgroup key={`${b.group}-${i}`} label={b.group}>
+            {render(b.options)}
+          </optgroup>
+        ) : (
+          <Fragment key={`_${i}`}>{render(b.options)}</Fragment>
+        ),
+      )}
     </select>
   );
 }

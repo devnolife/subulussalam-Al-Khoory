@@ -47,7 +47,7 @@ export const MODULE_TYPES = [
 export type ModuleType = (typeof MODULE_TYPES)[number];
 export const MODULE_LABELS: Record<ModuleType, string> = {
   beranda: "Beranda (foto & jadwal)",
-  kabah: "Live Ka'bah",
+  kabah: "Live TV",
   slides: "Slide Poster",
   kajian: "Jadwal Kajian",
   jumat: "Imam & Khatib Jumat",
@@ -63,7 +63,7 @@ export const MODULE_LABELS: Record<ModuleType, string> = {
 
 export type PlaylistItem = {
   id: number;
-  /** Layar TV pemilik urutan ini (1–3). */
+  /** Layar TV pemilik urutan ini (1–4). */
   displayId?: number;
   type: ModuleType;
   durationSec: number;
@@ -72,8 +72,8 @@ export type PlaylistItem = {
   pinned: boolean;
 };
 
-/** Layar TV yang bisa diatur terpisah: /display/1, /display/2, /display/3. */
-export const DISPLAY_IDS = [1, 2, 3] as const;
+/** Layar TV yang bisa diatur terpisah: /display/1 sampai /display/4. */
+export const DISPLAY_IDS = [1, 2, 3, 4] as const;
 export type DisplayId = (typeof DISPLAY_IDS)[number];
 
 export function parseDisplayId(value: unknown): DisplayId | null {
@@ -96,7 +96,7 @@ export const DISPLAY_THEME_LABELS: Record<DisplayTheme, string> = {
 export const CAMERA_MODES = ["replace", "focus", "off"] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
 export const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
-  replace: "Gantikan Live Ka'bah",
+  replace: "Gantikan Live TV",
   focus: "Tampilkan terus selama siaran",
   off: "Jangan tampilkan kamera",
 };
@@ -250,6 +250,16 @@ export type FinanceCategory = {
   ziswaf: ZiswafKind | null;
   active: boolean;
   sort: number;
+  /** Kode akun dan kelompok ("Master Kategori") dari master data keuangan, mis. "4901012" dan "Iuran". */
+  code?: string;
+  groupName?: string;
+  /** Nama dalam bahasa Inggris (kolom "Name" di master data). */
+  nameEn?: string;
+  /** Pembuat dan pengubah terakhir beserta waktunya (ISO); kosong/null untuk kategori bawaan. */
+  createdBy?: string;
+  createdAt?: string | null;
+  updatedBy?: string;
+  updatedAt?: string | null;
 };
 
 export type FinanceEntry = {
@@ -265,6 +275,12 @@ export type FinanceEntry = {
   showDonor: boolean;
   /** Kunci baris hasil impor CSV/Excel; null untuk transaksi yang dicatat manual. */
   externalRef?: string | null;
+  /** Nama pengguna yang mencatat dan waktunya (ISO); kosong/null untuk data lama tanpa riwayat. */
+  createdBy?: string;
+  createdAt?: string | null;
+  /** Pengubah terakhir dan waktunya; kosong/null bila belum pernah diubah. */
+  updatedBy?: string;
+  updatedAt?: string | null;
 };
 
 export type Verse = {
@@ -305,7 +321,7 @@ export type HijriMonthStart = { year: number; month: number; start: string };
 /** Awal bulan Hijriah dari KHGT Muhammadiyah yang tersimpan di server; `updatedAt` null = belum pernah tersambung. */
 export type KhgtCalendar = { months: HijriMonthStart[]; updatedAt: number | null };
 
-/** Satu link YouTube di giliran Live Ka'bah; `title` kosong = siaran Ka'bah dengan judul dan lencana LIVE bawaan. */
+/** Satu link YouTube di giliran Live TV; `title` kosong = siaran Ka'bah dengan judul dan lencana LIVE bawaan. */
 export type KabahLink = { url: string; title: string };
 
 export type Settings = {
@@ -328,6 +344,11 @@ export type Settings = {
     backupUrl?: string;
   };
   qris: { image: string | null; bankName: string; accountNo: string; accountName: string; note: string };
+  /**
+   * Hari besar Islam yang disembunyikan dari layar (kunci di `ISLAMIC_DAYS`). Disimpan sebagai daftar yang disembunyikan
+   * agar hari besar yang ditambahkan kelak langsung tampil.
+   */
+  islamicDays: { hidden: string[] };
   emergency: { active: boolean; text: string };
   manualPrayer: { prayer: FardhKey | null; startedAt: number | null };
   /** Tampilan panel pengurus, login, portal, dan simulasi (bukan layar TV). */
@@ -348,8 +369,11 @@ export type FinanceSummary = {
   balance: number;
   monthIn: number;
   monthOut: number;
+  /** Bulan laporan "YYYY-MM" (WITA): monthIn, monthOut, categories, dan rincian slide kas memakai bulan ini. */
+  month: string;
   monthLabel: string;
   year: number;
+  /** Enam transaksi terbaru dari semua bulan (bukan hanya bulan laporan), terbaru dulu. */
   recent: FinanceRecent[];
   /** Total per kategori bulan ini, terbesar dulu. */
   categories: { name: string; kind: "in" | "out"; amount: number }[];
@@ -393,7 +417,7 @@ export type DisplayState = {
   prayer: { today: DayTimes; tomorrow: DayTimes };
   weather: Weather;
   serverTime: number;
-  /** ID video siaran langsung untuk link channel di Live Ka'bah yang sedang live, dengan kunci ID/nama channel. */
+  /** ID video siaran langsung untuk link channel di Live TV yang sedang live, dengan kunci ID/nama channel. */
   kabahLive?: Record<string, string>;
   version: number;
 };

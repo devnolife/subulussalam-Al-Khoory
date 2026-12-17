@@ -3229,7 +3229,7 @@
   border-radius: 22px;
 }
 
-/* Siaran video (Live Ka'bah, kamera masjid) di dalam bingkai emas. */
+/* Siaran video (Live TV, kamera masjid) di dalam bingkai emas. */
 .tv .video__frame {
   position: relative;
 }
@@ -3990,7 +3990,7 @@
   font-weight: 500;
 }
 
-/* Live Ka'bah / kamera: lebar penuh dan mihrab. */
+/* Live TV / kamera: lebar penuh dan mihrab. */
 .tv .video--penuh .video__frame {
   /* Di layar sangat lebar, tinggi panel yang membatasi. */
   width: min(100%, calc((795px + var(--extra-h, 0px)) * 16 / 9));

@@ -103,7 +103,8 @@ const MATCH_BY: Partial<Record<SnapshotTable, string[]>> = {
   playlist_items: ["display_id", "type"],
   prayer_cache: ["date"],
 };
-const IGNORED_WHEN_MATCHING = ["sort", "active"];
+/** Kolom urutan, status, dan jejak pembuat/pengubah tidak menentukan apakah dua baris adalah data yang sama. */
+const IGNORED_WHEN_MATCHING = ["sort", "active", "created_by", "created_at", "updated_by", "updated_at"];
 
 /**
  * Tambahkan baris snapshot yang belum ada ke database yang sudah dipakai, tanpa mengubah atau menghapus baris yang ada.

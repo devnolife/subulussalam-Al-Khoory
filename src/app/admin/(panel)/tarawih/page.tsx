@@ -6,7 +6,7 @@ import { DateBox } from "@/components/admin/DateBox";
 import { ExportButton, ToolBar } from "@/components/admin/share";
 import { linkSpeaker, speakerName, speakerOptions } from "@/components/admin/speakers";
 import { WEEKDAYS, weekdayOf } from "@/lib/kajian";
-import { formatDateStr, witaDateStr } from "@/lib/time";
+import { addDays, formatDateStr, witaDateStr } from "@/lib/time";
 import type { Tarawih } from "@/lib/types";
 
 export default function TarawihAdmin() {
@@ -21,8 +21,10 @@ export default function TarawihAdmin() {
       addLabel="Tambah jadwal"
       lookups={["speakers"]}
       defaults={() => ({ date: today, imam: "", speakerId: "", speaker: "", theme: "" })}
+      // Salinan untuk malam berikutnya, tema ceramah dikosongkan.
+      duplicate={(t) => ({ date: addDays(t.date, 1), imam: t.imam, speakerId: t.speakerId ?? "", speaker: t.speaker, theme: "" })}
       fields={[
-        { name: "date", label: "Tanggal", type: "date" },
+        { name: "date", label: "Tanggal", type: "date", required: true },
         { name: "imam", label: "Imam", type: "text" },
         { name: "speakerId", label: "Penceramah", type: "select", options: speakerOptions("speakerId") },
         { name: "speaker", label: "Nama penceramah", type: "text", show: (r) => !r.speakerId, placeholder: "Ustadz ..." },

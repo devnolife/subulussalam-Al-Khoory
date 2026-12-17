@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { DisplayState } from "@/lib/types";
 import { rupiah } from "@/lib/time";
+import { reportRows } from "@/lib/finance-summary";
 import { Arch, FitText, Frame, Medallion, OrnamentRule } from "./ornaments";
 
 type Finance = DisplayState["finance"];
@@ -12,15 +13,11 @@ type FinRow = { name: string; amount: number };
 /** Rupiah dengan tanda minus di depan untuk saldo defisit. */
 const rp = (n: number) => (n < 0 ? `-${rupiah(-n)}` : rupiah(n));
 
-/** Rincian per kategori bulan ini, terbesar dulu; bila belum ada, pakai transaksi terakhir. */
-function finRows(f: Finance, kind: Kind): FinRow[] {
-  const k = kind === "masuk" ? "in" : "out";
-  const categories = f.categories.filter((c) => c.kind === k);
-  if (categories.length) return categories.map((c) => ({ name: c.name, amount: c.amount }));
-  return f.recent
-    .filter((r) => r.kind === k)
-    .map((r) => ({ name: r.description || r.category || (kind === "masuk" ? "Pemasukan" : "Pengeluaran"), amount: r.amount }));
-}
+/** Rincian bulan laporan; lihat reportRows. */
+const finRows = (f: Finance, kind: Kind): FinRow[] => reportRows(f, kind === "masuk" ? "in" : "out");
+
+/** Kolom kosong menyebut jenisnya; periode bulannya sudah tertulis di judul slide. */
+const emptyText = (kind: Kind) => (kind === "masuk" ? "Belum ada pemasukan bulan ini" : "Belum ada pengeluaran bulan ini");
 
 function FinArrow({ kind }: { kind: Kind }) {
   const Arrow = kind === "masuk" ? ArrowUp : ArrowDown;
@@ -70,7 +67,7 @@ function FinList({ title, kind, total, rows, bar }: { title: string; kind: Kind;
           ))}
         </ol>
       ) : (
-        <p className="fin-list__empty">Belum ada transaksi</p>
+        <p className="fin-list__empty">{emptyText(kind)}</p>
       )}
     </section>
   );
@@ -219,7 +216,7 @@ function FinBook({ title, kind, total, rows }: { title: string; kind: Kind; tota
           ))}
         </ol>
       ) : (
-        <p className="fin-list__empty">Belum ada transaksi</p>
+        <p className="fin-list__empty">{emptyText(kind)}</p>
       )}
       <div className="fin-book__sum">
         <span>Jumlah {title}</span>

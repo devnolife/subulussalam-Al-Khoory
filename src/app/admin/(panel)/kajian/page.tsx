@@ -79,7 +79,7 @@ export default function KajianAdmin() {
         sort: 0,
       })}
       fields={[
-        { name: "title", label: "Judul / tema kajian", type: "text", placeholder: "Kajian Tafsir Al-Qur'an" },
+        { name: "title", label: "Judul / tema kajian", type: "text", required: true, placeholder: "Kajian Tafsir Al-Qur'an" },
         {
           name: "speakerId",
           label: "Pemateri",

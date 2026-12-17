@@ -1,0 +1,105 @@
+"use client";
+
+import { Pencil, Trash2 } from "lucide-react";
+import type { ListActions } from "./CrudPage";
+import { Button, Pill } from "./ui";
+import { shortStamp } from "@/lib/finance-week";
+import { ZISWAF_LABELS, type FinanceCategory } from "@/lib/types";
+
+const dash = <span className="is-muted">—</span>;
+
+const KINDS = [
+  { kind: "in", title: "Kategori pendapatan", empty: "Belum ada kategori pemasukan." },
+  { kind: "out", title: "Kategori biaya", empty: "Belum ada kategori pengeluaran." },
+] as const;
+
+/**
+ * Kategori kas dalam tabel berkolom seperti Excel Master Data Keuangan (tanpa kolom Lembaga), dipisah pendapatan dan
+ * biaya. Kode dan nama di depan agar tetap terbaca di layar sempit; tombol ubah dan hapus menempel di kanan.
+ */
+export function CategoryTable({ items, actions }: { items: FinanceCategory[]; actions: ListActions<FinanceCategory> }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="hint">Geser tabel ke samping untuk melihat semua kolom. Tombol ubah dan hapus selalu ada di kanan.</p>
+      {KINDS.map(({ kind, title, empty }) => {
+        const rows = items.filter((c) => c.kind === kind);
+        return (
+          <section key={kind} className="flex flex-col gap-2">
+            <h3 className="section-label">
+              {title} · {rows.length}
+            </h3>
+            <div className="table-scroll" role="region" aria-label={title} tabIndex={0}>
+              <table className="kas-table">
+                <thead>
+                  <tr>
+                    <th scope="col" className="is-num">
+                      No
+                    </th>
+                    <th scope="col">Kode</th>
+                    <th scope="col">Nama</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Master Kategori</th>
+                    <th scope="col">ZISWAF</th>
+                    <th scope="col">Aktif</th>
+                    <th scope="col">Nama Pembuat</th>
+                    <th scope="col">Tanggal Dibuat</th>
+                    <th scope="col">Nama Pengubah</th>
+                    <th scope="col">Tanggal Diubah</th>
+                    <th scope="col" className="col-act">
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={12} className="kas-table__empty">
+                        {empty}
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((c, i) => {
+                      const name = actions.label(c);
+                      return (
+                        <tr key={c.id}>
+                          <td className="is-num">{i + 1}</td>
+                          <td className="is-nowrap tabular-nums">{c.code || dash}</td>
+                          <td className="is-text font-semibold">{c.name}</td>
+                          <td className="is-text">{c.nameEn || dash}</td>
+                          <td className="is-text">{c.groupName || dash}</td>
+                          <td className="is-nowrap">{c.ziswaf ? ZISWAF_LABELS[c.ziswaf] : dash}</td>
+                          <td className="is-nowrap">{c.active ? "Ya" : <Pill tone="past">Nonaktif</Pill>}</td>
+                          <td className="is-nowrap">{c.createdBy || dash}</td>
+                          <td className="is-nowrap">{c.createdAt ? shortStamp(c.createdAt) : dash}</td>
+                          <td className="is-nowrap">{c.updatedBy || dash}</td>
+                          <td className="is-nowrap">{c.updatedAt ? shortStamp(c.updatedAt) : dash}</td>
+                          <td className="col-act">
+                            <span className="flex gap-1.5">
+                              <Button variant="ghost" size="sm" icon onClick={() => actions.edit(c)} aria-label={`Ubah ${name}`} title="Ubah">
+                                <Pencil className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                              </Button>
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                icon
+                                onClick={() => actions.remove(c)}
+                                aria-label={`Hapus ${name}`}
+                                title="Hapus"
+                              >
+                                <Trash2 className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                              </Button>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

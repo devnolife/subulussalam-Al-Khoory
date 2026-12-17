@@ -7,6 +7,19 @@ import {
   summarizeFinance,
   type FinanceRow,
 } from "../src/lib/finance-summary";
+import { categoryOptions } from "../src/lib/finance-categories";
+import {
+  financePeriods,
+  financeWeeks,
+  periodEnd,
+  periodLabel,
+  periodStart,
+  rangeLedger,
+  weekLabel,
+  weekLedger,
+  weekStart,
+} from "../src/lib/finance-week";
+import type { FinanceCategory } from "../src/lib/types";
 
 let nextId = 1;
 const row = (r: Partial<FinanceRow> & Pick<FinanceRow, "date" | "kind" | "amount">): FinanceRow => ({
@@ -144,5 +157,99 @@ describe("grafik kas bulanan", () => {
   it("memuat transaksi sejak awal bulan terlama", () => {
     expect(monthlySeriesStart("2026-02-14")).toBe("2025-09-01");
     expect(monthlySeriesStart("2026-12-31", 3)).toBe("2026-10-01");
+  });
+});
+
+describe("buku kas per pekan", () => {
+  const tx = (id: number, date: string, kind: "in" | "out", amount: number) => ({ id, date, kind, amount });
+
+  it("starts weeks on Monday, across month and year boundaries", () => {
+    expect(weekStart("2026-12-14")).toBe("2026-12-14"); // Senin
+    expect(weekStart("2026-12-20")).toBe("2026-12-14"); // Ahad
+    expect(weekStart("2027-01-01")).toBe("2026-12-28");
+    expect(weekLabel("2026-12-14")).toBe("14–20 Desember 2026");
+    expect(weekLabel("2026-11-30")).toBe("30 November – 6 Desember 2026");
+    expect(weekLabel("2026-12-28")).toBe("28 Desember 2026 – 3 Januari 2027");
+    expect(weekLabel("2026-11-30", true)).toBe("30 Nov – 6 Des 2026");
+  });
+
+  it("lists weeks with transactions plus the current week, newest first", () => {
+    const weeks = financeWeeks([tx(1, "2026-11-27", "in", 1), tx(2, "2026-11-28", "out", 1), tx(3, "2026-12-02", "in", 1)], "2026-12-15");
+    expect(weeks.map((w) => [w.start, w.count, w.current])).toEqual([
+      ["2026-12-14", 0, true],
+      ["2026-11-30", 1, false],
+      ["2026-11-23", 2, false],
+    ]);
+    expect(financeWeeks([], "2026-12-15", "2026-11-04").map((w) => [w.start, w.count])).toEqual([
+      ["2026-12-14", 0],
+      ["2026-11-02", 0],
+    ]);
+  });
+
+  it("carries the balance before the week and runs it through the week in date order", () => {
+    const items = [
+      tx(5, "2026-12-16", "out", 30000),
+      tx(1, "2026-12-01", "in", 100000),
+      tx(4, "2026-12-14", "in", 50000),
+      tx(6, "2026-12-21", "in", 999000), // pekan berikutnya: tidak ikut
+    ];
+    const ledger = weekLedger(items, "2026-12-14");
+    expect(ledger.opening).toBe(100000);
+    expect(ledger.rows.map((r) => [r.no, r.item.id, r.in, r.out, r.balance])).toEqual([
+      [1, 4, 50000, 0, 150000],
+      [2, 5, 0, 30000, 120000],
+    ]);
+    expect([ledger.totalIn, ledger.totalOut, ledger.closing]).toEqual([50000, 30000, 120000]);
+  });
+
+  it("builds monthly and all-time ledgers", () => {
+    expect([periodStart("month", "2026-02-17"), periodEnd("month", "2026-02-01"), periodEnd("month", "2028-02-01")]).toEqual([
+      "2026-02-01",
+      "2026-02-28",
+      "2028-02-29",
+    ]);
+    expect(periodLabel("month", "2026-12-01")).toBe("Desember 2026");
+    const items = [tx(1, "2026-11-30", "in", 100000), tx(2, "2026-12-01", "out", 40000), tx(3, "2026-12-31", "in", 5000)];
+    expect(financePeriods(items, "2026-12-16", null, "month").map((p) => [p.start, p.count, p.current])).toEqual([
+      ["2026-12-01", 2, true],
+      ["2026-11-01", 1, false],
+    ]);
+    const month = rangeLedger(items, "2026-12-01", periodEnd("month", "2026-12-01"));
+    expect([month.opening, month.rows.map((r) => r.item.id), month.closing]).toEqual([100000, [2, 3], 65000]);
+    const [all] = financePeriods(items, "2026-12-16", null, "all");
+    const ledger = rangeLedger(items, all.start, periodEnd("all", all.start));
+    expect([all.count, ledger.opening, ledger.rows.length, ledger.closing]).toEqual([3, 0, 3, 65000]);
+  });
+});
+
+describe("pilihan kategori kas", () => {
+  const cat = (c: Partial<FinanceCategory> & Pick<FinanceCategory, "id" | "name" | "kind">): FinanceCategory => ({
+    ziswaf: null,
+    active: true,
+    sort: c.id,
+    ...c,
+  });
+  const categories = [
+    cat({ id: 1, name: "Kotak amal Jumat", kind: "in", ziswaf: "infaq", code: "4901012" }),
+    cat({ id: 2, name: "Sewa Ruang", kind: "in", code: "49020" }),
+    cat({ id: 3, name: "Saldo Awal Masjid", kind: "in", code: "49010" }),
+    cat({ id: 4, name: "Pemasukan lain", kind: "in" }),
+    cat({ id: 5, name: "Lama", kind: "in", active: false }),
+    cat({ id: 6, name: "Tagihan", kind: "out", code: "50020" }),
+  ];
+
+  it("groups ZISWAF, coded master accounts by code, then the rest, with codes in labels", () => {
+    expect(categoryOptions(categories, { kind: "in" }).map((o) => [o.group, o.label])).toEqual([
+      ["ZISWAF", "Kotak amal Jumat (Infaq) · 4901012"],
+      ["Akun master keuangan", "Saldo Awal Masjid · 49010"],
+      ["Akun master keuangan", "Sewa Ruang · 49020"],
+      ["Lainnya", "Pemasukan lain"],
+    ]);
+  });
+
+  it("keeps requested inactive categories and prefixes groups with the kind when both kinds are listed", () => {
+    const options = categoryOptions(categories, { keep: [5] });
+    expect(options.find((o) => o.value === "5")).toEqual({ value: "5", label: "Lama (nonaktif)", group: "Pemasukan · Lainnya" });
+    expect(options.at(-1)?.group).toBe("Pengeluaran · Akun master keuangan");
   });
 });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { deleteResource, describeRecord, getResource, isResource, RESOURCES, updateResource } from "@/lib/resources";
+import { deleteResource, describeRecord, getResource, isResource, RESOURCES, updateResource, withUpdateStamp } from "@/lib/resources";
 import { authorize, handleError, jsonError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { RESOURCE_PERMISSION } from "@/lib/permissions";
@@ -22,7 +22,7 @@ export async function PUT(request: Request, ctx: Ctx) {
   try {
     const data = RESOURCES[p.resource].schema.partial().parse(await request.json());
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
-    await updateResource(p.resource, p.id, clean);
+    await updateResource(p.resource, p.id, withUpdateStamp(p.resource, clean, user.name || user.username));
     publish({ type: "update", topics: [p.resource] });
     const label = describeRecord(p.resource, await getResource(p.resource, p.id));
     await audit(user, "update", `${p.resource}:${p.id}`, [label, `ubah: ${Object.keys(clean).join(", ")}`].filter(Boolean).join(" — "));

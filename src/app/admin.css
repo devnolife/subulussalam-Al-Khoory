@@ -628,6 +628,54 @@
     opacity: 0.62;
   }
 
+  /* Mode "Pilih" di daftar CRUD: kotak centang di kiri, baris terpilih berbingkai emas. */
+  .adm .item__check {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--gold-dark);
+    cursor: pointer;
+  }
+
+  .adm .item.is-selected {
+    border-color: var(--gold-dark);
+    background: #fffaf0;
+  }
+
+  /* Kotak cari dan bilah pilihan di atas daftar CRUD. */
+  .adm .crud-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .adm .crud-tools .search-box {
+    flex: 1 1 260px;
+  }
+
+  .adm .crud-select {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Select panjang dengan kotak cari di atasnya. */
+  .adm .search-select {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .adm .required {
+    color: var(--red);
+  }
+
   /* Baris yang bisa diketuk (tautan kegiatan, menu konten, pilihan layar) ikut mengecil sedikit saat ditekan. */
   .adm a.item,
   .adm a.event {
@@ -1437,6 +1485,283 @@
     color: var(--gold-dark);
   }
 
+  /* ---------- Tabel transaksi kas per pekan (buku kas) ---------- */
+  .adm .kas-week {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .adm .kas-week .input {
+    flex: 1;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+
+  /* Pilihan tampilan (pekan/bulan/semua) di kiri pemilih periode; di HP masing-masing satu baris. */
+  .adm .kas-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .adm .kas-toolbar .kas-mode {
+    flex: 0 0 190px;
+  }
+
+  .adm .kas-toolbar .kas-week {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .adm .kas-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .adm .search-box {
+    position: relative;
+    display: block;
+  }
+
+  .adm .search-box > svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    translate: 0 -50%;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .adm .search-box .input {
+    width: 100%;
+    padding-left: 40px;
+  }
+
+  @media (max-width: 900px) {
+    .adm .kas-filter {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .adm .kas-filter__search {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .adm .kas-toolbar .kas-mode,
+    .adm .kas-toolbar .kas-week {
+      flex: 1 1 100%;
+    }
+  }
+
+  /* Tabel lebar bergeser ke samping di dalam bingkai; bisa difokus agar bisa digeser dengan keyboard. */
+  .adm .table-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .adm .kas-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Baseline: angka Reem Kufi 16px sejajar dengan teks 14px di baris yang sama. */
+  .adm .kas-table th,
+  .adm .kas-table td {
+    padding: 10px 12px;
+    border-bottom: 1px dashed var(--line);
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  .adm .kas-table thead th {
+    border-bottom: 1.5px solid var(--line-strong);
+    background: var(--cream-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+
+  .adm .kas-table .is-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .adm .kas-table td.is-num {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .adm .kas-table .is-nowrap {
+    white-space: nowrap;
+  }
+
+  .adm .kas-table .is-text {
+    min-width: 170px;
+    max-width: 280px;
+  }
+
+  .adm .kas-table .is-muted {
+    color: var(--muted);
+  }
+
+  .adm .kas-table small {
+    font-size: 12px;
+  }
+
+  .adm .kas-table tr.is-opening > * {
+    background: #faf6ee;
+    font-weight: 600;
+  }
+
+  .adm .kas-table__empty {
+    padding: 22px 12px !important;
+    text-align: center !important;
+    color: var(--muted);
+  }
+
+  .adm .kas-table tfoot th,
+  .adm .kas-table tfoot td {
+    border-top: 1.5px solid var(--line-strong);
+    border-bottom: 0;
+    background: var(--cream-2);
+    font-weight: 700;
+  }
+
+  /* Kolom aksi menempel di kanan agar tombol ubah/hapus selalu terlihat walau tabel digeser. */
+  .adm .kas-table .col-act {
+    position: sticky;
+    right: 0;
+    vertical-align: middle;
+    background: #fff;
+    box-shadow: -12px 0 12px -12px rgb(42 49 64 / 0.35);
+  }
+
+  .adm .kas-table thead .col-act,
+  .adm .kas-table tfoot .col-act {
+    background: var(--cream-2);
+  }
+
+  .adm .kas-table tr.is-opening .col-act {
+    background: #faf6ee;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .adm .kas-table tbody tr:not(.is-opening):hover > * {
+      background: #fffaf0;
+    }
+  }
+
+  /* Di HP tombol aksi ditumpuk agar kolom yang menempel tidak menutupi isi tabel. */
+  @media (max-width: 640px) {
+    .adm .kas-table .col-act {
+      padding-inline: 8px;
+    }
+
+    .adm .kas-table .col-act > span {
+      flex-direction: column;
+    }
+  }
+
+  /* Di HP tabel lebar diganti daftar kartu: nominal dan saldo langsung terbaca tanpa menggeser. */
+  .adm .kas-cards {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .adm .kas-table-only {
+      display: none;
+    }
+
+    .adm .kas-cards {
+      display: grid;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .adm .kas-card {
+      display: flex;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .adm .kas-card__main {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .adm .kas-card__meta {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .adm .kas-card__title {
+      font-weight: 700;
+    }
+
+    .adm .kas-card small {
+      font-size: 12px;
+    }
+
+    .adm .kas-card .is-muted {
+      color: var(--muted);
+    }
+
+    .adm .kas-card__side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .adm .kas-card__side strong {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .adm .kas-card__balance {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .adm .kas-card__balance:not(.amount-out) {
+      color: var(--muted);
+    }
+
+    .adm .kas-card__side > span:last-child {
+      margin-top: auto;
+      padding-top: 4px;
+    }
+  }
+
   /* ---------- Save bar: muncul dari bawah saat ada perubahan, seperti pita teks berjalan TV ---------- */
   .adm .savebar {
     position: fixed;
@@ -1549,7 +1874,7 @@
     gap: 6px;
   }
 
-  /* ---------- Daftar link YouTube (Pengaturan › Live Ka'bah) ---------- */
+  /* ---------- Daftar link YouTube (Pengaturan › Live TV) ---------- */
   .adm .yt-list {
     display: grid;
     gap: 10px;

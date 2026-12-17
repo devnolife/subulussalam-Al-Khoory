@@ -1,7 +1,7 @@
 import type { KabahLink, Settings } from "./types";
 import { parseYouTube, videoEmbedUrl } from "./youtube";
 
-/** Batas jumlah link di Pengaturan › Live Ka'bah. */
+/** Batas jumlah link di Pengaturan › Live TV. */
 export const KABAH_LINK_MAX = 10;
 /** Batas panjang judul tampilan per link. */
 export const KABAH_TITLE_MAX = 80;
@@ -22,7 +22,7 @@ function cleanLinks(list: unknown[]): KabahLink[] {
 }
 
 /**
- * Pengaturan Live Ka'bah dalam bentuk terbaru (`links`). Data lama berisi `youtubeUrl` + `backupUrl`
+ * Pengaturan Live TV dalam bentuk terbaru (`links`). Data lama berisi `youtubeUrl` + `backupUrl`
  * diubah menjadi daftar dengan urutan yang sama; link bawaan lama yang sudah mati diganti link bawaan baru.
  */
 export function normalizeKabah(raw: unknown): Settings["kabah"] {
@@ -61,7 +61,7 @@ export function kabahSources(kabah: unknown, live: Record<string, string> = {}):
 }
 
 /**
- * Pengaturan Live Ka'bah untuk layar TV. `youtubeUrl` dan `backupUrl` (format lama) tetap dikirim agar layar
+ * Pengaturan Live TV untuk layar TV. `youtubeUrl` dan `backupUrl` (format lama) tetap dikirim agar layar
  * yang masih memakai versi aplikasi sebelumnya tidak error sebelum dimuat ulang; isinya dua video pertama
  * yang bisa diputar.
  */

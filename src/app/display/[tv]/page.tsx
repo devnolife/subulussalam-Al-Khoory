@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { DisplayApp } from "@/components/display/DisplayApp";
 import { DISPLAY_IDS, parseDisplayId } from "@/lib/types";
 
-/** Hanya /display/1, /display/2, dan /display/3. */
+/** Hanya /display/1 sampai /display/4 (DISPLAY_IDS). */
 export const dynamicParams = false;
 
 export function generateStaticParams() {

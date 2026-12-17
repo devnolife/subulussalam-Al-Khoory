@@ -136,6 +136,9 @@ export const RESOURCES = {
     schema: z.object({
       name: text(80).min(1, "Nama kategori wajib diisi"),
       kind: z.enum(["in", "out"]),
+      groupName: text(80).default(""),
+      code: text(30).default(""),
+      nameEn: text(80).default(""),
       ziswaf: z
         .union([z.enum(ZISWAF_KINDS), z.literal(""), z.null()])
         .transform((v) => v || null)
@@ -178,6 +181,19 @@ export const RESOURCES = {
 
 export type ResourceName = keyof typeof RESOURCES;
 export const isResource = (n: string): n is ResourceName => n in RESOURCES;
+
+/** Resource yang mencatat nama dan waktu pembuat serta pengubah terakhir (kolom created_* dan updated_*). */
+const STAMPED: ReadonlySet<ResourceName> = new Set(["finance", "finance_categories"]);
+
+/** Data simpan ditambah pembuat, untuk resource bertanda waktu. `by` = nama tampilan pengguna. */
+export function withCreateStamp(name: ResourceName, data: Record<string, unknown>, by: string): Record<string, unknown> {
+  return STAMPED.has(name) ? { ...data, createdBy: by, createdAt: new Date() } : data;
+}
+
+/** Data ubah ditambah pengubah terakhir, untuk resource bertanda waktu. */
+export function withUpdateStamp(name: ResourceName, data: Record<string, unknown>, by: string): Record<string, unknown> {
+  return STAMPED.has(name) && Object.keys(data).length ? { ...data, updatedBy: by, updatedAt: new Date() } : data;
+}
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());

@@ -987,7 +987,7 @@ Semua baris dipisah `1px dashed var(--line)`, dan baris terakhir tanpa garis. La
 
 Aksi baris: tombol ikon sm `up`/`down` (disabled di ujung daftar) dan `btn--danger` `trash`. Tombol tambah: `.btn.add-row` (`margin-top: 14px`) dengan ikon plus, misalnya "+ Tambah baris".
 
-`.yt-row` (link YouTube di Pengaturan › Live Ka'bah) memakai kotak putih seperti `.item`: kolom `168px 1fr auto` berisi sampul 16:9 bernomor (gambar YouTube untuk video; ikon + jenis untuk channel/playlist), field link dan judul opsional beserta baris "Video · Buka di YouTube", lalu naik/turun/hapus bertumpuk. Di ≤640px sampul menjadi 104px dan aksi pindah ke baris bawah. Fokus ikut baris yang dipindah, dan baris baru langsung fokus ke field link.
+`.yt-row` (link YouTube di Pengaturan › Live TV) memakai kotak putih seperti `.item`: kolom `168px 1fr auto` berisi sampul 16:9 bernomor (gambar YouTube untuk video; ikon + jenis untuk channel/playlist), field link dan judul opsional beserta baris "Video · Buka di YouTube", lalu naik/turun/hapus bertumpuk. Di ≤640px sampul menjadi 104px dan aksi pindah ke baris bawah. Fokus ikut baris yang dipindah, dan baris baru langsung fokus ke field link.
 
 ### 13.18 Ledger (kolom uang)
 
@@ -1196,10 +1196,10 @@ Bila halaman yang terbuka ada di sheet, tombol "Lainnya" memakai `.is-current` (
 1. **Pelacakan perubahan per halaman.** Data yang diedit dibandingkan dengan snapshot terakhir yang tersimpan. Setiap halaman yang berubah ditandai belah ketupat emas di menu (dan di bnav/sheet), dan namanya disebut di save bar ("Di Jadwal Sholat, Kas Masjid"). Tombol "Simpan" di header hanya aktif bila ada perubahan.
 2. **Simpan.** Semua tombol simpan menjadi disabled + spinner selama proses (simulasi 650ms), lalu snapshot diperbarui, save bar turun, dan toast muncul.
 3. **Batalkan.** Kembalikan ke snapshot, tutup drawer, render ulang, toast "Perubahan dibatalkan."
-4. **Hapus dengan urungkan.** Baris langsung terhapus tanpa dialog konfirmasi. Toast `“<nama, maks 40 karakter…>” dihapus.` muncul dengan tombol **Urungkan** selama 6 detik, yang mengembalikan baris ke posisi semula. Fokus pindah ke tombol tambah daftar itu.
+4. **Hapus dengan urungkan.** Baris langsung terhapus tanpa dialog konfirmasi. Toast `“<nama, maks 56 karakter…>” dihapus.` muncul dengan tombol **Urungkan** selama 6 detik, yang mengembalikan baris ke posisi semula. Fokus pindah ke tombol tambah daftar itu. Nama transaksi kas diawali tanggalnya ("Kam, 17 Des · Listrik PLN Rp 1.850.000"). Di daftar bawaan `CrudPage`, tombol ghost **Pilih** di kepala kartu memunculkan kotak centang `.item__check` di tiap baris (baris terpilih `.is-selected` berbingkai emas) dan bilah `.crud-select` (Pilih semua · "n dipilih" · **Hapus n** · Selesai); hapus banyak memakai satu toast "n data dihapus." dengan satu Urungkan.
 5. **Tambah baris.** Baris kosong ditambahkan di akhir, lalu field pertamanya difokus.
 6. **Naik/turun.** Tukar dengan tetangga; fokus mengikuti tombol pada posisi baru.
-7. **Drawer untuk entitas kompleks (kegiatan).** Edit dilakukan pada draf, dan data baru berubah saat "Simpan kegiatan". Validasi: judul wajib; bila kosong field ditandai `aria-invalid`, pesan error muncul, dan field difokus. Error hilang begitu pengguna mengetik. Tutup lewat ×, Batal, scrim, atau Escape; fokus kembali ke tombol pembuka.
+7. **Drawer untuk entitas kompleks (kegiatan).** Edit dilakukan pada draf, dan data baru berubah saat "Simpan kegiatan". Validasi: judul wajib; bila kosong field ditandai `aria-invalid`, pesan error muncul, dan field difokus. Error hilang begitu pengguna mengetik. Tutup lewat ×, Batal, scrim, atau Escape; fokus kembali ke tombol pembuka. Di `CrudPage` field `required` berlabel bintang merah `.required` dan dicek dengan cara yang sama sebelum dikirim (nominal juga harus lebih dari 0). Tiap baris daftar bawaan punya tombol **Duplikat** (ikon salin) di antara Ubah dan Hapus yang membuka form tambah berisi salinannya; petugas Jum'at bergeser 7 hari dan tarawih 1 hari dengan tema dikosongkan. Form tambah transaksi kas berjudul "Catat pemasukan"/"Catat pengeluaran" (ubah: "Ubah …") dan punya tombol ghost **Simpan & catat lagi** di antara Batal dan Simpan: setelah tersimpan, form tetap terbuka dengan tanggal, jenis, dan kategori yang sama, lalu isian nominal difokus. Daftar bawaan dengan lebih dari 5 data punya kotak cari `.search-box` (ikon kaca pembesar) di atasnya.
 8. **Edit sederhana langsung di tempat.** Field biasa langsung menulis ke data saat `input`; nilai turunan (total, persen, inisial, Hijriah, sisa hari, ticker) dihitung ulang setiap kali ada ketikan.
 9. **Stepper.** Tombol ± dan ketikan selalu di-clamp ke min/max.
 10. **Rupiah.** Ketik digit polos, dikelompokkan ulang saat blur.
@@ -1263,6 +1263,34 @@ status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daf
 
 Di aplikasi ini halaman 2 menjadi **Layar TV › Layout slide** (`/admin/layout-slide`, per TV, lihat bagian 20.9); lama tayang
 tetap diatur per modul di **Urutan tampilan**.
+
+Daftar transaksi di halaman Kas (`/admin/kas`, kartu "Transaksi kas", `KasTable`) berupa buku kas, bawaan per pekan Senin–Ahad
+(`lib/finance-week.ts`). Baris `.kas-toolbar` berisi select tampilan `.kas-mode` (Per pekan · Per bulan · Semua transaksi) dan
+pemilih periode `.kas-week` (tombol panah ghost 36px + select berlabel bulan singkat, mis.
+"14–20 Des 2026 (pekan ini) · 2 transaksi" atau "Desember 2026 (bulan ini) · 4 transaksi"; tidak tampil untuk Semua transaksi).
+Di bawahnya bilah `.kas-filter` (`role="search"`): kotak cari berikon (keterangan, donatur, kategori, kode, pembuat, nominal dengan
+atau tanpa titik), select jenis, select kategori berkelompok, dan tombol ghost "Hapus filter" saat ada filter; lalu baris status
+"Menampilkan 1 dari 5 transaksi pada …". Saat disaring, kotak pemasukan/pengeluaran dan `tfoot` ("Jumlah hasil filter") menjumlah
+baris yang tampil, sedangkan saldo awal/akhir tetap untuk seluruh periode. Lalu empat kotak `.item` (saldo awal, pemasukan hijau,
+pengeluaran bata, saldo akhir),
+lalu tabel `.kas-table` di dalam `.table-scroll` (bingkai putih radius 16, geser horizontal, bisa difokus). Kolom mengikuti
+master data keuangan tanpa kolom Lembaga: No · Kode (kode akun kategori) · Tanggal · Kategori · Keterangan · Donatur · Pemasukan · Pengeluaran · Saldo ·
+Nama Pembuat · Tanggal Dibuat · Nama Pengubah · Tanggal Diubah · Aksi. Kepala kolom 12px kapital `--muted` di atas `--cream-2`;
+angka rata kanan Reem Kufi 16px; baris pertama "Saldo awal pekan" `#faf6ee`; `tfoot` "Jumlah pekan ini". Kolom Aksi menempel di
+kanan (`position: sticky`, bayangan kiri tipis); di ≤640px tombolnya ditumpuk. Nol ditulis "Rp 0" tanpa tanda.
+Di ≤640px tabel dan petunjuk gesernya (`.kas-table-only`) diganti daftar kartu `.kas-cards`: tiap `.kas-card` putih radius 16
+berisi nomor · tanggal · kode (12px `--muted`), kategori tebal, keterangan · donatur, pembuat/pengubah 12px, dan di kanan nominal
+Reem Kufi 16px hijau/bata, "Saldo …" 12px, serta tombol ubah/hapus. Isian "Nominal (Rp)" di form memakai `MoneyInput`
+(pemisah ribuan titik saat mengetik, mis. "1.500.000"). Pilihan kategori (form dan filter) memakai `categoryOptions`
+(`lib/finance-categories.ts`) dalam `<optgroup>`: ZISWAF · Akun master keuangan (berkode, urut kode) · Lainnya; label memuat kode
+akun, mis. "Sewa Ruang · 49020". Di form transaksi, select kategori memakai `SearchSelect`: kotak cari di atas select menyaring
+pilihan (nama, kode, kelompok) dan langsung memilih yang cocok pertama. Menutup form `CrudPage` yang isinya sudah diubah (Batal, tombol tutup,
+klik di luar, Escape) memunculkan `useConfirm` "Buang perubahan?"; form yang belum diubah langsung tertutup.
+
+Halaman Kategori kas (`/admin/kas/kategori`, `CategoryTable`) memakai tabel `.kas-table` yang sama, satu per jenis
+("Kategori pendapatan · 9", "Kategori biaya · 16" sebagai `.section-label`), dengan kolom seperti sheet kategori di master data
+tanpa Lembaga, dengan Kode dan Nama di depan agar terbaca di layar sempit: No · Kode · Nama · Name · Master Kategori · ZISWAF ·
+Aktif · Nama Pembuat · Tanggal Dibuat · Nama Pengubah · Tanggal Diubah · Aksi. Nama tebal; kategori nonaktif memakai pill `past`; sel kosong "—" `--muted`.
 
 State dan mobile: [drawer](screenshots/state-01-drawer.jpg), [save bar](screenshots/state-02-savebar.jpg), [toast urungkan](screenshots/state-03-toast-urungkan.jpg), [mobile beranda](screenshots/mobile-01-beranda.jpg), [sheet lainnya](screenshots/mobile-02-lainnya.jpg), [mobile tema](screenshots/mobile-03-tema.jpg), [mobile kas](screenshots/mobile-04-keuangan.jpg), [mobile drawer](screenshots/mobile-05-drawer.jpg).
 
@@ -1459,7 +1487,7 @@ Contoh kelas yang setara:
 
 ## 20. Layar TV
 
-Layar `/display/1`–`/display/3` mengikuti prototipe [panel-tv-masjid.vercel.app](https://panel-tv-masjid.vercel.app/)
+Layar `/display/1`–`/display/4` mengikuti prototipe [panel-tv-masjid.vercel.app](https://panel-tv-masjid.vercel.app/)
 (bundel `main-6n52B22U.js` dan `main-CMBc1R1D.css`). CSS-nya diporting ke [`src/app/tv.css`](src/app/tv.css) dan
 dibatasi di bawah kelas `.tv`, jadi tidak bentrok dengan panel (`.adm`) maupun utilitas Tailwind.
 
@@ -1575,11 +1603,11 @@ berwarna `#f6d77d`. Kecepatan `max(20, jumlah huruf × 0.22)` detik per putaran.
 | Modul | Tampilan |
 |---|---|
 | Beranda | Bagian 20.4. |
-| Live Ka'bah / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kiri atas. Judul slide memakai judul link YouTube bila diisi di Pengaturan; link tanpa judul tampil sebagai "Live Ka'bah Masjidil Haram" dengan lencana, link berjudul tanpa lencana. Pemberitahuan (belum ada link, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
+| Live TV / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kiri atas. Judul slide memakai judul link YouTube bila diisi di Pengaturan; link tanpa judul tampil sebagai "Live Ka'bah Masjidil Haram" dengan lencana, link berjudul tanpa lencana. Pemberitahuan (belum ada link, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
 | Slide poster | Keterangan poster sebagai judul slide (mengecil sampai 34px agar satu baris; "Poster Kegiatan" bila kosong), bingkai 16:9 lebar 1180 dengan border 12px `#c9a66b` dan radius 28 seperti bingkai video. Gambar utuh (`contain`); sisa ruang diisi versi buram 45% dari gambar yang sama di atas `--surface-warm`. Di bawahnya belah ketupat 12px per poster, yang aktif berisi emas. |
 | Jadwal kajian | Bawaan **undangan** (`.kg-inv`): kolom 400 berisi kotak tanggal emas (sisa hari, hari, tanggal 190px, bulan, tanggal Hijriah) atau banner kajian, lalu label jenis, judul 60px, jadwal rutin, dan fakta (pemateri dengan foto, waktu, tempat). Tiga kajian terdekat, satu per halaman. Layout lain di bagian 20.9. |
 | Petugas Jumat | Undangan dengan tanggal Jum'at, tema khutbah sebagai judul, khatib/imam/muazin berlabel, dan dua Jum'at berikutnya. |
-| Laporan kas | Bawaan **ringkasan**: judul + periode, banner `Frame` aktif 1240×190 dengan medalion الرصيد, saldo 76px, masuk/keluar bulan ini; dua kolom pemasukan/pengeluaran per kategori (lima teratas) dengan panah hijau/bata dan garis putus-putus. |
+| Laporan kas | Bawaan **ringkasan**: judul + periode, banner `Frame` aktif 1240×190 dengan medalion الرصيد, saldo 76px, masuk/keluar bulan ini; dua kolom pemasukan/pengeluaran per kategori (lima teratas) dengan panah hijau/bata dan garis putus-putus. Semua layout kas memakai satu periode: rincian hanya dari bulan yang tertulis di judul (`reportRows` di `lib/finance-summary.ts`; bila belum berkategori, transaksi terakhir bulan itu), dan kolom kosong bertuliskan "Belum ada pemasukan bulan ini" / "Belum ada pengeluaran bulan ini". Hanya saldo yang mencakup semua bulan, berlabel "Saldo kas saat ini". |
 | Donatur & ZISWAF | Halaman 1 **Laporan ZISWAF**, bawaan **ringkasan**: total tahun ini di banner 1180×200 (medalion المجموع, total tersalurkan), lalu kisi 2×2 bingkai 578×168 berisi medalion زكاة/إنفاق/صدقة/وقف, persentase, nominal, dan rel persentase. Halaman berikutnya **Terima Kasih Para Donatur**, bawaan **daftar**: dua kolom kartu 610px dengan medalion huruf awal tanpa sapaan/gelar (عبد الله untuk Hamba Allah), nama, dan nominal; paling banyak dua halaman. |
 | Hari besar Islam | Bawaan **sorotan**: emas 1240×392 (sisa hari 200px, nama 64px, nama Arab, tanggal Masehi dan Hijriah), label "Berikutnya", empat kartu krem 295px. |
 | Pengurus | Empat bingkai heksagon 300×344 per halaman (foto atau inisial di atas emas), nama bergradien emas (46/40/34 menurut panjang), gelar setelah koma, jabatan. |
@@ -1601,7 +1629,7 @@ medalion, kartu krem, ubin emas aktif).
 | Slide | Layout (bawaan pertama) |
 |---|---|
 | Beranda | **Foto masjid** (bagian 20.4). **Jam besar**: tanpa foto; nama masjid 72px di tengah atas, garis emas, chip status, tanggal Masehi • Hijriah 36px, jam 300px emas, lalu tujuh bingkai sholat sebaris. **Mihrab**: foto masjid di lengkung 700×910 bertepi emas di kiri; di kanan nama masjid, chip, jam 132px, dan tujuh bingkai sholat 452×100 dalam dua kolom (Isya di tengah). |
-| Live Ka'bah & kamera | **Bingkai** (bagian 20.8). **Lebar penuh**: video 16:9 selebar panel (1364) tanpa judul. **Mihrab**: bingkai 1180×814 dipotong bentuk lengkung (`clip-path`) bertepi emas 12px, judul emas di puncak lengkung, video di bawahnya mulai y=150. Berlaku juga untuk siaran kamera masjid. |
+| Live TV & kamera | **Bingkai** (bagian 20.8). **Lebar penuh**: video 16:9 selebar panel (1364) tanpa judul. **Mihrab**: bingkai 1180×814 dipotong bentuk lengkung (`clip-path`) bertepi emas 12px, judul emas di puncak lengkung, video di bawahnya mulai y=150. Berlaku juga untuk siaran kamera masjid. |
 | Poster | **Bingkai** (bagian 20.8). **Layar penuh**: poster memenuhi panel dengan tepi emas 12px; keterangan dan belah ketupat di pita gelap bawah. **Poster + keterangan**: kartu bertepi gradien emas seperti kajian Poster; poster di kiri, di kanan "Poster n dari m", keterangan 50px, dan poster berikutnya (gambar kecil + keterangan). |
 | Jadwal kajian | **Undangan** (bagian 20.8). **Mihrab**: `Arch` 1180×812 (lengkung 230) dengan medalion علم/قرآن/ذكر menurut judul, label jenis, judul 58px, "Bersama" + pemateri emas 40px, lalu baris fakta tanggal (dengan pil sisa hari), waktu, tempat. **Poster**: kartu bertepi gradien emas 26px, radius 46, kolom 1.5fr/1fr: banner kajian (atau poster otomatis: jenis, judul kapital 54px, pemateri, ikon kalender dan masjid) dan daftar rincian 34px. **Agenda**: hingga empat kajian terdekat dalam satu slide (`.kg-row`). Layout selain agenda menampilkan tiga kajian, satu per halaman. |
 | Petugas Jum'at | **Undangan** (bagian 20.8). **Mihrab**: seperti kajian Mihrab dengan medalion جمعة, tema khutbah sebagai judul, khatib emas, dan fakta tanggal, imam, muazin. **Agenda**: hingga empat Jum'at (`.kg-row`), judul "Khatib: …", imam dan muazin di bawahnya. |
@@ -1618,7 +1646,10 @@ medalion, kartu krem, ubin emas aktif).
 
 Kartu pilihan di panel memakai `.opt` (bagian 13) dengan sketsa SVG 160×90 per layout (`layoutThumbs.ts`), empat kolom
 untuk semua jenis slide agar ukuran sketsa sama (dua kolom di ≤640px). Pilihan langsung tercentang (optimistis), disimpan berurutan per jenis slide, dan dimuat ulang dari
-server bila gagal. Pratinjau di samping menahan slide yang dipilih lewat `?preview=1&modul=…` (TV tidak terpengaruh);
+server bila gagal. Pratinjau di samping menahan slide yang dipilih lewat `?preview=1&modul=…` (TV tidak terpengaruh).
+Di bawah 1280px kolom pratinjau berada jauh di atas daftar slide, jadi pratinjau tampil di dalam kartu slide yang dipilih
+(di bawah kepala kartu) dan digulir ke layar bila perlu setelah **Pratinjau** atau pilihan layout ditekan; kartu atas berganti
+judul menjadi "Layar TV" dan hanya berisi pilihan TV dan tombol salin. Satu pratinjau saja yang dimuat pada satu waktu;
 slide tanpa data menampilkan "Belum ada data untuk slide ini". Tombol **Pakai layout ini di semua TV** menyalin semua
 pilihan ke layar lain. Mode demo menerima `?layout=kajian:mihrab,kas:arus`.
 

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
-import { CircleCheck, FileSpreadsheet, Upload } from "lucide-react";
+import { CircleCheck, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { buttonClass } from "@/components/admin/classes";
@@ -14,6 +14,7 @@ import {
   cellText,
   FIELD_LABELS,
   fieldsFor,
+  importTemplate,
   KIND_MODE_LABELS,
   KIND_MODES,
   matchCategory,
@@ -26,8 +27,11 @@ import {
   type KindMode,
 } from "@/lib/finance-import";
 import { columnLetter, MAX_FILE_BYTES, readSpreadsheet, SpreadsheetError, type Cell, type SheetData } from "@/lib/spreadsheet";
-import { formatDateStr, rupiah } from "@/lib/time";
+import { formatDateStr, rupiah, witaDateStr } from "@/lib/time";
 import type { FinanceCategory } from "@/lib/types";
+import { writeXlsx } from "@/lib/xlsx-write";
+
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 type Loaded = { filename: string; sheets: SheetData[] };
 type Result = { inserted: number; duplicate: number; similarSkipped: number; created: number };
@@ -66,6 +70,7 @@ export default function ImporKasPage() {
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
   const [busy, setBusy] = useState<"read" | "check" | "import" | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     fetchCategories()
@@ -179,6 +184,40 @@ export default function ImporKasPage() {
     <BackLink href="/admin/kas">Kembali ke Kas</BackLink>
   );
 
+  const downloadTemplate = () => {
+    const bytes = writeXlsx(importTemplate(categories, witaDateStr(Date.now())));
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: XLSX_TYPE }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "templat-impor-kas.xlsx";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const dropProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDragging(true);
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave: (e: DragEvent) => {
+      // Abaikan perpindahan antar-anak elemen; hanya saat kursor benar-benar keluar dari area.
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const files = e.dataTransfer.files;
+      if (files.length > 1) toast.info("Hanya file pertama yang dibaca.");
+      pick(files[0]);
+    },
+  };
+
   if (result) {
     const details = [
       result.duplicate > 0 && `${result.duplicate} transaksi sudah ada sebelumnya`,
@@ -236,7 +275,15 @@ export default function ImporKasPage() {
   return (
     <div>
       {back}
-      <PageHeader title="Impor kas" description="Masukkan banyak transaksi sekaligus dari file CSV atau Excel, misalnya buku kas lama atau ekspor aplikasi keuangan lain." />
+      <PageHeader
+        title="Impor kas"
+        description="Masukkan banyak transaksi sekaligus dari file CSV atau Excel, misalnya buku kas lama atau ekspor aplikasi keuangan lain."
+        action={
+          <Button variant="ghost" onClick={downloadTemplate}>
+            <Download className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> Unduh templat Excel
+          </Button>
+        }
+      />
 
       <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={(e) => pick(e.target.files?.[0])} />
       {!loaded ? (
@@ -245,10 +292,13 @@ export default function ImporKasPage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy === "read"}
-            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-gold-light/50 text-sm text-on-navy transition-[border-color,color,scale] duration-150 hover:border-gold-light hover:text-white enabled:active:scale-[0.99]"
+            {...dropProps}
+            className={`flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed text-sm transition-[border-color,color,background-color,scale] duration-150 hover:border-gold-light hover:text-white enabled:active:scale-[0.99] ${dragging ? "border-gold-light bg-white/10 text-white" : "border-gold-light/50 text-on-navy"}`}
           >
             {busy === "read" ? <span className="spinner size-7" aria-hidden="true" /> : <Upload className="size-7 text-gold-light" strokeWidth={1.8} aria-hidden="true" />}
-            <span className="font-display text-lg font-semibold text-white">{busy === "read" ? "Membaca file…" : "Pilih file CSV atau Excel"}</span>
+            <span className="font-display text-lg font-semibold text-white">
+              {busy === "read" ? "Membaca file…" : dragging ? "Lepaskan file di sini" : "Pilih atau seret file CSV/Excel ke sini"}
+            </span>
             <span className="text-[13px]">.csv · .xlsx · maks. 5 MB</span>
           </button>
           <Card title="Yang bisa dibaca">
@@ -257,6 +307,7 @@ export default function ImporKasPage() {
               <li>Nominal di satu kolom (bertanda minus untuk pengeluaran) atau dua kolom pemasukan/pengeluaran.</li>
               <li>Baris judul laporan, saldo awal, dan total dilewati otomatis.</li>
               <li>File yang sama aman diimpor ulang: transaksi yang sudah ada tidak dobel.</li>
+              <li>Belum punya file? Pilih &ldquo;Unduh templat Excel&rdquo; di atas, isi, lalu impor di sini.</li>
             </ul>
           </Card>
         </div>

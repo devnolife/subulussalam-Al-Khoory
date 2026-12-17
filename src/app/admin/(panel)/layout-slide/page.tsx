@@ -27,7 +27,7 @@ const previewFor = (slot: LayoutSlot): { module: ModuleType; focus?: string } =>
 });
 
 const SLOT_NOTES: Partial<Record<LayoutSlot, string>> = {
-  kabah: "Berlaku juga untuk siaran kamera masjid yang tampil di giliran Live Ka'bah.",
+  kabah: "Berlaku juga untuk siaran kamera masjid yang tampil di giliran Live TV.",
   kajian: "Agenda memuat hingga 4 kajian dalam satu slide; layout lain menampilkan 3 kajian terdekat, satu per slide.",
   pengumuman: "Hanya pengumuman yang ditandai tampil di panel. Papan menampilkan satu pengumuman per giliran durasi.",
   ziswaf: "Rekap ZISWAF tampil di awal modul Donatur dan ZISWAF.",
@@ -39,10 +39,37 @@ const SLOT_NOTES: Partial<Record<LayoutSlot, string>> = {
 const layoutName = (slot: LayoutSlot, layout: string) =>
   (LAYOUT_OPTIONS[slot] as Record<string, { name: string }>)[layout]?.name ?? layout;
 
+/**
+ * Pratinjau di dalam kartu slide yang dipilih, untuk layar di bawah 1280 px. Di sana kolom pratinjau ada jauh di atas
+ * daftar slide, jadi hasil tombol Pratinjau (atau pilihan layout) langsung tampil di bawah tombolnya.
+ */
+function InlinePreview({ tv, slot, scroll }: { tv: DisplayId; slot: LayoutSlot; scroll: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const preview = previewFor(slot);
+  useEffect(() => {
+    const el = ref.current;
+    // Hanya setelah pengguna memilih slide, bukan saat halaman dibuka. Di layar lebar elemen ini tersembunyi (tanpa kotak).
+    if (!scroll || !el || !el.getClientRects().length) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [scroll]);
+  return (
+    <div ref={ref} className="mb-4 scroll-mt-4 scroll-mb-[calc(var(--bnav-total)+16px)] xl:hidden">
+      <DisplayPreview tv={tv} module={preview.module} focus={preview.focus} />
+    </div>
+  );
+}
+
 export default function LayoutSlideAdmin() {
   const [tv, setTv] = useState<DisplayId>(1);
   const [displays, setDisplays] = useState<DisplayRecord[] | null>(null);
   const [previewSlot, setPreviewSlot] = useState<LayoutSlot>("kajian");
+  /** Pengguna sudah memilih slide sendiri; sejak itu pratinjau di kartu digulir ke layar bila perlu. */
+  const [picked, setPicked] = useState(false);
+  const showPreview = (slot: LayoutSlot) => {
+    setPreviewSlot(slot);
+    setPicked(true);
+  };
   const [copying, setCopying] = useState(false);
   // Per TV dan jenis slide: nomor pilihan terakhir, dan antrean simpan agar permintaan tiba berurutan di server.
   const latest = useRef(new Map<string, number>());
@@ -72,7 +99,7 @@ export default function LayoutSlideAdmin() {
   const choose = (slot: LayoutSlot, layout: string) => {
     if (!record) return;
     const id = record.id;
-    setPreviewSlot(slot);
+    showPreview(slot);
     if (record.layouts[slot] === layout) return;
     // Pilihan langsung tampil; bila gagal disimpan, data dimuat ulang dari server.
     setLayout(id, slot, layout);
@@ -108,7 +135,8 @@ export default function LayoutSlideAdmin() {
         others.map((d) => api<DisplayRecord>(`/api/admin/displays/${d.id}`, { method: "PUT", body: { layouts: record.layouts } })),
       );
       setDisplays((list) => list?.map((d) => saved.find((s) => s.id === d.id) ?? d) ?? null);
-      toast.success(`Layout ${displayLabel(record)} dipakai juga di ${others.map((d) => `TV ${d.id}`).join(" dan ")}`);
+      const names = new Intl.ListFormat("id", { type: "conjunction" }).format(others.map((d) => `TV ${d.id}`));
+      toast.success(`Layout ${displayLabel(record)} dipakai juga di ${names}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -129,9 +157,14 @@ export default function LayoutSlideAdmin() {
       <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
         <div className="xl:sticky xl:top-6 xl:order-last">
           <Card
-            title="Pratinjau"
+            title={
+              <>
+                <span className="xl:hidden">Layar TV</span>
+                <span className="hidden xl:inline">Pratinjau</span>
+              </>
+            }
             aside={
-              <span className="muted">
+              <span className="muted hidden xl:inline">
                 {LAYOUT_SLOT_LABELS[previewSlot]}
                 {record && ` · ${layoutName(previewSlot, record.layouts[previewSlot])}`}
               </span>
@@ -144,10 +177,19 @@ export default function LayoutSlideAdmin() {
                 onChange={setTv}
                 options={DISPLAY_IDS.map((id) => ({ value: id, label: `TV ${id}` }))}
               />
-              <DisplayPreview tv={tv} module={preview.module} focus={preview.focus} />
+              <div className="hidden xl:block">
+                <DisplayPreview tv={tv} module={preview.module} focus={preview.focus} />
+              </div>
               <p className="hint">
-                Pratinjau menahan slide {LAYOUT_SLOT_LABELS[previewSlot]} dengan data tersimpan dan tema {tvLabel}; TV tetap
-                memutar urutan biasa. Atur urutan dan lama tayang di <Link href="/admin/playlist" className="link">
+                <span className="xl:hidden">
+                  Tekan <b>Pratinjau</b> atau pilih layout pada kartu slide di bawah; pratinjau {tvLabel} tampil di kartu itu
+                  dengan data tersimpan, dan TV tetap memutar urutan biasa.
+                </span>
+                <span className="hidden xl:inline">
+                  Pratinjau menahan slide {LAYOUT_SLOT_LABELS[previewSlot]} dengan data tersimpan dan tema {tvLabel}; TV tetap
+                  memutar urutan biasa.
+                </span>{" "}
+                Atur urutan dan lama tayang di <Link href="/admin/playlist" className="link">
                   Urutan tampilan
                 </Link>.
               </p>
@@ -169,13 +211,14 @@ export default function LayoutSlideAdmin() {
                   type="button"
                   className="chip"
                   aria-pressed={previewSlot === slot}
-                  onClick={() => setPreviewSlot(slot)}
+                  onClick={() => showPreview(slot)}
                   aria-label={`Pratinjau slide ${LAYOUT_SLOT_LABELS[slot]}`}
                 >
                   <Eye className="size-4" strokeWidth={1.8} aria-hidden="true" /> Pratinjau
                 </button>
               }
             >
+              {previewSlot === slot && <InlinePreview tv={tv} slot={slot} scroll={picked} />}
               {record ? (
                 <LayoutOptions
                   slot={slot}

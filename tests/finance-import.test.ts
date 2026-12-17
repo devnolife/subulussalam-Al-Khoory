@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { toCsv } from "../src/lib/csv";
+import { parseFinanceMaster } from "../src/lib/finance-master";
 import { financeTable } from "../src/lib/export";
 import {
   autoConfig,
@@ -10,6 +11,7 @@ import {
   detectDateOrder,
   guessColumns,
   guessZiswaf,
+  importTemplate,
   matchCategory,
   parseAmount,
   parseDate,
@@ -17,6 +19,7 @@ import {
 } from "../src/lib/finance-import";
 import { columnLetter, decodeText, detectDelimiter, parseCsv, readSpreadsheet, SpreadsheetError } from "../src/lib/spreadsheet";
 import type { FinanceCategory, FinanceEntry } from "../src/lib/types";
+import { writeXlsx } from "../src/lib/xlsx-write";
 
 const csvFile = (name: string, text: string) => readSpreadsheet(name, new TextEncoder().encode(text))[0].rows;
 
@@ -54,8 +57,8 @@ function xlsx(sheets: { name: string; data: string; hidden?: boolean }[], shared
     ),
     "xl/sharedStrings.xml": strToU8(`<sst>${shared.join("")}</sst>`),
     "xl/styles.xml": strToU8(
-      '<styleSheet><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy;@"/></numFmts>' +
-        '<cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/><xf numFmtId="3"/></cellXfs></styleSheet>',
+      '<styleSheet><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy;@"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts>' +
+        '<cellXfs count="5"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/><xf numFmtId="3"/><xf numFmtId="165"/></cellXfs></styleSheet>',
     ),
   };
   sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(`<worksheet><sheetData>${s.data}</sheetData></worksheet>`)));
@@ -85,6 +88,12 @@ describe("membaca Excel", () => {
       [],
       ["2026-01-06", "Listrik", -350000, "TRUE"],
     ]);
+  });
+
+  it("menyimpan jam pada sel berformat tanggal dan jam, tetapi tidak pada sel tanggal saja", () => {
+    const cell = (ref: string, style: number) => `<c r="${ref}" s="${style}"><v>46034.595138888891</v></c>`;
+    const file = xlsx([{ name: "Master", data: `<row r="1">${cell("A1", 4)}${cell("B1", 2)}</row>` }], []);
+    expect(readSpreadsheet("master.xlsx", file)[0].rows).toEqual([["2026-01-12 14:17", "2026-01-12"]]);
   });
 
   it("membaca tabel HTML berakhiran .xls dan menolak .xls biner lama dengan saran yang jelas", () => {
@@ -330,6 +339,91 @@ describe("impor ulang CSV ekspor Kas", () => {
     expect(result.issues.map((i) => [i.line, i.level])).toEqual([
       [2, "skip"],
       [6, "skip"],
+    ]);
+  });
+});
+
+describe("parseFinanceMaster (Excel master data keuangan Maslam)", () => {
+  const L = "Masjid Subulussalam Al-Khoory";
+  const sheets = [
+    {
+      name: "Kategori Pendapatan",
+      rows: [
+        ["Lembaga", "Master Kategori Pendapatan", "No", "Kode", "Nama", "Name", "Is Aktif", "Nama Pembuat", "Tanggal Dibuat", "Nama Pengubah", "Tanggal Dirubah"],
+        [L, "Iuran", 12, "4901012", "Kotak Amal Jumat", null, "TRUE", "admin", "2026-01-12 14:17", "Admin Masjid", "2026-04-20 16:37"],
+        [L, "Sewa Ruang", 20, "49020", "Sewa Ruang", "Space Rental", "FALSE", "admin", "12/01/2026"],
+        [L, "Iuran", 13, "4901013", "kotak amal jumat", null, "TRUE", "admin"],
+      ],
+    },
+    {
+      name: "Kategori Biaya",
+      rows: [
+        ["Lembaga", "Master Kategori Biaya", "No", "Kode", "Nama", "Name", "Is Aktif"],
+        [L, "Tagihan", 20, "50020", "Tagihan", "Bill", "TRUE"],
+      ],
+    },
+    { name: "Kategori Pinjaman Warga", rows: [["Lembaga", "Master Kategori Pinjaman Jamaah", "No", "Nama"], [L, "Darurat", 1, "Keadaan Darurat"]] },
+    {
+      name: "Kas Bank",
+      rows: [
+        ["Lembaga", "No", "Jenis Bank", "No Rekening", "Bank", "Atas Nama", "Kas/Bank", "Is Donasi Masjid"],
+        [L, 1, "NON-BANK", "-", "Kas Masjid", "Bendahara", "Kas", "FALSE"],
+        [L, 1, "BANK SYARIAH NASIONAL", "2002937126", "Bank Syariah Nasional", "BE MASJID SUBULUSSALAM", "Bank", "TRUE"],
+      ],
+    },
+    { name: "Kreditur", rows: [["Lembaga", "Nama", "No Telepon"]] },
+  ];
+
+  it("takes income and expense categories by name without the Lembaga column, once per name", () => {
+    expect(parseFinanceMaster(sheets).categories.map((c) => [c.kind, c.name, c.active, c.group, c.code, c.nameEn])).toEqual([
+      ["in", "Kotak Amal Jumat", true, "Iuran", "4901012", ""],
+      ["in", "Sewa Ruang", false, "Sewa Ruang", "49020", "Space Rental"],
+      ["out", "Tagihan", true, "Tagihan", "50020", "Bill"],
+    ]);
+  });
+
+  it("keeps who created and changed each category, reading the file's times as WITA", () => {
+    const [jumat, sewa, tagihan] = parseFinanceMaster(sheets).categories;
+    expect(jumat).toMatchObject({
+      createdBy: "admin",
+      createdAt: "2026-01-12T06:17:00.000Z",
+      updatedBy: "Admin Masjid",
+      updatedAt: "2026-04-20T08:37:00.000Z",
+    });
+    expect(sewa).toMatchObject({ createdBy: "admin", createdAt: "2026-01-11T16:00:00.000Z", updatedBy: "", updatedAt: null });
+    expect(tagihan).toMatchObject({ createdBy: "", createdAt: null, updatedBy: "", updatedAt: null });
+  });
+
+  it("picks the donation bank account and lists sheets without a matching feature", () => {
+    const master = parseFinanceMaster(sheets);
+    expect(master.bank).toEqual({ bankName: "Bank Syariah Nasional", accountNo: "2002937126", accountName: "BE MASJID SUBULUSSALAM" });
+    expect(master.skipped).toEqual([
+      { sheet: "Kategori Pinjaman Warga", rows: 1 },
+      { sheet: "Kreditur", rows: 0 },
+    ]);
+  });
+});
+
+describe("templat impor kas", () => {
+  const categories = [
+    { name: "Kotak amal Jumat", kind: "in" as const, active: true, code: "4901012" },
+    { name: "Tagihan", kind: "out" as const, active: true, code: "50020" },
+    { name: "Lama", kind: "in" as const, active: false, code: "" },
+  ];
+
+  it("menulis .xlsx yang terbaca kembali dengan kolom dikenali dan baris contoh dilewati", () => {
+    const sheets = readSpreadsheet("templat.xlsx", writeXlsx(importTemplate(categories, "2026-12-17")));
+    expect(sheets.map((s) => s.name)).toEqual(["Transaksi", "Petunjuk", "Kategori"]);
+    const config = autoConfig(sheets[0].rows, "templat.xlsx Transaksi");
+    expect(config.kindMode).toBe("split");
+    expect(Object.values(config.columns).filter((c) => c >= 0)).toHaveLength(8);
+    const filled = [...sheets[0].rows, ["17/12/2026", "BKM-002", "Kotak amal Jumat", "Kotak Jumat", "", "", "1250000", ""]];
+    const { rows, issues } = buildImportRows(filled, config);
+    expect(rows.map((r) => [r.date, r.kind, r.amount, r.category])).toEqual([["2026-12-17", "in", 1250000, "Kotak amal Jumat"]]);
+    expect(issues.map((i) => i.message)).toEqual(["Baris contoh dari templat", "Baris contoh dari templat"]);
+    expect(sheets[2].rows.slice(1)).toEqual([
+      ["Pemasukan", "Kotak amal Jumat", "4901012"],
+      ["Pengeluaran", "Tagihan", "50020"],
     ]);
   });
 });

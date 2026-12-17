@@ -1,20 +1,25 @@
 "use client";
 
+import { useState } from "react";
+import { CategoryTable } from "@/components/admin/CategoryTable";
 import { CrudPage } from "@/components/admin/CrudPage";
-import { Pill } from "@/components/admin/ui";
+import { MasterImport } from "@/components/admin/MasterImport";
 import { ZISWAF_KINDS, ZISWAF_LABELS, type FinanceCategory } from "@/lib/types";
 
 export default function KategoriKasAdmin() {
+  // Naik setelah impor master data agar daftar kategori dimuat ulang.
+  const [version, setVersion] = useState(0);
   return (
     <CrudPage<FinanceCategory>
+      key={version}
       resource="finance_categories"
       title="Kategori kas"
       description="Tandai jenis ZISWAF agar penerimaan dan penyalurannya terekap di layar. Nonaktifkan kategori yang tidak dipakai lagi; menghapusnya membuat transaksi lama menjadi tanpa kategori."
       listTitle="Daftar kategori"
       addLabel="Tambah kategori"
-      defaults={() => ({ name: "", kind: "in", ziswaf: "", active: true, sort: 0 })}
+      defaults={() => ({ name: "", kind: "in", groupName: "", code: "", nameEn: "", ziswaf: "", active: true, sort: 0 })}
       fields={[
-        { name: "name", label: "Nama kategori", type: "text", placeholder: "Kotak amal Jumat" },
+        { name: "name", label: "Nama kategori", type: "text", required: true, placeholder: "Kotak amal Jumat" },
         {
           name: "kind",
           label: "Untuk",
@@ -24,6 +29,9 @@ export default function KategoriKasAdmin() {
             { value: "out", label: "Pengeluaran" },
           ],
         },
+        { name: "groupName", label: "Master kategori", type: "text", placeholder: "Iuran", help: "Kelompok kategori, seperti kolom Master Kategori di Excel." },
+        { name: "code", label: "Kode", type: "text", placeholder: "4901012" },
+        { name: "nameEn", label: "Nama (Inggris)", type: "text", placeholder: "Friday charity box" },
         {
           name: "ziswaf",
           label: "Jenis ZISWAF",
@@ -35,22 +43,8 @@ export default function KategoriKasAdmin() {
         { name: "sort", label: "Urutan", type: "number" },
       ]}
       back={{ href: "/admin/kas", label: "Kembali ke Kas" }}
-      renderItem={(c) => (
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 font-semibold">
-            <span className="truncate">{c.name}</span>
-            {!c.active && (
-              <Pill tone="past" className="shrink-0">
-                Nonaktif
-              </Pill>
-            )}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-muted">
-            <span className={c.kind === "in" ? "font-bold amount-in" : "font-bold amount-out"}>{c.kind === "in" ? "Pemasukan" : "Pengeluaran"}</span>
-            {c.ziswaf && <Pill>{`${ZISWAF_LABELS[c.ziswaf]} (${c.kind === "in" ? "penerimaan" : "penyaluran"})`}</Pill>}
-          </p>
-        </div>
-      )}
+      header={(items) => <MasterImport categories={items} onImported={() => setVersion((v) => v + 1)} />}
+      renderList={(items, actions) => <CategoryTable items={items} actions={actions} />}
     />
   );
 }

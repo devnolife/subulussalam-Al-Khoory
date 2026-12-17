@@ -14,7 +14,7 @@ export default function PembicaraAdmin() {
       addLabel="Tambah pembicara"
       defaults={() => ({ name: "", profile: "", photo: "", active: true, sort: 0 })}
       fields={[
-        { name: "name", label: "Nama", type: "text", placeholder: "Ustadz ..." },
+        { name: "name", label: "Nama", type: "text", required: true, placeholder: "Ustadz ..." },
         {
           name: "profile",
           label: "Profil singkat (opsional)",

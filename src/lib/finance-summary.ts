@@ -115,3 +115,20 @@ export function summarizeFinance(
     ziswaf: [...ziswaf.values()],
   };
 }
+
+/**
+ * Rincian slide kas untuk bulan laporan: total per kategori, terbesar dulu. Bila transaksi bulan itu belum berkategori,
+ * pakai transaksi terakhir di bulan yang sama. Transaksi bulan lain tidak pernah ikut agar rincian cocok dengan totalnya.
+ */
+export function reportRows(
+  f: Pick<FinanceSummary, "categories" | "recent" | "month">,
+  kind: "in" | "out",
+): { name: string; amount: number }[] {
+  const categories = f.categories.filter((c) => c.kind === kind);
+  if (categories.length) return categories.map((c) => ({ name: c.name, amount: c.amount }));
+  // Salinan data offline dari versi lama belum punya `month`; sampai data baru termuat perilakunya seperti dulu.
+  const month = f.month ?? "";
+  return f.recent
+    .filter((r) => r.kind === kind && r.date.startsWith(month))
+    .map((r) => ({ name: r.description || r.category || (kind === "in" ? "Pemasukan" : "Pengeluaran"), amount: r.amount }));
+}

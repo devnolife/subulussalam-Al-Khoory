@@ -9,7 +9,7 @@ import { DISPLAY_IDS } from "@/lib/types";
 export const metadata: Metadata = { title: "Halaman tidak ditemukan · Masjid Subulussalam Al-Khoory" };
 
 /**
- * Halaman 404 untuk seluruh aplikasi, termasuk alamat TV yang salah ketik (mis. /display/4).
+ * Halaman 404 untuk seluruh aplikasi, termasuk alamat TV yang salah ketik (mis. /display/5).
  * Next.js menyertakan berkas ini di setiap rute, jadi tetap komponen server tanpa query database;
  * kanvas memakai warna navy bawaan, bukan tema aplikasi.
  */

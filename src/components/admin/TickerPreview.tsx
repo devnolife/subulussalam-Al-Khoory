@@ -5,15 +5,16 @@ import { upcomingIslamicDays } from "@/lib/islamic-days";
 import { isAnnouncementLive, tickerItems } from "@/lib/ticker";
 import { witaDateStr, witaToMs } from "@/lib/time";
 import type { Announcement } from "@/lib/types";
-import { useMosqueName, usePanelCalendar } from "./AdminUser";
+import { useMosqueName, usePanelCalendar, usePanelHiddenDays } from "./AdminUser";
 import { Card, LiveDot } from "./ui";
 
 /** Pratinjau teks berjalan (design-new.md §13.20), isinya sama dengan pita bawah layar TV. */
 export function TickerPreview({ announcements }: { announcements: Announcement[] }) {
   const mosqueName = useMosqueName();
   const calendar = usePanelCalendar();
+  const hidden = usePanelHiddenDays();
   const [today] = useState(() => witaDateStr(Date.now()));
-  const nearest = useMemo(() => upcomingIslamicDays(witaToMs(today, "12:00"), calendar, 1)[0], [today, calendar]);
+  const nearest = useMemo(() => upcomingIslamicDays(witaToMs(today, "12:00"), calendar, 1, hidden)[0], [today, calendar, hidden]);
   const live = announcements.filter((a) => isAnnouncementLive(a, today));
   const items = tickerItems(live, mosqueName, nearest);
   const usingDefault = !live.some((a) => a.showTicker);

@@ -47,6 +47,7 @@ export async function getFinanceSummary(today: string): Promise<FinanceSummary> 
   return {
     ...summary,
     balance: Number(totals.balance),
+    month: today.slice(0, 7),
     monthLabel: monthLabel(today),
     recent: recent.map((r) => ({
       id: r.id,

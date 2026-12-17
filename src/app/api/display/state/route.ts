@@ -11,7 +11,7 @@ import { parseLayoutParam } from "@/lib/layouts";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_THEMES, parseDisplayId } from "@/lib/types";
 
 /**
- * GET /api/display/state?tv=1..3&key=KUNCI (tanpa `tv` = TV 1).
+ * GET /api/display/state?tv=1..4&key=KUNCI (tanpa `tv` = TV 1).
  * `preview=1` dari panel pengurus yang login ikut melihat status siaran kamera tanpa kunci.
  */
 export async function GET(request: Request) {

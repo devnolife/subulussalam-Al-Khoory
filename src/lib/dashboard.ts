@@ -103,7 +103,7 @@ export async function getDashboard(role: Role, now = Date.now()): Promise<Dashbo
     emergency: settings.emergency,
     prayer,
     agenda: buildAgenda({ jumat, kajian: arranged, ied, tarawih, today }),
-    islamicDays: upcomingIslamicDays(now, calendar, 3),
+    islamicDays: upcomingIslamicDays(now, calendar, 3, settings.islamicDays.hidden),
     announcements,
     counts: { ...counts, announcements: announcements.length, kajian: arranged.length },
     finance,

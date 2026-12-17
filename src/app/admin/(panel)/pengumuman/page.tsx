@@ -20,7 +20,7 @@ export default function PengumumanAdmin() {
       defaults={() => ({ title: "", body: "", showTicker: true, showPanel: true, active: true, endsAt: "", sort: 0 })}
       fields={[
         { name: "title", label: "Judul (opsional)", type: "text", placeholder: "Contoh: Kerja Bakti" },
-        { name: "body", label: "Isi pengumuman", type: "textarea" },
+        { name: "body", label: "Isi pengumuman", type: "textarea", required: true },
         { name: "showTicker", label: "Tampilkan di running text", type: "bool" },
         { name: "showPanel", label: "Tampilkan sebagai panel", type: "bool" },
         { name: "active", label: "Aktif", type: "bool" },

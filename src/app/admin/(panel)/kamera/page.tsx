@@ -84,11 +84,11 @@ function screenState(d: ScreenStatus, peers: ViewerState[], live: boolean): { la
   if (live && peers.some((p) => p.state === "connected")) return { label: "Menampilkan kamera", tone: "on" };
   if (!d.connected) return { label: "TV tidak terhubung", tone: "off" };
   if (!d.keyed) return { label: "Buka tautan berkunci di TV ini", tone: "warn" };
-  const turn = d.cameraMode === "focus" ? "tampil terus selama siaran" : "tampil di giliran Live Ka'bah";
+  const turn = d.cameraMode === "focus" ? "tampil terus selama siaran" : "tampil di giliran Live TV";
   if (!live) return { label: `Siap · ${turn}`, tone: "wait" };
   if (peers.some((p) => p.state === "failed")) return { label: "Gagal tersambung, mencoba lagi", tone: "warn" };
   if (peers.length) return { label: "Menyambungkan…", tone: "wait" };
-  return { label: d.cameraMode === "focus" ? "Menunggu layar" : "Menunggu giliran Live Ka'bah", tone: "wait" };
+  return { label: d.cameraMode === "focus" ? "Menunggu layar" : "Menunggu giliran Live TV", tone: "wait" };
 }
 
 /** Halaman perangkat berkamera: pratinjau, lalu siarkan langsung ke layar TV lewat WebRTC. */
@@ -374,7 +374,7 @@ export default function KameraPage() {
     }
   };
 
-  // Siaran ikut berhenti saat halaman ditutup atau pengurus pindah menu, agar TV segera kembali ke Live Ka'bah.
+  // Siaran ikut berhenti saat halaman ditutup atau pengurus pindah menu, agar TV segera kembali ke Live TV.
   useEffect(() => {
     const b = box.current;
     b.disposed = false;

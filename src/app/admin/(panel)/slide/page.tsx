@@ -15,7 +15,7 @@ export default function SlideAdmin() {
       addLabel="Tambah poster"
       defaults={() => ({ image: "", caption: "", active: true, sort: 0 })}
       fields={[
-        { name: "image", label: "Gambar poster", type: "image" },
+        { name: "image", label: "Gambar poster", type: "image", required: true },
         { name: "caption", label: "Keterangan (opsional)", type: "text" },
         { name: "active", label: "Aktif", type: "bool" },
         { name: "sort", label: "Urutan", type: "number" },

@@ -52,4 +52,13 @@ describe("simulasi data contoh", () => {
     expect(view?.ied?.kind).toBe("fitri");
     expect(contentAvailability(state, now)).toMatchObject({ ramadhan: true, pengurus: true, kajian: true });
   });
+
+  it("melewati slide Hari Besar Islam hanya bila semua hari besar disembunyikan", () => {
+    const state = createDemoState(now, null, "normal");
+    expect(contentAvailability(state, now).haribesar).toBe(true);
+    state.settings.islamicDays = { hidden: ["maulid", "isra-miraj"] };
+    expect(contentAvailability(state, now).haribesar).toBe(true);
+    state.settings.islamicDays = { hidden: ["tahun-baru", "maulid", "isra-miraj", "nisfu-syaban", "ramadhan", "nuzulul-quran", "idul-fitri", "arafah", "idul-adha"] };
+    expect(contentAvailability(state, now).haribesar).toBe(false);
+  });
 });

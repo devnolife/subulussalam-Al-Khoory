@@ -61,7 +61,7 @@ const NO_OVERRIDE = { type: null, until: null };
 export function usePlaylist(state: DisplayState, now: number, covered: boolean, offline = false): PlaylistCursor {
   // Ketersediaan konten bergantung waktu (kajian lewat, musim Ramadhan), cukup dihitung ulang tiap menit.
   const minute = Math.floor(now / 60_000) * 60_000;
-  // Tanpa server atau tanpa YouTube, Live Ka'bah dilewati, juga bila sedang ditahan lewat Remote. Siaran kamera masjid
+  // Tanpa server atau tanpa YouTube, Live TV dilewati, juga bila sedang ditahan lewat Remote. Siaran kamera masjid
   // tetap tampil selama server terjangkau.
   const kabahDown = !cameraActive(state) && (offline || !youtubeReachable(minute));
   const availability = useMemo(() => {
@@ -125,7 +125,7 @@ export function ModuleView({
 }) {
   switch (item.type) {
     case "kabah":
-      // Selama siaran kamera masjid, slot Live Ka'bah menampilkan kamera.
+      // Selama siaran kamera masjid, slot Live TV menampilkan kamera.
       return state.camera && cameraActive(state) ? (
         <CameraPanel key={state.camera.session} state={state} camera={state.camera} />
       ) : (

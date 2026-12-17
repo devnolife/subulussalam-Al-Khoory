@@ -105,7 +105,7 @@ export default function RemotePage() {
 
   return (
     <div>
-      <PageHeader title="Remote Layar" description="Kendali langsung TV 1–3: modul tampilan, pesan darurat, dan mode sholat." />
+      <PageHeader title="Remote Layar" description="Kendali langsung TV 1–4: modul tampilan, pesan darurat, dan mode sholat." />
 
       <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-2 xl:items-start">
         <div className="stack">
@@ -197,7 +197,7 @@ export default function RemotePage() {
                         .sort()
                         .map((id) => displayLabel(screenOf(id)))
                         .join(", ")}`
-                    : "Belum tampil di layar mana pun. Layar menampilkan kamera saat giliran Live Ka'bah, atau terus bila diatur begitu di menu Tampilan."}
+                    : "Belum tampil di layar mana pun. Layar menampilkan kamera saat giliran Live TV, atau terus bila diatur begitu di menu Tampilan."}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link href="/admin/kamera" className={buttonClass()}>
@@ -211,7 +211,7 @@ export default function RemotePage() {
             ) : (
               <div className="flex flex-col gap-3">
                 <p className="text-sm text-ink-muted">
-                  Siarkan video langsung dari HP atau laptop berkamera ke layar TV, menggantikan Live Ka&apos;bah untuk sementara (mis. saat khutbah atau
+                  Siarkan video langsung dari HP atau laptop berkamera ke layar TV, menggantikan Live TV untuk sementara (mis. saat khutbah atau
                   kajian).
                 </p>
                 <Link href="/admin/kamera" className={buttonClass({ variant: "primary", block: true })}>

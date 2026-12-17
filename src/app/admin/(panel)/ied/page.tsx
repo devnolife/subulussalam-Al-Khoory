@@ -39,7 +39,7 @@ export default function IedAdmin() {
       defaults={() => ({ ...nextIed(), time: "07:00", location: "", khatib: "", imam: "", note: "" })}
       fields={[
         { name: "kind", label: "Hari raya", type: "select", options: IED_KINDS.map((k) => ({ value: k, label: IED_LABELS[k] })) },
-        { name: "date", label: "Tanggal", type: "date", help: "Isian awal berupa perkiraan kalender; sesuaikan dengan keputusan pemerintah." },
+        { name: "date", label: "Tanggal", type: "date", required: true, help: "Isian awal berupa perkiraan kalender; sesuaikan dengan keputusan pemerintah." },
         { name: "time", label: "Jam sholat", type: "time" },
         { name: "location", label: "Tempat", type: "text", placeholder: "Halaman masjid / lapangan ..." },
         { name: "khatib", label: "Khatib", type: "text" },

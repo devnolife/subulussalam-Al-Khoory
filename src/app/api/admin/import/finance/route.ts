@@ -125,8 +125,9 @@ export async function POST(request: Request) {
       const { resolved, created } = await resolveCategories(q, picked, body.categories);
       const inserted = picked.length
         ? await q<{ id: number }>(
-            `INSERT INTO finance (date, kind, amount, description, category_id, donor, show_donor, external_ref)
-             SELECT * FROM unnest($1::date[], $2::text[], $3::bigint[], $4::text[], $5::int[], $6::text[], $7::bool[], $8::text[])
+            `INSERT INTO finance (date, kind, amount, description, category_id, donor, show_donor, external_ref, created_by, created_at)
+             SELECT u.*, $9::text, now()
+             FROM unnest($1::date[], $2::text[], $3::bigint[], $4::text[], $5::int[], $6::text[], $7::bool[], $8::text[]) AS u
              ON CONFLICT (external_ref) DO NOTHING RETURNING id`,
             [
               picked.map((r) => r.date),
@@ -137,6 +138,7 @@ export async function POST(request: Request) {
               picked.map((r) => (r.kind === "in" ? r.donor : "")),
               picked.map((r) => r.kind === "in" && r.donor !== "" && r.showDonor),
               picked.map((r) => r.ref),
+              user.name || user.username,
             ],
           )
         : [];

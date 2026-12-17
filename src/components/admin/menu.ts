@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  CalendarHeart,
   Clock3,
   FileUp,
   History,
@@ -40,6 +41,7 @@ export const CONTENT_MENU: MenuItem[] = [
   { href: "/admin/jumat", label: "Petugas Jumat", desc: "Khatib, imam, dan muazin", icon: CalendarDays },
   { href: "/admin/tarawih", label: "Petugas tarawih", desc: "Imam dan penceramah Ramadhan", icon: MoonStar },
   { href: "/admin/ied", label: "Sholat Ied", desc: "Idul Fitri dan Idul Adha", icon: Sparkles },
+  { href: "/admin/hari-besar", label: "Hari besar Islam", desc: "Pilih yang tampil di layar", icon: CalendarHeart },
   { href: "/admin/pengurus", label: "Pengurus", desc: "Susunan pengurus masjid", icon: UsersRound },
   { href: "/admin/ayat", label: "Ayat dan hadis", desc: "Renungan harian", icon: ScrollText },
   { href: "/admin/slide", label: "Poster", desc: "Gambar kegiatan", icon: Images },
@@ -56,7 +58,7 @@ export const MENU_GROUPS: MenuGroup[] = [
   {
     label: "Layar TV",
     items: [
-      { href: "/admin/remote", label: "Remote layar", desc: "Kendali langsung TV 1–3", icon: Tv },
+      { href: "/admin/remote", label: "Remote layar", desc: "Kendali langsung TV 1–4", icon: Tv },
       { href: "/admin/playlist", label: "Urutan tampilan", desc: "Modul di tiap layar", icon: ListOrdered },
       { href: "/admin/layout-slide", label: "Layout slide", desc: "Tata letak tiap jenis slide", icon: LayoutTemplate },
       { href: "/admin/jadwal-sholat", label: "Jadwal sholat", desc: "Iqamah, jam manual, koreksi", icon: Clock3 },

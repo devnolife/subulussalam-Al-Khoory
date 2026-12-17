@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hijriMonths: [],
   kabah: { links: DEFAULT_KABAH_LINKS, sound: true },
   qris: { image: "/masjid/qris.jpg", bankName: "", accountNo: "", accountName: "", note: "Infaq & sedekah untuk kemakmuran masjid" },
+  islamicDays: { hidden: [] },
   emergency: { active: false, text: "" },
   manualPrayer: { prayer: null, startedAt: null },
   panel: { theme: DEFAULT_PANEL_THEME },

@@ -15,7 +15,7 @@ export default function PengurusAdmin() {
       addLabel="Tambah pengurus"
       defaults={() => ({ name: "", position: "", photo: "", active: true, sort: 0 })}
       fields={[
-        { name: "name", label: "Nama", type: "text" },
+        { name: "name", label: "Nama", type: "text", required: true },
         { name: "position", label: "Jabatan", type: "text", placeholder: "Ketua / Sekretaris / Bendahara" },
         { name: "photo", label: "Foto (opsional)", type: "image", imageKind: "photo", help: "Tanpa foto, layar menampilkan inisial nama." },
         { name: "active", label: "Tampil di layar", type: "bool" },

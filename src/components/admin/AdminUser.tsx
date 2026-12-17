@@ -11,22 +11,28 @@ import { EmptyState } from "./ui";
 const AdminUserContext = createContext<SessionUser | null>(null);
 const MosqueNameContext = createContext("");
 const CalendarContext = createContext<HijriCalendar>({ offset: 0, months: [] });
+const HiddenDaysContext = createContext<readonly string[]>([]);
 
 export function AdminUserProvider({
   user,
   mosqueName,
   calendar,
+  hiddenDays,
   children,
 }: {
   user: SessionUser;
   mosqueName: string;
   calendar: HijriCalendar;
+  /** Hari besar Islam yang disembunyikan dari layar (Konten › Hari besar Islam). */
+  hiddenDays: readonly string[];
   children: ReactNode;
 }) {
   return (
     <AdminUserContext.Provider value={user}>
       <MosqueNameContext.Provider value={mosqueName}>
-        <CalendarContext.Provider value={calendar}>{children}</CalendarContext.Provider>
+        <CalendarContext.Provider value={calendar}>
+          <HiddenDaysContext.Provider value={hiddenDays}>{children}</HiddenDaysContext.Provider>
+        </CalendarContext.Provider>
       </MosqueNameContext.Provider>
     </AdminUserContext.Provider>
   );
@@ -37,6 +43,9 @@ export const useMosqueName = () => useContext(MosqueNameContext);
 
 /** Kalender Hijriah masjid (koreksi dan awal bulan dari Pengaturan). */
 export const usePanelCalendar = () => useContext(CalendarContext);
+
+/** Hari besar Islam yang tidak tampil di layar. */
+export const usePanelHiddenDays = () => useContext(HiddenDaysContext);
 
 export function useAdminUser(): SessionUser {
   const user = useContext(AdminUserContext);
