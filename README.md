@@ -163,7 +163,7 @@ Pengaturan › **Riwayat aktivitas** (khusus admin) mencatat siapa yang login, k
 - **Admin, Konten, dan Operator TV**: status tiap TV (terhubung atau terputus, modul yang sedang dikunci) dan siaran kamera, diperbarui tiap 15 detik.
 - **Admin**: aktivitas terbaru dari Riwayat aktivitas.
 
-Kendali langsung TV (Tampilkan sekarang, pesan darurat, mode sholat, dan muat ulang) ada di menu **Remote** (`/admin/remote`).
+Kendali langsung TV (Tampilkan sekarang, pesan darurat, mode sholat, dan muat ulang) ada di menu **Remote** (`/admin/remote`). Pengumuman darurat, **Mulai adzan**, dan **Muat ulang** meminta konfirmasi dulu karena langsung mengubah layar yang sedang tayang.
 
 Admin dapat mengganti **tema aplikasi** di Pengaturan › **Tampilan aplikasi**: **Navy** (bawaan), **Zamrud**, **Malam**, atau **Marun**. Tema mengubah warna kanvas panel pengurus, halaman login, portal, dan simulasi untuk semua pengguna; kartu krem dan aksen emas tetap. Tema layar TV diatur terpisah per TV di menu Tampilan.
 

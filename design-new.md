@@ -1681,6 +1681,8 @@ pilihan ke layar lain. Mode demo menerima `?layout=kajian:mihrab,kas:arus`.
 
 Menggantikan panel konten di tata letak modul (jam, jadwal, dan ticker tetap terlihat): kartu krem dengan ikon segitiga
 dalam lingkaran bata 76px, label "Pengumuman Penting" 40px `--neg`, dan teks 60px (maksimal enam baris).
+Di Remote, tombol yang langsung mengubah layar yang sedang tayang (Tampilkan pengumuman darurat, Mulai adzan, Muat ulang)
+membuka `useConfirm` lebih dulu; dialog darurat mengutip teks pesannya.
 
 ### 20.12 Motion
 
