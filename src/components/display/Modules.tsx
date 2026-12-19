@@ -118,7 +118,7 @@ export function StreamNotice({ title, icon: Icon = Radio, children }: { title: s
   );
 }
 
-/** Lencana LIVE + lokasi siaran di pojok kiri atas video. */
+/** Lencana LIVE + lokasi siaran di pojok kanan atas video. */
 export function LiveBadges({ place }: { place: string }) {
   return (
     <div className="live-badges">

@@ -73,6 +73,7 @@ export default function KasAdmin() {
       description="Catat pemasukan dan pengeluaran. Saldo dihitung otomatis."
       listTitle="Transaksi kas"
       addLabel="Catat transaksi"
+      emptyHelp="Catat transaksi satu per satu, atau masukkan banyak transaksi sekaligus lewat Impor dari CSV/Excel di atas."
       layout="list"
       lookups={["finance_categories"]}
       defaults={() => ({ date: today(), kind: "in", categoryId: "", amount: "", description: "", donor: "", showDonor: false })}

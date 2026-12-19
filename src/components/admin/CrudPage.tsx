@@ -108,6 +108,7 @@ export function CrudPage<T extends Row>({
   formTitle,
   saveAgain,
   duplicate,
+  emptyHelp,
 }: {
   resource: string;
   title: string;
@@ -142,6 +143,8 @@ export function CrudPage<T extends Row>({
   saveAgain?: { label: string; next: (saved: Record<string, unknown>) => Record<string, unknown>; focus?: string };
   /** Isi form saat menduplikat baris; bawaan menyalin semua field. */
   duplicate?: (item: T) => Record<string, unknown>;
+  /** Penjelasan singkat di daftar kosong: apa gunanya data ini dan di mana tampil di layar. */
+  emptyHelp?: ReactNode;
 }) {
   const [items, setItems] = useState<T[] | null>(null);
   const [lookupData, setLookupData] = useState<Lookups>({});
@@ -411,7 +414,10 @@ export function CrudPage<T extends Row>({
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState>Belum ada data. Pilih &ldquo;{addLabel}&rdquo; untuk mulai.</EmptyState>
+            <EmptyState>
+              <p>Belum ada data. Pilih &ldquo;{addLabel}&rdquo; untuk mulai.</p>
+              {emptyHelp && <p className="mt-1.5 text-[13px]">{emptyHelp}</p>}
+            </EmptyState>
           ) : renderList ? (
             renderList(items, {
               lookups: lookupData,

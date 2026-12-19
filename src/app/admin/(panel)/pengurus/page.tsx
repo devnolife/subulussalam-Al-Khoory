@@ -13,6 +13,7 @@ export default function PengurusAdmin() {
       description="Susunan pengurus untuk modul layar “Pengurus Masjid”. Urutan kecil tampil lebih dulu."
       listTitle="Susunan pengurus"
       addLabel="Tambah pengurus"
+      emptyHelp="Nama, jabatan, dan foto pengurus tampil di slide Pengurus Masjid. Tanpa foto, layar menampilkan inisial nama."
       defaults={() => ({ name: "", position: "", photo: "", active: true, sort: 0 })}
       fields={[
         { name: "name", label: "Nama", type: "text", required: true },

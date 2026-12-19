@@ -19,6 +19,7 @@ export default function TarawihAdmin() {
       description="Imam dan penceramah tiap malam Ramadhan. Tanggal diisi hari ketika tarawih dikerjakan pada malamnya."
       listTitle="Jadwal petugas"
       addLabel="Tambah jadwal"
+      emptyHelp="Imam dan penceramah tiap malam tampil di slide Ramadhan & Hari Raya. Setelah satu jadwal diisi, tombol Duplikat membuat jadwal malam berikutnya."
       lookups={["speakers"]}
       defaults={() => ({ date: today, imam: "", speakerId: "", speaker: "", theme: "" })}
       // Salinan untuk malam berikutnya, tema ceramah dikosongkan.

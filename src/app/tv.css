@@ -3286,13 +3286,14 @@
   font-size: 30px;
   line-height: 1.45;
 }
+/* Di kanan atas: kiri atas video YouTube terisi judul dan logo kanal yang tidak bisa disembunyikan. */
 .tv .live-badges {
   pointer-events: none;
   gap: 12px;
   display: flex;
   position: absolute;
   top: 24px;
-  left: 24px;
+  right: 24px;
 }
 .tv .live-badge {
   color: #fff;
@@ -4036,7 +4037,7 @@
 .tv .video--mihrab .live-badges {
   z-index: 2;
   top: 166px;
-  left: 32px;
+  right: 32px;
 }
 
 /* Poster: layar penuh dan poster + keterangan. */

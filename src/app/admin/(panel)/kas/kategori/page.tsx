@@ -17,6 +17,7 @@ export default function KategoriKasAdmin() {
       description="Tandai jenis ZISWAF agar penerimaan dan penyalurannya terekap di layar. Nonaktifkan kategori yang tidak dipakai lagi; menghapusnya membuat transaksi lama menjadi tanpa kategori."
       listTitle="Daftar kategori"
       addLabel="Tambah kategori"
+      emptyHelp="Impor dari file Master Data Keuangan di kartu atas, atau tambah kategori satu per satu."
       defaults={() => ({ name: "", kind: "in", groupName: "", code: "", nameEn: "", ziswaf: "", active: true, opening: false, sort: 0 })}
       // Kode akun unik per kategori, jadi salinan tidak membawa kode; nama diberi penanda agar mudah dibedakan.
       duplicate={(c) => ({

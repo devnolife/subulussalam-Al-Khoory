@@ -73,7 +73,7 @@ export function CategoriesPanel({ finance }: { finance: DashboardFinance }) {
             return (
               <li key={`${c.kind}:${c.name}`}>
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate font-semibold">{c.name}</span>
+                  <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{c.name}</span>
                   <span className={`shrink-0 font-bold tabular-nums ${AMOUNT_TEXT[c.kind]}`}>
                     {SIGN[c.kind]}
                     {rupiah(c.amount)}
@@ -108,8 +108,12 @@ export function RecentTransactionsPanel({ finance }: { finance: DashboardFinance
             <li key={t.id} className="flex items-center gap-3">
               <DirectionIcon kind={t.kind} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{t.description || t.category || (t.kind === "in" ? "Pemasukan" : "Pengeluaran")}</p>
-                <p className="truncate text-[13px] text-ink-muted">{[formatDateStr(t.date), t.category].filter(Boolean).join(" · ")}</p>
+                <p className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
+                  {t.description || t.category || (t.kind === "in" ? "Pemasukan" : "Pengeluaran")}
+                </p>
+                <p className="text-[13px] text-ink-muted [overflow-wrap:anywhere]">
+                  {[formatDateStr(t.date), t.category].filter(Boolean).join(" · ")}
+                </p>
               </div>
               <span className={`shrink-0 font-bold tabular-nums ${AMOUNT_TEXT[t.kind]}`}>
                 <span className="sr-only">{t.kind === "in" ? "Pemasukan " : "Pengeluaran "}</span>

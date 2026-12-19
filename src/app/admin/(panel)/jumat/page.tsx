@@ -39,6 +39,7 @@ export default function JumatAdmin() {
       description="Khatib, imam, dan muadzin. Hanya jadwal mendatang yang tampil di layar."
       listTitle="Jadwal petugas"
       addLabel="Tambah jadwal"
+      emptyHelp="Khatib, imam, dan muadzin tampil di slide Petugas Jum'at. Setelah satu jadwal diisi, tombol Duplikat membuat jadwal sepekan berikutnya."
       lookups={["speakers"]}
       defaults={() => ({ date: nextFriday(), khatibSpeakerId: "", khatib: "", imam: "", muadzin: "", theme: "" })}
       // Petugas sering sama: salinan jatuh pada Jum'at sepekan kemudian, tema khutbah dikosongkan.

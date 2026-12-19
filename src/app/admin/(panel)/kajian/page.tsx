@@ -61,6 +61,7 @@ export default function KajianAdmin() {
       description="Kajian rutin pekanan atau sekali waktu. Kajian yang sudah lewat otomatis hilang dari layar."
       listTitle="Daftar kajian"
       addLabel="Tambah kajian"
+      emptyHelp="Kajian rutin pekanan atau sekali waktu tampil di slide Jadwal Kajian dan di Agenda Beranda. Isi menu Pembicara dulu agar foto pemateri ikut tampil."
       lookups={["speakers"]}
       defaults={() => ({
         title: "",

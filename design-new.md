@@ -1262,7 +1262,14 @@ berurutan ditolak di panel dan server (`outOfOrder`). Alarm iqamah dari prototip
 status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daftar `.khgt-months` awal bulan tahun berjalan.
 
 Di aplikasi ini halaman 2 menjadi **Layar TV › Layout slide** (`/admin/layout-slide`, per TV, lihat bagian 20.9); lama tayang
-tetap diatur per modul di **Urutan tampilan**.
+tetap diatur per modul di **Urutan tampilan**. Di ≥1280px kolom slide dan kolom pratinjau (sticky) sama lebar. Di bawah pratinjau
+ada tautan "Buka pratinjau ukuran penuh (tab baru)", dan bila modul slide itu belum punya data (`contentAvailability`) muncul
+`.notice` "Belum ada … Slide ini dilewati di TV sampai datanya ada" dengan tautan ke halaman pengisinya.
+
+Beranda di <768px: Jadwal sholat hari ini dan Layar TV tampil langsung di bawah ringkasan dan pintasan, sebelum arus kas;
+hari besar, ZISWAF, dan konten layar tetap di akhir. Nama kategori dan keterangan transaksi di Beranda turun ke baris berikutnya
+(paling banyak dua baris untuk keterangan), tidak dipotong. Daftar `CrudPage` yang kosong menampilkan satu kalimat `emptyHelp`
+13px di bawah "Belum ada data": gunanya data itu dan di slide mana ia tampil.
 
 Daftar transaksi di halaman Kas (`/admin/kas`, kartu "Transaksi kas", `KasTable`) berupa buku kas, bawaan per pekan Senin–Ahad
 (`lib/finance-week.ts`). Baris `.kas-toolbar` berisi select tampilan `.kas-mode` (Per pekan · Per bulan · Semua transaksi) dan
@@ -1608,7 +1615,7 @@ berwarna `#f6d77d`. Kecepatan `max(20, jumlah huruf × 0.22)` detik per putaran.
 | Modul | Tampilan |
 |---|---|
 | Beranda | Bagian 20.4. |
-| Live TV / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kiri atas. Judul slide memakai judul link YouTube bila diisi di Pengaturan; link tanpa judul tampil sebagai "Live Ka'bah Masjidil Haram" dengan lencana, link berjudul tanpa lencana. Pemberitahuan (belum ada link, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
+| Live TV / kamera masjid | Judul slide + bingkai video 16:9 lebar 1240, border 12px `#c9a66b`, radius 28. Lencana LIVE bata dan lokasi di kanan atas (kiri atas video terisi judul kanal YouTube). Judul slide memakai judul link YouTube bila diisi di Pengaturan; link tanpa judul tampil sebagai "Live Ka'bah Masjidil Haram" dengan lencana, link berjudul tanpa lencana. Pemberitahuan (belum ada link, pratinjau, menyambung) memakai latar gelap `#13213d → #070c17` dengan ikon dalam lingkaran emas. |
 | Slide poster | Keterangan poster sebagai judul slide (mengecil sampai 34px agar satu baris; "Poster Kegiatan" bila kosong), bingkai 16:9 lebar 1180 dengan border 12px `#c9a66b` dan radius 28 seperti bingkai video. Gambar utuh (`contain`); sisa ruang diisi versi buram 45% dari gambar yang sama di atas `--surface-warm`. Di bawahnya belah ketupat 12px per poster, yang aktif berisi emas. |
 | Jadwal kajian | Bawaan **undangan** (`.kg-inv`): kolom 400 berisi kotak tanggal emas (sisa hari, hari, tanggal 190px, bulan, tanggal Hijriah) atau banner kajian, lalu label jenis, judul 60px, jadwal rutin, dan fakta (pemateri dengan foto, waktu, tempat). Tiga kajian terdekat, satu per halaman. Layout lain di bagian 20.9. |
 | Petugas Jumat | Undangan dengan tanggal Jum'at, tema khutbah sebagai judul, khatib/imam/muazin berlabel, dan dua Jum'at berikutnya. |

@@ -12,6 +12,7 @@ export default function AyatAdmin() {
       description="Satu ayat/hadits ditampilkan bergiliran setiap hari."
       listTitle="Daftar ayat dan hadits"
       addLabel="Tambah ayat"
+      emptyHelp="Ayat Al-Qur'an atau hadis tampil bergantian di slide Ayat / Hadis sebagai renungan harian."
       defaults={() => ({ arabic: "", translation: "", source: "", active: true })}
       fields={[
         { name: "arabic", label: "Teks Arab", type: "arabic", required: true },

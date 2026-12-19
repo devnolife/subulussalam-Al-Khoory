@@ -36,6 +36,7 @@ export default function IedAdmin() {
       description="Info sholat Idul Fitri / Idul Adha tampil di layar mulai 30 hari sebelum tanggalnya."
       listTitle="Jadwal sholat Ied"
       addLabel="Tambah jadwal"
+      emptyHelp="Waktu, tempat, khatib, dan imam sholat Ied tampil di slide Ramadhan & Hari Raya mulai 30 hari sebelumnya."
       defaults={() => ({ ...nextIed(), time: "07:00", location: "", khatib: "", imam: "", note: "" })}
       fields={[
         { name: "kind", label: "Hari raya", type: "select", options: IED_KINDS.map((k) => ({ value: k, label: IED_LABELS[k] })) },
