@@ -13,6 +13,13 @@ type FinRow = { name: string; amount: number };
 /** Rupiah dengan tanda minus di depan untuk saldo defisit. */
 const rp = (n: number) => (n < 0 ? `-${rupiah(-n)}` : rupiah(n));
 
+/**
+ * Saldo awal bulan laporan = saldo sekarang − pemasukan + pengeluaran bulan ini. Pemasukan berkategori saldo awal
+ * tidak masuk `monthIn`, jadi ikut terhitung di sini seperti di laporan kas panel.
+ */
+const openingOf = (f: Finance) => f.balance - f.monthIn + f.monthOut;
+const periodText = (f: Finance) => `Periode ${f.monthLabel} · Saldo awal ${rp(openingOf(f))}`;
+
 /** Rincian bulan laporan; lihat reportRows. */
 const finRows = (f: Finance, kind: Kind): FinRow[] => reportRows(f, kind === "masuk" ? "in" : "out");
 
@@ -36,7 +43,7 @@ function FinTitle({ f, title = "Laporan Keuangan" }: { f: Finance; title?: strin
   return (
     <>
       <h2 className="slide-title">{title}</h2>
-      <p className="slide-subtitle fin-subtitle">Periode {f.monthLabel}</p>
+      <p className="slide-subtitle fin-subtitle">{periodText(f)}</p>
     </>
   );
 }
@@ -233,7 +240,7 @@ function KasPapan({ f }: { f: Finance }) {
     <div className="fin-sheet">
       <header className="fin-sheet__head">
         <h2 className="fin-sheet__title">Laporan Keuangan</h2>
-        <p className="fin-sheet__periode">Periode {f.monthLabel}</p>
+        <p className="fin-sheet__periode">{periodText(f)}</p>
         <OrnamentRule />
       </header>
       <div className="fin-sheet__cols">

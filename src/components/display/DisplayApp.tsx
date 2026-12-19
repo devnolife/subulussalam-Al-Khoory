@@ -34,13 +34,14 @@ export function DisplayApp({ tv }: { tv: DisplayId }) {
 }
 
 function Screen({ state, now, offline }: { state: DisplayState; now: number; offline: boolean }) {
+  const [forced] = useState(previewModule);
+  // Pratinjau satu slide dari panel (Layout slide) selalu menampilkan slide itu, juga saat waktu sholat atau darurat.
   const phase =
-    state.demo && (state.demo.phase === "normal" || state.demo.phase === "emergency")
+    forced || (state.demo && (state.demo.phase === "normal" || state.demo.phase === "emergency"))
       ? { kind: "normal" as const }
       : prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer);
-  const emergency = phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
+  const emergency = !forced && phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
   const { current, seq, ramadhan } = usePlaylist(state, now, phase.kind !== "normal" || emergency, offline);
-  const [forced] = useState(previewModule);
   // Tema "bawaan" memakai palet Klasik.
   const tema: TvTema = state.display.theme === "bawaan" ? "klasik" : state.display.theme;
 
