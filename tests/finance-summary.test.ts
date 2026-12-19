@@ -49,6 +49,18 @@ describe("ringkasan kas", () => {
     expect(s.year).toBe(2026);
   });
 
+  it("tidak menghitung pemasukan saldo awal sebagai pemasukan bulan ini atau rincian kategori", () => {
+    const s = summarizeFinance(
+      [
+        row({ date: "2026-03-01", kind: "in", amount: 8_000, category: "Saldo Awal Masjid", opening: true }),
+        row({ date: "2026-03-02", kind: "in", amount: 100, category: "Kotak amal" }),
+      ],
+      TODAY,
+    );
+    expect(s.monthIn).toBe(100);
+    expect(s.categories).toEqual([{ name: "Kotak amal", kind: "in", amount: 100 }]);
+  });
+
   it("merinci kategori bulan ini, terbesar dulu, dan memisahkan jenis", () => {
     const s = summarizeFinance(
       [
@@ -220,6 +232,21 @@ describe("buku kas per pekan", () => {
     const [all] = financePeriods(items, "2026-12-16", null, "all");
     const ledger = rangeLedger(items, all.start, periodEnd("all", all.start));
     expect([all.count, ledger.opening, ledger.rows.length, ledger.closing]).toEqual([3, 0, 3, 65000]);
+  });
+
+  it("adds opening-balance income inside the period to the opening balance instead of income", () => {
+    const items: (ReturnType<typeof tx> & { opening?: boolean })[] = [
+      { ...tx(1, "2026-12-04", "in", 8000), opening: true },
+      tx(2, "2026-12-11", "in", 100),
+      tx(3, "2026-12-11", "out", 300),
+    ];
+    const ledger = rangeLedger(items, "2026-12-01", "2026-12-31", (e) => !!e.opening);
+    expect([ledger.opening, ledger.totalIn, ledger.totalOut, ledger.closing]).toEqual([8000, 100, 300, 7800]);
+    expect(ledger.rows.map((r) => [r.item.id, r.in, r.balance, !!r.opening])).toEqual([
+      [1, 0, 8000, true],
+      [2, 100, 8100, false],
+      [3, 0, 7800, false],
+    ]);
   });
 
   it("keeps the chosen period when switching views, but not when leaving the all-time view", () => {

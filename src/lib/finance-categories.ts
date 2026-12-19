@@ -2,6 +2,20 @@ import { ZISWAF_LABELS, type FinanceCategory } from "./types";
 
 export type CategoryOption = { value: string; label: string; group?: string };
 
+/** Nama kategori pemasukan yang otomatis ditandai saldo awal, mis. "Saldo Awal Masjid" dari master data keuangan. */
+const OPENING_NAME = /^\s*saldo\s+awal\b/i;
+
+/** Kategori pemasukan bernama "Saldo awal …" dianggap saldo awal bila belum ditandai lain. */
+export const isOpeningName = (kind: "in" | "out", name: string) => kind === "in" && OPENING_NAME.test(name);
+
+/**
+ * Pemasukan berkategori saldo awal (mis. saldo kas saat mulai memakai aplikasi) menambah saldo tetapi bukan pemasukan
+ * periode itu: tidak ikut total pemasukan, rincian kategori, maupun grafik; di laporan dijumlahkan ke saldo awal.
+ */
+export function openingIds(categories: readonly Pick<FinanceCategory, "id" | "kind" | "opening">[]): Set<number> {
+  return new Set(categories.filter((c) => c.kind === "in" && c.opening).map((c) => c.id));
+}
+
 /** "Kotak amal Jumat (Infaq)": nama kategori dengan jenis ZISWAF bila belum tersebut di namanya. */
 export function categoryLabel(c: FinanceCategory): string {
   const tag = c.ziswaf ? ZISWAF_LABELS[c.ziswaf] : "";

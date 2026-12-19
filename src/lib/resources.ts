@@ -144,6 +144,7 @@ export const RESOURCES = {
         .transform((v) => v || null)
         .optional(),
       active: z.boolean().default(true),
+      opening: z.boolean().default(false),
       sort: z.coerce.number().int().default(0),
     }),
   },

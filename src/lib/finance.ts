@@ -13,6 +13,7 @@ type Row = {
   show_donor: boolean;
   category: string | null;
   ziswaf: ZiswafKind | null;
+  opening: boolean | null;
 };
 
 const FROM = "FROM finance f LEFT JOIN finance_categories c ON c.id = f.category_id";
@@ -22,7 +23,7 @@ export async function getFinanceSummary(today: string): Promise<FinanceSummary> 
   const [[totals], rows, recent] = await Promise.all([
     query<{ balance: string }>("SELECT COALESCE(SUM(CASE WHEN kind='in' THEN amount ELSE -amount END),0) AS balance FROM finance"),
     query<Row>(
-      `SELECT f.id, to_char(f.date,'YYYY-MM-DD') AS date, f.kind, f.amount, f.donor, f.show_donor, c.name AS category, c.ziswaf
+      `SELECT f.id, to_char(f.date,'YYYY-MM-DD') AS date, f.kind, f.amount, f.donor, f.show_donor, c.name AS category, c.ziswaf, c.opening
        ${FROM} WHERE f.date >= $1::date`,
       [financeWindowStart(today)],
     ),
@@ -41,6 +42,7 @@ export async function getFinanceSummary(today: string): Promise<FinanceSummary> 
       showDonor: r.show_donor,
       category: r.category,
       ziswaf: r.ziswaf,
+      opening: !!r.opening,
     })),
     today,
   );

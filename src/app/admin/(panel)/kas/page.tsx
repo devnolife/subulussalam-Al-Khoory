@@ -10,7 +10,7 @@ import { ExportButton, ShareButton } from "@/components/admin/share";
 import { buttonClass } from "@/components/admin/classes";
 import { Medallion } from "@/components/admin/ornaments";
 import { Card, Field, Select } from "@/components/admin/ui";
-import { categoryOptions } from "@/lib/finance-categories";
+import { categoryOptions, openingIds } from "@/lib/finance-categories";
 import { shortDate } from "@/lib/finance-week";
 import { financePeriods, financeReport } from "@/lib/finance-report";
 import { financeReportText } from "@/lib/share";
@@ -154,9 +154,13 @@ export default function KasAdmin() {
       }}
       header={(items, lookups) => {
         const month = today().slice(0, 7);
+        const openings = openingIds(categoriesOf(lookups));
         const balance = items.reduce((s, r) => s + (r.kind === "in" ? r.amount : -r.amount), 0);
+        // Pemasukan saldo awal menambah saldo, tetapi bukan pemasukan bulan ini.
         const sum = (kind: "in" | "out") =>
-          items.filter((r) => r.kind === kind && r.date.startsWith(month)).reduce((s, r) => s + r.amount, 0);
+          items
+            .filter((r) => r.kind === kind && r.date.startsWith(month) && !(kind === "in" && r.categoryId !== null && openings.has(r.categoryId)))
+            .reduce((s, r) => s + r.amount, 0);
         const donors = new Set(
           items
             .filter((r) => r.kind === "in" && r.date.startsWith(month) && r.donor?.trim())

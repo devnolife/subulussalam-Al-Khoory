@@ -1291,6 +1291,11 @@ Halaman Kategori kas (`/admin/kas/kategori`, `CategoryTable`) memakai tabel `.ka
 ("Kategori pendapatan · 9", "Kategori biaya · 16" sebagai `.section-label`), dengan kolom seperti sheet kategori di master data
 tanpa Lembaga, dengan Kode dan Nama di depan agar terbaca di layar sempit: No · Kode · Nama · Name · Master Kategori · ZISWAF ·
 Aktif · Nama Pembuat · Tanggal Dibuat · Nama Pengubah · Tanggal Diubah · Aksi. Nama tebal; kategori nonaktif memakai pill `past`; sel kosong "—" `--muted`.
+Kategori saldo awal memberi keterangan kecil "Saldo awal" `--muted` di bawah namanya. Di ≤640px kedua tabel diganti `.kas-cards`
+yang sama dengan Kas: nomor · kode (12px `--muted`), nama tebal, nama Inggris, lalu master kategori · ZISWAF · "Saldo awal"
+12px, pill Nonaktif bila perlu, dan tombol ubah/duplikat/hapus berjajar di kanan. Di buku kas, transaksi berkategori saldo awal
+tampil dengan nominal `--muted` dan keterangan "masuk saldo awal" di kolom Pemasukan; nilainya sudah ada di saldo awal periode,
+jadi saldo berjalan baris itu tidak berubah.
 
 State dan mobile: [drawer](screenshots/state-01-drawer.jpg), [save bar](screenshots/state-02-savebar.jpg), [toast urungkan](screenshots/state-03-toast-urungkan.jpg), [mobile beranda](screenshots/mobile-01-beranda.jpg), [sheet lainnya](screenshots/mobile-02-lainnya.jpg), [mobile tema](screenshots/mobile-03-tema.jpg), [mobile kas](screenshots/mobile-04-keuangan.jpg), [mobile drawer](screenshots/mobile-05-drawer.jpg).
 

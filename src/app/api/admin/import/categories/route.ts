@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authorize, handleError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { transaction } from "@/lib/db";
+import { isOpeningName } from "@/lib/finance-categories";
 import { categoryKey } from "@/lib/finance-import";
 import { publish } from "@/lib/realtime";
 
@@ -79,9 +80,22 @@ export async function POST(request: Request) {
         }
         const fromFile = !!(c.createdBy || c.createdAt);
         await q(
-          `INSERT INTO finance_categories (name, kind, active, sort, code, group_name, name_en, created_by, created_at, updated_by, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-          [c.name, c.kind, c.active, sort++, c.code, c.group, c.nameEn, fromFile ? c.createdBy : by, fromFile ? c.createdAt : new Date(), c.updatedBy, c.updatedAt],
+          `INSERT INTO finance_categories (name, kind, active, sort, code, group_name, name_en, created_by, created_at, updated_by, updated_at, opening)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+          [
+            c.name,
+            c.kind,
+            c.active,
+            sort++,
+            c.code,
+            c.group,
+            c.nameEn,
+            fromFile ? c.createdBy : by,
+            fromFile ? c.createdAt : new Date(),
+            c.updatedBy,
+            c.updatedAt,
+            isOpeningName(c.kind, c.name),
+          ],
         );
         inserted++;
       }

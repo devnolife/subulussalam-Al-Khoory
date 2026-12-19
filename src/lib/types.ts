@@ -253,6 +253,8 @@ export type FinanceCategory = {
   /** Kode akun dan kelompok ("Master Kategori") dari master data keuangan, mis. "4901012" dan "Iuran". */
   code?: string;
   groupName?: string;
+  /** Pemasukan saldo awal: menambah saldo, tetapi tidak dihitung sebagai pemasukan periode (lib/finance-categories.ts). */
+  opening?: boolean;
   /** Nama dalam bahasa Inggris (kolom "Name" di master data). */
   nameEn?: string;
   /** Pembuat dan pengubah terakhir beserta waktunya (ISO); kosong/null untuk kategori bawaan. */

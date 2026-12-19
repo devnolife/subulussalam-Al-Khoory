@@ -104,21 +104,32 @@ export function financeWeeks(items: readonly Entry[], today: string, keep?: stri
   return financePeriods(items, today, keep, "week");
 }
 
-export type LedgerRow<T> = { item: T; no: number; in: number; out: number; balance: number };
+/** `opening`: pemasukan saldo awal; nilainya sudah ada di saldo awal periode, jadi `in` 0 dan saldo tidak berubah. */
+export type LedgerRow<T> = { item: T; no: number; in: number; out: number; balance: number; opening?: boolean };
 export type WeekLedger<T> = { opening: number; totalIn: number; totalOut: number; closing: number; rows: LedgerRow<T>[] };
 
 /**
  * Buku kas satu periode `start`–`end`: saldo awal dari semua transaksi sebelum `start`, lalu transaksi periode itu urut
- * tanggal (yang dicatat lebih dulu di atas) dengan saldo berjalan. Transaksi setelah `end` tidak dihitung.
+ * tanggal (yang dicatat lebih dulu di atas) dengan saldo berjalan. Transaksi setelah `end` tidak dihitung. Pemasukan
+ * yang `isOpening` di dalam periode dijumlahkan ke saldo awal, bukan ke pemasukan, tetapi tetap tampil sebagai baris.
  */
-export function rangeLedger<T extends Entry>(items: readonly T[], start: string, end: string): WeekLedger<T> {
+export function rangeLedger<T extends Entry>(
+  items: readonly T[],
+  start: string,
+  end: string,
+  isOpening: (e: T) => boolean = () => false,
+): WeekLedger<T> {
   const signed = (e: Entry) => (e.kind === "in" ? e.amount : -e.amount);
-  const opening = items.filter((e) => e.date < start).reduce((sum, e) => sum + signed(e), 0);
   const inWeek = items.filter((e) => e.date >= start && e.date <= end).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  const openingIn = (e: T) => e.kind === "in" && isOpening(e);
+  const opening =
+    items.filter((e) => e.date < start).reduce((sum, e) => sum + signed(e), 0) +
+    inWeek.filter(openingIn).reduce((sum, e) => sum + e.amount, 0);
   let balance = opening;
   let totalIn = 0;
   let totalOut = 0;
-  const rows = inWeek.map((item, i) => {
+  const rows = inWeek.map((item, i): LedgerRow<T> => {
+    if (openingIn(item)) return { item, no: i + 1, in: 0, out: 0, balance, opening: true };
     balance += signed(item);
     if (item.kind === "in") totalIn += item.amount;
     else totalOut += item.amount;

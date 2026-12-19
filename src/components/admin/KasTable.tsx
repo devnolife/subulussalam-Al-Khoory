@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Copy, Pencil, Search, Trash2, X } from "luci
 import type { ListActions } from "./CrudPage";
 import { SelectBar, SelectCheck } from "./selection";
 import { Button, Select, TextInput } from "./ui";
-import { categoryLabel, categoryOptions } from "@/lib/finance-categories";
+import { categoryLabel, categoryOptions, openingIds } from "@/lib/finance-categories";
 import {
   financePeriods,
   periodEnd,
@@ -82,7 +82,8 @@ export function KasTable({
   const period = periods[index];
   const older = periods[index + 1];
   const newer = periods[index - 1];
-  const ledger = rangeLedger(items, period.start, periodEnd(mode, period.start));
+  const openings = openingIds(categories);
+  const ledger = rangeLedger(items, period.start, periodEnd(mode, period.start), (e) => e.categoryId !== null && openings.has(e.categoryId));
   const categoryOf = new Map(categories.map((c) => [c.id, c]));
   const unit = UNIT[mode];
   const { selecting } = actions.selection;
@@ -313,7 +314,7 @@ export function KasTable({
                 </td>
               </tr>
             ) : (
-              rows.map(({ item, no, in: masuk, out: keluar, balance }) => {
+              rows.map(({ item, no, in: masuk, out: keluar, balance, opening }) => {
                 const category = item.categoryId ? categoryOf.get(item.categoryId) : undefined;
                 return (
                   <tr key={item.id} className={actions.selection.selected.has(item.id) ? "is-selected" : undefined}>
@@ -334,7 +335,18 @@ export function KasTable({
                         dash
                       )}
                     </td>
-                    <td className="is-num amount-in">{masuk ? plus(masuk) : ""}</td>
+                    <td className="is-num amount-in">
+                      {opening ? (
+                        <>
+                          <span className="is-muted">{rupiah(item.amount)}</span>
+                          <small className="is-muted block">masuk saldo awal</small>
+                        </>
+                      ) : masuk ? (
+                        plus(masuk)
+                      ) : (
+                        ""
+                      )}
+                    </td>
                     <td className="is-num amount-out">{keluar ? minus(keluar) : ""}</td>
                     <td className={`is-num ${balance < 0 ? "amount-out" : ""}`}>{signed(balance)}</td>
                     <td className="is-nowrap">
@@ -369,7 +381,7 @@ export function KasTable({
         {rows.length === 0 ? (
           <li className="kas-table__empty">{emptyText}</li>
         ) : (
-          rows.map(({ item, no, in: masuk, out: keluar, balance }) => {
+          rows.map(({ item, no, in: masuk, out: keluar, balance, opening }) => {
             const category = item.categoryId ? categoryOf.get(item.categoryId) : undefined;
             const extra = [item.description, item.kind === "in" && item.donor ? item.donor : ""].filter(Boolean).join(" · ");
             return (
@@ -397,8 +409,14 @@ export function KasTable({
                   </small>
                 </div>
                 <div className="kas-card__side">
-                  <strong className={masuk ? "amount-in" : "amount-out"}>{masuk ? plus(masuk) : minus(keluar)}</strong>
-                  <span className={`kas-card__balance ${balance < 0 ? "amount-out" : ""}`}>Saldo {signed(balance)}</span>
+                  {opening ? (
+                    <strong className="is-muted">{rupiah(item.amount)}</strong>
+                  ) : (
+                    <strong className={masuk ? "amount-in" : "amount-out"}>{masuk ? plus(masuk) : minus(keluar)}</strong>
+                  )}
+                  <span className={`kas-card__balance ${balance < 0 ? "amount-out" : ""}`}>
+                    {opening ? "Masuk saldo awal" : `Saldo ${signed(balance)}`}
+                  </span>
                   {rowActions(item)}
                 </div>
               </li>

@@ -47,6 +47,8 @@ export type FinanceRow = {
   showDonor: boolean;
   category: string | null;
   ziswaf: ZiswafKind | null;
+  /** Pemasukan saldo awal: tidak dihitung sebagai pemasukan bulan ini maupun rincian kategori. */
+  opening?: boolean;
 };
 
 /** Tanggal paling awal yang dibutuhkan summarizeFinance: awal tahun atau jendela donatur, mana yang lebih dulu. */
@@ -78,7 +80,7 @@ export function summarizeFinance(
     const inMonth = r.date.startsWith(month);
     const isIn = r.kind === "in";
     const donor = r.donor.trim();
-    if (inMonth) {
+    if (inMonth && !(isIn && r.opening)) {
       if (isIn) monthIn += r.amount;
       else monthOut += r.amount;
       const name = r.category ?? UNCATEGORIZED;

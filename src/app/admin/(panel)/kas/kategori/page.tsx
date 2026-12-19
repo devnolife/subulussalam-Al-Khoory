@@ -17,7 +17,7 @@ export default function KategoriKasAdmin() {
       description="Tandai jenis ZISWAF agar penerimaan dan penyalurannya terekap di layar. Nonaktifkan kategori yang tidak dipakai lagi; menghapusnya membuat transaksi lama menjadi tanpa kategori."
       listTitle="Daftar kategori"
       addLabel="Tambah kategori"
-      defaults={() => ({ name: "", kind: "in", groupName: "", code: "", nameEn: "", ziswaf: "", active: true, sort: 0 })}
+      defaults={() => ({ name: "", kind: "in", groupName: "", code: "", nameEn: "", ziswaf: "", active: true, opening: false, sort: 0 })}
       // Kode akun unik per kategori, jadi salinan tidak membawa kode; nama diberi penanda agar mudah dibedakan.
       duplicate={(c) => ({
         name: `${c.name} (salinan)`,
@@ -27,6 +27,7 @@ export default function KategoriKasAdmin() {
         nameEn: c.nameEn ?? "",
         ziswaf: c.ziswaf ?? "",
         active: c.active,
+        opening: !!c.opening,
         sort: c.sort,
       })}
       fields={[
@@ -51,8 +52,16 @@ export default function KategoriKasAdmin() {
           help: "Pemasukan dihitung sebagai penerimaan, pengeluaran sebagai penyaluran.",
         },
         { name: "active", label: "Aktif (bisa dipilih saat mencatat)", type: "bool" },
+        {
+          name: "opening",
+          label: "Kategori saldo awal",
+          type: "bool",
+          help: "Untuk mencatat saldo kas saat mulai memakai aplikasi. Menambah saldo, tetapi tidak dihitung sebagai pemasukan di laporan, beranda, dan layar TV.",
+          show: (r) => r.kind === "in",
+        },
         { name: "sort", label: "Urutan", type: "number" },
       ]}
+      prepare={(p) => (p.kind === "in" ? p : { ...p, opening: false })}
       back={{ href: "/admin/kas", label: "Kembali ke Kas" }}
       header={(items) => <MasterImport categories={items} onImported={() => setVersion((v) => v + 1)} />}
       renderList={(items, actions) => <CategoryTable items={items} actions={actions} />}

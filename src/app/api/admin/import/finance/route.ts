@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authorize, handleError, jsonError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { transaction, type TxQuery } from "@/lib/db";
+import { isOpeningName } from "@/lib/finance-categories";
 import {
   categoryKey,
   classifyRows,
@@ -83,8 +84,8 @@ async function resolveCategories(q: TxQuery, rows: ImportBody["rows"], choices: 
         continue;
       }
       const [inserted] = await q<{ id: number }>(
-        "INSERT INTO finance_categories (name, kind, ziswaf, sort) VALUES ($1, $2, $3, $4) RETURNING id",
-        [row.category, row.kind, guessZiswaf(row.category), nextSort],
+        "INSERT INTO finance_categories (name, kind, ziswaf, sort, opening) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        [row.category, row.kind, guessZiswaf(row.category), nextSort, isOpeningName(row.kind, row.category)],
       );
       existing.push({ id: inserted.id, name: row.category, kind: row.kind, active: true, sort: nextSort++ });
       resolved.set(key, inserted.id);

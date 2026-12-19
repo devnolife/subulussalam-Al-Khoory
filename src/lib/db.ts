@@ -2,6 +2,7 @@ import { Pool, type QueryResultRow } from "pg";
 import bcrypt from "bcryptjs";
 import initialData from "../../db/data-awal.json";
 import { newAccessKey } from "./access-key";
+import { isOpeningName } from "./finance-categories";
 import { importSnapshot, type Snapshot } from "./snapshot";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_IDS, DISPLAY_THEMES, MODULE_TYPES } from "./types";
 
@@ -52,6 +53,7 @@ ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL
 ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ;
 ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS updated_by TEXT NOT NULL DEFAULT '';
 ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS opening BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS category_id INT REFERENCES finance_categories(id) ON DELETE SET NULL;
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS donor TEXT NOT NULL DEFAULT '';
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS show_donor BOOLEAN NOT NULL DEFAULT FALSE;
@@ -305,6 +307,20 @@ async function backfillFinanceStamps(p: Pool): Promise<void> {
   );
 }
 
+/**
+ * Sekali per database: kategori pemasukan bernama "Saldo awal …" (mis. "Saldo Awal Masjid" dari master data) ditandai
+ * sebagai saldo awal. Sesudahnya tanda ini hanya diubah pengurus lewat form kategori.
+ */
+async function markOpeningCategories(p: Pool): Promise<void> {
+  const flag = "migrate:financeOpeningCategories";
+  const done = await p.query("SELECT 1 FROM settings WHERE key = $1", [flag]);
+  if (done.rowCount) return;
+  const { rows } = await p.query<{ id: number; kind: "in" | "out"; name: string }>("SELECT id, kind, name FROM finance_categories");
+  const ids = rows.filter((c) => isOpeningName(c.kind, c.name)).map((c) => c.id);
+  if (ids.length) await p.query("UPDATE finance_categories SET opening = TRUE WHERE id = ANY($1::int[])", [ids]);
+  await p.query("INSERT INTO settings (key, value) VALUES ($1, 'true') ON CONFLICT (key) DO NOTHING", [flag]);
+}
+
 async function init(): Promise<void> {
   const p = pool();
   await p.query(SCHEMA);
@@ -318,6 +334,7 @@ async function init(): Promise<void> {
     }
   }
   await seedOnce(p, "financeCategories", "finance_categories", ["name", "kind", "ziswaf"], SEED_CATEGORIES);
+  await markOpeningCategories(p);
   await seedOnce(p, "slides", "slides", ["image", "caption", "active"], SEED_SLIDES);
   await seedOnce(p, "boardMembers", "board_members", ["name", "position"], SEED_BOARD);
   await seedOnce(p, "announcements", "announcements", ["title", "body", "show_panel"], SEED_ANNOUNCEMENTS);
