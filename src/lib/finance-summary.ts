@@ -47,6 +47,8 @@ export type FinanceRow = {
   showDonor: boolean;
   category: string | null;
   ziswaf: ZiswafKind | null;
+  /** Pemasukan saldo awal: tidak dihitung sebagai pemasukan bulan ini maupun rincian kategori. */
+  opening?: boolean;
 };
 
 /** Tanggal paling awal yang dibutuhkan summarizeFinance: awal tahun atau jendela donatur, mana yang lebih dulu. */
@@ -78,7 +80,7 @@ export function summarizeFinance(
     const inMonth = r.date.startsWith(month);
     const isIn = r.kind === "in";
     const donor = r.donor.trim();
-    if (inMonth) {
+    if (inMonth && !(isIn && r.opening)) {
       if (isIn) monthIn += r.amount;
       else monthOut += r.amount;
       const name = r.category ?? UNCATEGORIZED;
@@ -114,4 +116,21 @@ export function summarizeFinance(
     monthDonors: monthDonorNames.size,
     ziswaf: [...ziswaf.values()],
   };
+}
+
+/**
+ * Rincian slide kas untuk bulan laporan: total per kategori, terbesar dulu. Bila transaksi bulan itu belum berkategori,
+ * pakai transaksi terakhir di bulan yang sama. Transaksi bulan lain tidak pernah ikut agar rincian cocok dengan totalnya.
+ */
+export function reportRows(
+  f: Pick<FinanceSummary, "categories" | "recent" | "month">,
+  kind: "in" | "out",
+): { name: string; amount: number }[] {
+  const categories = f.categories.filter((c) => c.kind === kind);
+  if (categories.length) return categories.map((c) => ({ name: c.name, amount: c.amount }));
+  // Salinan data offline dari versi lama belum punya `month`; sampai data baru termuat perilakunya seperti dulu.
+  const month = f.month ?? "";
+  return f.recent
+    .filter((r) => r.kind === kind && r.date.startsWith(month))
+    .map((r) => ({ name: r.description || r.category || (kind === "in" ? "Pemasukan" : "Pengeluaran"), amount: r.amount }));
 }

@@ -107,8 +107,9 @@ export default async function DashboardPage() {
           </nav>
         )}
 
-        <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-3 xl:items-start">
-          <div className="stack xl:col-span-2">
+        {/* Di HP jadwal sholat dan status layar TV naik ke atas; sisa kolom kanan tetap di bawah ringkasan kas. */}
+        <div className="flex flex-col gap-[22px] xl:grid xl:grid-cols-3 xl:items-start">
+          <div className="stack min-w-0 xl:col-span-2">
             {f && (
               <>
                 <CashFlowPanel finance={f} />
@@ -124,9 +125,11 @@ export default async function DashboardPage() {
             <AnnouncementsPanel items={d.announcements} role={role} />
             {d.activity && <ActivityPanel items={d.activity} today={d.today} />}
           </div>
-          <aside aria-label="Hari ini" className="grid min-w-0 content-start items-start gap-[22px] md:grid-cols-2 xl:grid-cols-1">
-            <PrayerTodayCard prayer={d.prayer} serverNow={d.now} city={d.city} />
-            {d.screens && <ScreensCard initial={d.screens} serverNow={d.now} />}
+          <aside aria-label="Hari ini" className="grid min-w-0 content-start items-start gap-[22px] max-md:contents md:grid-cols-2 xl:grid-cols-1">
+            <div className="grid min-w-0 gap-[22px] max-md:order-first md:contents">
+              <PrayerTodayCard prayer={d.prayer} serverNow={d.now} city={d.city} />
+              {d.screens && <ScreensCard initial={d.screens} serverNow={d.now} />}
+            </div>
             <IslamicDaysPanel days={d.islamicDays} />
             {f && <ZiswafPanel finance={f} />}
             {f && can(role, "content") && <ContentCountsPanel counts={d.counts} role={role} />}

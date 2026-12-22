@@ -6,7 +6,7 @@ import { BellRing, CalendarClock, ExternalLink, MonitorPlay, RefreshCw, RotateCw
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { buttonClass } from "@/components/admin/classes";
-import { Button, Card, LiveDot, Notice, PageHeader, Pill, Select, TextArea } from "@/components/admin/ui";
+import { Button, Card, LiveDot, Notice, PageHeader, Pill, Select, TextArea, useConfirm } from "@/components/admin/ui";
 import { DisplayPreview } from "@/components/admin/DisplayPreview";
 import { TvPicker } from "@/components/admin/TvPicker";
 import type { CameraStatus } from "@/lib/camera-protocol";
@@ -38,6 +38,7 @@ export default function RemotePage() {
   const [emergencyText, setEmergencyText] = useState("");
   const [prayer, setPrayer] = useState<string>("dzuhur");
   const [now, setNow] = useState(() => Date.now());
+  const [ask, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -105,7 +106,7 @@ export default function RemotePage() {
 
   return (
     <div>
-      <PageHeader title="Remote Layar" description="Kendali langsung TV 1–3: modul tampilan, pesan darurat, dan mode sholat." />
+      <PageHeader title="Remote Layar" description="Kendali langsung TV 1–4: modul tampilan, pesan darurat, dan mode sholat." />
 
       <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-2 xl:items-start">
         <div className="stack">
@@ -197,7 +198,7 @@ export default function RemotePage() {
                         .sort()
                         .map((id) => displayLabel(screenOf(id)))
                         .join(", ")}`
-                    : "Belum tampil di layar mana pun. Layar menampilkan kamera saat giliran Live Ka'bah, atau terus bila diatur begitu di menu Tampilan."}
+                    : "Belum tampil di layar mana pun. Layar menampilkan kamera saat giliran Live TV, atau terus bila diatur begitu di menu Tampilan."}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link href="/admin/kamera" className={buttonClass()}>
@@ -211,7 +212,7 @@ export default function RemotePage() {
             ) : (
               <div className="flex flex-col gap-3">
                 <p className="text-sm text-ink-muted">
-                  Siarkan video langsung dari HP atau laptop berkamera ke layar TV, menggantikan Live Ka&apos;bah untuk sementara (mis. saat khutbah atau
+                  Siarkan video langsung dari HP atau laptop berkamera ke layar TV, menggantikan Live TV untuk sementara (mis. saat khutbah atau
                   kajian).
                 </p>
                 <Link href="/admin/kamera" className={buttonClass({ variant: "primary", block: true })}>
@@ -292,7 +293,19 @@ export default function RemotePage() {
                   block
                   disabled={!emergencyText.trim()}
                   loading={busy === "emergency"}
-                  onClick={() => command({ action: "emergency", text: emergencyText }, "Pengumuman darurat tampil").then(() => setEmergencyText(""))}
+                  onClick={async () => {
+                    const ok = await ask({
+                      title: "Tampilkan pengumuman darurat?",
+                      message: (
+                        <>
+                          Pesan ini langsung menutupi tampilan di <b>semua layar TV</b> sampai dihentikan:
+                          <span className="mt-2 block whitespace-pre-line font-semibold">“{emergencyText.trim()}”</span>
+                        </>
+                      ),
+                      confirmLabel: "Tampilkan sekarang",
+                    });
+                    if (ok) command({ action: "emergency", text: emergencyText }, "Pengumuman darurat tampil").then(() => setEmergencyText(""));
+                  }}
                 >
                   <BellRing className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> Tampilkan di semua layar
                 </Button>
@@ -311,7 +324,17 @@ export default function RemotePage() {
             ) : (
               <div className="grid grid-cols-[1fr_auto] gap-2.5">
                 <Select value={prayer} onChange={(e) => setPrayer(e.target.value)} options={FARDH_KEYS.map((k) => ({ value: k, label: PRAYER_LABELS[k] }))} aria-label="Waktu sholat" />
-                <Button loading={busy === "prayer"} onClick={() => command({ action: "prayer", prayer }, "Mode adzan dimulai")}>
+                <Button
+                  loading={busy === "prayer"}
+                  onClick={async () => {
+                    const ok = await ask({
+                      title: `Mulai mode adzan ${PRAYER_LABELS[prayer as keyof typeof PRAYER_LABELS]}?`,
+                      message: "Semua layar TV langsung beralih ke tampilan adzan, lalu hitung mundur iqamah dan sholat, tanpa menunggu jadwal.",
+                      confirmLabel: "Mulai adzan",
+                    });
+                    if (ok) command({ action: "prayer", prayer }, "Mode adzan dimulai");
+                  }}
+                >
                   <CalendarClock className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> Mulai adzan
                 </Button>
               </div>
@@ -322,7 +345,14 @@ export default function RemotePage() {
             <Button
               variant="ghost"
               loading={busy === "reload"}
-              onClick={() => command({ action: "reload", ...targetBody }, target ? `${targetLabel} dimuat ulang` : "Semua layar TV dimuat ulang")}
+              onClick={async () => {
+                const ok = await ask({
+                  title: `Muat ulang ${target ? targetLabel : "semua layar TV"}?`,
+                  message: "Layar akan berkedip dan memuat ulang halaman selama beberapa detik. Video yang sedang diputar mulai lagi dari awal.",
+                  confirmLabel: "Muat ulang",
+                });
+                if (ok) command({ action: "reload", ...targetBody }, target ? `${targetLabel} dimuat ulang` : "Semua layar TV dimuat ulang");
+              }}
             >
               <RotateCw className="size-4" strokeWidth={1.8} aria-hidden="true" /> Muat ulang {target ? `TV ${target}` : "semua TV"}
             </Button>
@@ -335,6 +365,7 @@ export default function RemotePage() {
           </p>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

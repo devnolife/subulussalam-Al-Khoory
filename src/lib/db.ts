@@ -2,6 +2,7 @@ import { Pool, type QueryResultRow } from "pg";
 import bcrypt from "bcryptjs";
 import initialData from "../../db/data-awal.json";
 import { newAccessKey } from "./access-key";
+import { isOpeningName } from "./finance-categories";
 import { importSnapshot, type Snapshot } from "./snapshot";
 import { DEFAULT_DISPLAY_THEME, DISPLAY_IDS, DISPLAY_THEMES, MODULE_TYPES } from "./types";
 
@@ -45,10 +46,22 @@ CREATE TABLE IF NOT EXISTS finance_categories (
   id SERIAL PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('in','out')),
   ziswaf TEXT CHECK (ziswaf IN ('zakat','infaq','sedekah','wakaf')), active BOOLEAN NOT NULL DEFAULT TRUE,
   sort INT NOT NULL DEFAULT 0);
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS code TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS name_en TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ;
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS updated_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
+ALTER TABLE finance_categories ADD COLUMN IF NOT EXISTS opening BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS category_id INT REFERENCES finance_categories(id) ON DELETE SET NULL;
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS donor TEXT NOT NULL DEFAULT '';
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS show_donor BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE finance ADD COLUMN IF NOT EXISTS external_ref TEXT;
+ALTER TABLE finance ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ;
+ALTER TABLE finance ADD COLUMN IF NOT EXISTS updated_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE finance ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS finance_external_ref_key ON finance (external_ref);
 CREATE INDEX IF NOT EXISTS finance_date_idx ON finance (date DESC, id DESC);
 CREATE TABLE IF NOT EXISTS speakers (
@@ -182,7 +195,7 @@ function pool(): Pool {
 }
 
 /**
- * Tiga layar TV, masing-masing dengan urutan tampilan sendiri. Layar baru menyalin urutan TV 1,
+ * Empat layar TV, masing-masing dengan urutan tampilan sendiri. Layar baru (mis. TV 4 di database lama) menyalin urutan TV 1,
  * dan "tampilkan sekarang" versi lama (satu untuk semua layar) dipindah ke TV 1.
  */
 async function initDisplays(p: Pool): Promise<void> {
@@ -272,11 +285,48 @@ async function importInitialData(p: Pool): Promise<void> {
   await runTransaction(p, (q) => importSnapshot(q, initialData as Snapshot, hash));
 }
 
+/**
+ * Transaksi kas yang dicatat sebelum ada kolom pembuat/pengubah diisi dari Riwayat aktivitas (catatan "create"
+ * pertama dan "update" terakhir per transaksi). Hanya baris yang masih kosong; baris tanpa riwayat tetap kosong.
+ */
+async function backfillFinanceStamps(p: Pool): Promise<void> {
+  const who = "COALESCE(NULLIF(u.name, ''), NULLIF(a.username, ''), '')";
+  await p.query(
+    `UPDATE finance f SET created_by = s.who, created_at = s.at
+     FROM (SELECT DISTINCT ON (a.target) a.target, a.at, ${who} AS who
+           FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+           WHERE a.action = 'create' AND a.target LIKE 'finance:%' ORDER BY a.target, a.at) s
+     WHERE s.target = 'finance:' || f.id AND f.created_at IS NULL`,
+  );
+  await p.query(
+    `UPDATE finance f SET updated_by = s.who, updated_at = s.at
+     FROM (SELECT DISTINCT ON (a.target) a.target, a.at, ${who} AS who
+           FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+           WHERE a.action = 'update' AND a.target LIKE 'finance:%' ORDER BY a.target, a.at DESC) s
+     WHERE s.target = 'finance:' || f.id AND f.updated_at IS NULL`,
+  );
+}
+
+/**
+ * Sekali per database: kategori pemasukan bernama "Saldo awal …" (mis. "Saldo Awal Masjid" dari master data) ditandai
+ * sebagai saldo awal. Sesudahnya tanda ini hanya diubah pengurus lewat form kategori.
+ */
+async function markOpeningCategories(p: Pool): Promise<void> {
+  const flag = "migrate:financeOpeningCategories";
+  const done = await p.query("SELECT 1 FROM settings WHERE key = $1", [flag]);
+  if (done.rowCount) return;
+  const { rows } = await p.query<{ id: number; kind: "in" | "out"; name: string }>("SELECT id, kind, name FROM finance_categories");
+  const ids = rows.filter((c) => isOpeningName(c.kind, c.name)).map((c) => c.id);
+  if (ids.length) await p.query("UPDATE finance_categories SET opening = TRUE WHERE id = ANY($1::int[])", [ids]);
+  await p.query("INSERT INTO settings (key, value) VALUES ($1, 'true') ON CONFLICT (key) DO NOTHING", [flag]);
+}
+
 async function init(): Promise<void> {
   const p = pool();
   await p.query(SCHEMA);
   await importInitialData(p);
   await initDisplays(p);
+  await backfillFinanceStamps(p);
   const { rows } = await p.query("SELECT count(*)::int AS n FROM verses");
   if (rows[0].n === 0) {
     for (const [arabic, translation, source] of SEED_VERSES) {
@@ -284,6 +334,7 @@ async function init(): Promise<void> {
     }
   }
   await seedOnce(p, "financeCategories", "finance_categories", ["name", "kind", "ziswaf"], SEED_CATEGORIES);
+  await markOpeningCategories(p);
   await seedOnce(p, "slides", "slides", ["image", "caption", "active"], SEED_SLIDES);
   await seedOnce(p, "boardMembers", "board_members", ["name", "position"], SEED_BOARD);
   await seedOnce(p, "announcements", "announcements", ["title", "body", "show_panel"], SEED_ANNOUNCEMENTS);

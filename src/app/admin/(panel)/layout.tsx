@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const calendar = hijriCalendar(settings);
   return (
     <PanelThemeProvider initial={normalizePanelTheme(settings.panel.theme)}>
-      <AdminUserProvider user={user} mosqueName={settings.mosque.name} calendar={calendar}>
+      <AdminUserProvider user={user} mosqueName={settings.mosque.name} calendar={calendar} hiddenDays={settings.islamicDays.hidden}>
         <PanelRoot>
           <a href="#isi-panel" className="skip">
             Lewati ke konten

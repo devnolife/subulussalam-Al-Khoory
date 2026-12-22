@@ -3,7 +3,7 @@ import { authorize, handleError, jsonError } from "@/lib/api";
 import { parseYouTube } from "@/lib/youtube";
 import { youtubeStatus } from "@/lib/youtube-status";
 
-/** GET ?url=… memeriksa apakah link YouTube di Pengaturan › Live Ka'bah bisa diputar layar TV. */
+/** GET ?url=… memeriksa apakah link YouTube di Pengaturan › Live TV bisa diputar layar TV. */
 export async function GET(request: Request) {
   const user = await authorize("settings");
   if (user instanceof NextResponse) return user;

@@ -106,6 +106,26 @@ describe("laporan kas", () => {
     expect(rows[3].slice(7, 9)).toEqual(["", 300_000]);
     expect(rows[4].slice(7, 9)).toEqual([700_000, 300_000]);
   });
+
+  it("pemasukan saldo awal masuk ke saldo awal, bukan pemasukan", () => {
+    const cats: FinanceCategory[] = [...categories, { id: 3, name: "Saldo Awal Masjid", kind: "in", ziswaf: null, active: true, sort: 0, opening: true }];
+    const list = [
+      entry({ date: "2026-12-04", amount: 8_412_319, categoryId: 3 }),
+      entry({ date: "2026-12-11", amount: 1_192_000, categoryId: 1 }),
+      entry({ date: "2026-12-11", kind: "out", amount: 2_969_000, categoryId: 2 }),
+    ];
+    const report = financeReport(list, cats, monthPeriod("2026-12"));
+    expect(report).toMatchObject({ opening: 8_412_319, totalIn: 1_192_000, totalOut: 2_969_000, closing: 6_635_319 });
+    expect(report.incomes).toEqual([{ name: "Kotak amal", amount: 1_192_000 }]);
+    const { rows } = financeTable(list, cats, { from: "2026-12-01", to: "2026-12-31" });
+    expect(rows.map((r) => [r[1], r[7], r[9]])).toEqual([
+      ["Saldo awal", "", 0],
+      ["Saldo awal", 8_412_319, 8_412_319],
+      ["Pemasukan", 1_192_000, 9_604_319],
+      ["Pengeluaran", "", 6_635_319],
+      ["Total", 1_192_000, 6_635_319],
+    ]);
+  });
 });
 
 describe("ekspor", () => {

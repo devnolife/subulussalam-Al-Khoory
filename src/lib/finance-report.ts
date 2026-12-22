@@ -1,3 +1,4 @@
+import { openingIds } from "./finance-categories";
 import { addDays, monthLabel } from "./time";
 import type { FinanceCategory, FinanceEntry } from "./types";
 
@@ -39,19 +40,26 @@ export type FinanceReport = {
 
 const OTHER = "Lainnya";
 
-/** Rekap kas per kategori untuk satu periode, dengan saldo awal dari semua transaksi sebelumnya. */
+/**
+ * Rekap kas per kategori untuk satu periode, dengan saldo awal dari semua transaksi sebelumnya. Pemasukan berkategori
+ * saldo awal di dalam periode dijumlahkan ke saldo awal, bukan ke pemasukan.
+ */
 export function financeReport(
   entries: Pick<FinanceEntry, "date" | "kind" | "amount" | "categoryId">[],
-  categories: Pick<FinanceCategory, "id" | "name">[],
+  categories: Pick<FinanceCategory, "id" | "name" | "kind" | "opening">[],
   period: Period,
 ): FinanceReport {
   const names = new Map(categories.map((c) => [c.id, c.name]));
+  const openings = openingIds(categories);
+  const isOpening = (e: { kind: string; categoryId: number | null }) => e.kind === "in" && e.categoryId !== null && openings.has(e.categoryId);
   const signed = (e: { kind: string; amount: number }) => (e.kind === "in" ? e.amount : -e.amount);
-  const opening = entries.filter((e) => e.date < period.from).reduce((s, e) => s + signed(e), 0);
   const inRange = entries.filter((e) => e.date >= period.from && e.date <= period.to);
+  const opening =
+    entries.filter((e) => e.date < period.from).reduce((s, e) => s + signed(e), 0) +
+    inRange.filter(isOpening).reduce((s, e) => s + e.amount, 0);
   const group = (kind: "in" | "out"): FinanceLine[] => {
     const totals = new Map<string, number>();
-    for (const e of inRange.filter((x) => x.kind === kind)) {
+    for (const e of inRange.filter((x) => x.kind === kind && !isOpening(x))) {
       const name = (e.categoryId !== null && names.get(e.categoryId)) || OTHER;
       totals.set(name, (totals.get(name) ?? 0) + e.amount);
     }

@@ -51,7 +51,7 @@ type Option = { name: string; desc: string };
 
 export const LAYOUT_SLOT_LABELS: Record<LayoutSlot, string> = {
   beranda: "Beranda",
-  kabah: "Live Ka'bah & Kamera",
+  kabah: "Live TV & Kamera",
   slides: "Poster",
   kajian: "Jadwal Kajian",
   jumat: "Petugas Jum'at",

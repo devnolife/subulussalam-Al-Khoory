@@ -30,6 +30,7 @@ describe("izin peran", () => {
     expect(routePermission("/admin/kas")).toBe("finance");
     expect(routePermission("/admin/kas/impor")).toBe("finance");
     expect(routePermission("/admin/slide")).toBe("content");
+    expect(routePermission("/admin/hari-besar")).toBe("content");
     expect(routePermission("/admin/pengguna")).toBe("users");
     expect(routePermission("/admin/riwayat")).toBe("audit");
     expect(routePermission("/admin/konten")).toBeNull();

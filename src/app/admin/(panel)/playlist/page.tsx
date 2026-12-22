@@ -24,9 +24,9 @@ import {
 } from "@/lib/types";
 
 const CAMERA_MODE_HELP: Record<CameraMode, string> = {
-  replace: "Selama siaran kamera, giliran Live Ka'bah di urutan tampilan diisi kamera masjid.",
+  replace: "Selama siaran kamera, giliran Live TV di urutan tampilan diisi kamera masjid.",
   focus: "Selama siaran kamera, layar ini hanya menampilkan kamera masjid sampai siaran selesai.",
-  off: "Layar ini tetap menampilkan Live Ka'bah walau ada siaran kamera.",
+  off: "Layar ini tetap menampilkan Live TV walau ada siaran kamera.",
 };
 
 const layoutNames = (record: DisplayRecord, slots: LayoutSlot[]) =>
@@ -324,7 +324,7 @@ function ScreenSettings({ record, onSaved }: { record: DisplayRecord; onSaved: (
         </Field>
         <Toggle
           label="Suara video di layar ini"
-          hint="Berlaku untuk Live Ka'bah dan siaran kamera. Matikan bila TV berdekatan agar suara tidak dobel."
+          hint="Berlaku untuk Live TV dan siaran kamera. Matikan bila TV berdekatan agar suara tidak dobel."
           checked={record.sound}
           onChange={(v) => save({ sound: v }, "sound", v ? "Suara layar dinyalakan" : "Suara layar dimatikan")}
         />

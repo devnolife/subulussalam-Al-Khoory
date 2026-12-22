@@ -34,7 +34,7 @@ declare global {
 
 let loading: Promise<YouTubeApi> | null = null;
 let failedAt = 0;
-/** Setelah YouTube gagal dimuat, slot Live Ka'bah dilewati selama ini sebelum dicoba lagi. */
+/** Setelah YouTube gagal dimuat, slot Live TV dilewati selama ini sebelum dicoba lagi. */
 const YOUTUBE_RETRY_MS = 5 * 60_000;
 
 /** False bila YouTube baru saja tidak terjangkau (mis. internet masjid putus). */

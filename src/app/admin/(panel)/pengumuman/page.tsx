@@ -16,11 +16,12 @@ export default function PengumumanAdmin() {
       description="Tampil di running text bawah dan/atau sebagai panel."
       listTitle="Daftar pengumuman"
       addLabel="Tambah pengumuman"
+      emptyHelp="Pengumuman tampil sebagai teks berjalan di bawah layar TV, sebagai slide panel, atau keduanya."
       header={(items) => <TickerPreview announcements={items} />}
       defaults={() => ({ title: "", body: "", showTicker: true, showPanel: true, active: true, endsAt: "", sort: 0 })}
       fields={[
         { name: "title", label: "Judul (opsional)", type: "text", placeholder: "Contoh: Kerja Bakti" },
-        { name: "body", label: "Isi pengumuman", type: "textarea" },
+        { name: "body", label: "Isi pengumuman", type: "textarea", required: true },
         { name: "showTicker", label: "Tampilkan di running text", type: "bool" },
         { name: "showPanel", label: "Tampilkan sebagai panel", type: "bool" },
         { name: "active", label: "Aktif", type: "bool" },

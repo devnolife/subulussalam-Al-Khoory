@@ -3229,7 +3229,7 @@
   border-radius: 22px;
 }
 
-/* Siaran video (Live Ka'bah, kamera masjid) di dalam bingkai emas. */
+/* Siaran video (Live TV, kamera masjid) di dalam bingkai emas. */
 .tv .video__frame {
   position: relative;
 }
@@ -3286,13 +3286,14 @@
   font-size: 30px;
   line-height: 1.45;
 }
+/* Di kanan atas: kiri atas video YouTube terisi judul dan logo kanal yang tidak bisa disembunyikan. */
 .tv .live-badges {
   pointer-events: none;
   gap: 12px;
   display: flex;
   position: absolute;
   top: 24px;
-  left: 24px;
+  right: 24px;
 }
 .tv .live-badge {
   color: #fff;
@@ -3990,7 +3991,7 @@
   font-weight: 500;
 }
 
-/* Live Ka'bah / kamera: lebar penuh dan mihrab. */
+/* Live TV / kamera: lebar penuh dan mihrab. */
 .tv .video--penuh .video__frame {
   /* Di layar sangat lebar, tinggi panel yang membatasi. */
   width: min(100%, calc((795px + var(--extra-h, 0px)) * 16 / 9));
@@ -4036,7 +4037,7 @@
 .tv .video--mihrab .live-badges {
   z-index: 2;
   top: 166px;
-  left: 32px;
+  right: 32px;
 }
 
 /* Poster: layar penuh dan poster + keterangan. */

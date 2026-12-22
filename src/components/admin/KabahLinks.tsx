@@ -204,7 +204,7 @@ function LinkRow({
 }
 
 /**
- * Daftar link YouTube untuk giliran Live Ka'bah (design-new.md §13.17): diputar dari atas, bisa ditambah,
+ * Daftar link YouTube untuk giliran Live TV (design-new.md §13.17): diputar dari atas, bisa ditambah,
  * diurutkan, dan dihapus. Tiap link diperiksa ke YouTube lewat server agar link mati terlihat sebelum disimpan.
  */
 export function KabahLinks({ links, onChange }: { links: KabahLink[]; onChange: (links: KabahLink[]) => void }) {
@@ -258,7 +258,7 @@ export function KabahLinks({ links, onChange }: { links: KabahLink[]; onChange: 
   return (
     <div>
       {links.length === 0 ? (
-        <EmptyState>Belum ada link. Giliran Live Ka&apos;bah dilewati di layar sampai ada link atau siaran kamera.</EmptyState>
+        <EmptyState>Belum ada link. Giliran Live TV dilewati di layar sampai ada link atau siaran kamera.</EmptyState>
       ) : (
         <ol ref={list} className="yt-list">
           {links.map((link, i) => (

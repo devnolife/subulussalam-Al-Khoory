@@ -12,9 +12,10 @@ export default function PembicaraAdmin() {
       description="Ustadz, khatib, dan pemateri. Pilih dari daftar ini saat mengisi kajian, petugas Jumat, atau tarawih agar foto tampil di layar."
       listTitle="Daftar pembicara"
       addLabel="Tambah pembicara"
+      emptyHelp="Daftar ustadz, khatib, dan pemateri. Setelah diisi, pilih namanya saat mengisi kajian, petugas Jum'at, atau tarawih agar foto dan namanya tampil di TV."
       defaults={() => ({ name: "", profile: "", photo: "", active: true, sort: 0 })}
       fields={[
-        { name: "name", label: "Nama", type: "text", placeholder: "Ustadz ..." },
+        { name: "name", label: "Nama", type: "text", required: true, placeholder: "Ustadz ..." },
         {
           name: "profile",
           label: "Profil singkat (opsional)",

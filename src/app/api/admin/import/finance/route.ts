@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authorize, handleError, jsonError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { transaction, type TxQuery } from "@/lib/db";
+import { isOpeningName } from "@/lib/finance-categories";
 import {
   categoryKey,
   classifyRows,
@@ -83,8 +84,8 @@ async function resolveCategories(q: TxQuery, rows: ImportBody["rows"], choices: 
         continue;
       }
       const [inserted] = await q<{ id: number }>(
-        "INSERT INTO finance_categories (name, kind, ziswaf, sort) VALUES ($1, $2, $3, $4) RETURNING id",
-        [row.category, row.kind, guessZiswaf(row.category), nextSort],
+        "INSERT INTO finance_categories (name, kind, ziswaf, sort, opening) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        [row.category, row.kind, guessZiswaf(row.category), nextSort, isOpeningName(row.kind, row.category)],
       );
       existing.push({ id: inserted.id, name: row.category, kind: row.kind, active: true, sort: nextSort++ });
       resolved.set(key, inserted.id);
@@ -125,8 +126,9 @@ export async function POST(request: Request) {
       const { resolved, created } = await resolveCategories(q, picked, body.categories);
       const inserted = picked.length
         ? await q<{ id: number }>(
-            `INSERT INTO finance (date, kind, amount, description, category_id, donor, show_donor, external_ref)
-             SELECT * FROM unnest($1::date[], $2::text[], $3::bigint[], $4::text[], $5::int[], $6::text[], $7::bool[], $8::text[])
+            `INSERT INTO finance (date, kind, amount, description, category_id, donor, show_donor, external_ref, created_by, created_at)
+             SELECT u.*, $9::text, now()
+             FROM unnest($1::date[], $2::text[], $3::bigint[], $4::text[], $5::int[], $6::text[], $7::bool[], $8::text[]) AS u
              ON CONFLICT (external_ref) DO NOTHING RETURNING id`,
             [
               picked.map((r) => r.date),
@@ -137,6 +139,7 @@ export async function POST(request: Request) {
               picked.map((r) => (r.kind === "in" ? r.donor : "")),
               picked.map((r) => r.kind === "in" && r.donor !== "" && r.showDonor),
               picked.map((r) => r.ref),
+              user.name || user.username,
             ],
           )
         : [];

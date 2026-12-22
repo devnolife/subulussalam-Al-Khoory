@@ -39,10 +39,20 @@ export default function JumatAdmin() {
       description="Khatib, imam, dan muadzin. Hanya jadwal mendatang yang tampil di layar."
       listTitle="Jadwal petugas"
       addLabel="Tambah jadwal"
+      emptyHelp="Khatib, imam, dan muadzin tampil di slide Petugas Jum'at. Setelah satu jadwal diisi, tombol Duplikat membuat jadwal sepekan berikutnya."
       lookups={["speakers"]}
       defaults={() => ({ date: nextFriday(), khatibSpeakerId: "", khatib: "", imam: "", muadzin: "", theme: "" })}
+      // Petugas sering sama: salinan jatuh pada Jum'at sepekan kemudian, tema khutbah dikosongkan.
+      duplicate={(j) => ({
+        date: addDays(j.date, 7),
+        khatibSpeakerId: j.khatibSpeakerId ?? "",
+        khatib: j.khatib,
+        imam: j.imam,
+        muadzin: j.muadzin,
+        theme: "",
+      })}
       fields={[
-        { name: "date", label: "Tanggal", type: "date" },
+        { name: "date", label: "Tanggal", type: "date", required: true },
         {
           name: "khatibSpeakerId",
           label: "Khatib",

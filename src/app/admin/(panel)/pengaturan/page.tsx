@@ -201,7 +201,7 @@ function MosqueSettings() {
         </SaveRow>
       </Section>
 
-      <Section title="Live Ka'bah" desc="Link YouTube yang diputar di giliran Live Ka'bah">
+      <Section title="Live TV" desc="Link YouTube yang diputar di giliran Live TV">
         <p className="hint text-sm">
           Diputar berurutan dari atas. Link yang gagal atau tidak mulai dalam 30 detik dilewati; video biasa yang selesai diganti
           link berikutnya, sedangkan siaran langsung terus diputar. Kosongkan judul untuk siaran Ka&apos;bah agar layar memakai

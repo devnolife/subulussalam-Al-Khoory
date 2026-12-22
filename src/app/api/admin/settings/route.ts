@@ -117,7 +117,7 @@ const SECTION_LABELS: Record<string, string> = {
   hijriSource: "sumber kalender Hijriah",
   hijriOffset: "koreksi Hijriah",
   hijriMonths: "awal bulan Hijriah",
-  kabah: "siaran Ka'bah",
+  kabah: "Live TV",
   qris: "infak & QRIS",
   panel: "tema aplikasi",
 };

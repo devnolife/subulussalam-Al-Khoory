@@ -12,10 +12,11 @@ export default function AyatAdmin() {
       description="Satu ayat/hadits ditampilkan bergiliran setiap hari."
       listTitle="Daftar ayat dan hadits"
       addLabel="Tambah ayat"
+      emptyHelp="Ayat Al-Qur'an atau hadis tampil bergantian di slide Ayat / Hadis sebagai renungan harian."
       defaults={() => ({ arabic: "", translation: "", source: "", active: true })}
       fields={[
-        { name: "arabic", label: "Teks Arab", type: "arabic" },
-        { name: "translation", label: "Terjemahan", type: "textarea" },
+        { name: "arabic", label: "Teks Arab", type: "arabic", required: true },
+        { name: "translation", label: "Terjemahan", type: "textarea", required: true },
         { name: "source", label: "Sumber", type: "text", placeholder: "QS. Al-Baqarah: 153 / HR. Bukhari" },
         { name: "active", label: "Aktif", type: "bool" },
       ]}

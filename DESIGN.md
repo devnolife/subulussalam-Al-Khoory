@@ -21,7 +21,7 @@ Layar TV masjid (`/display`, 1920×1080, dibaca dari jauh) dan panel pengurus re
 
 ## Hierarki visual
 
-- Halaman publik (portal `/`, simulasi `/demo`) dan login mengikuti bahasa visual panel dengan kepala bersama `PortalHeader`. Portal berisi satu kartu krem: foto masjid dari `public/masjid/slide` dengan nama dan alamat di atas lapisan navy, lalu pilihan TV 1–3 sebagai kotak putih.
+- Halaman publik (portal `/`, simulasi `/demo`) dan login mengikuti bahasa visual panel dengan kepala bersama `PortalHeader`. Portal berisi satu kartu krem: foto masjid dari `public/masjid/slide` dengan nama dan alamat di atas lapisan navy, lalu pilihan TV 1–4 sebagai kotak putih.
 - Logo masjid asli (`settings.mosque.logo`, atau `/masjid/logo.png`) tampil dalam kotak putih lewat `MosqueLogo` di sidebar panel, login, dan portal. Layar TV tidak menampilkan logo.
 
 ## Panel pengurus

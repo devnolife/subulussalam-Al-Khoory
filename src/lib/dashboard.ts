@@ -43,8 +43,11 @@ export type Dashboard = {
 async function financeWithSeries(today: string): Promise<DashboardFinance> {
   const [summary, rows] = await Promise.all([
     getFinanceSummary(today),
+    // Pemasukan saldo awal bukan arus kas bulan itu, jadi tidak ikut grafik.
     query<{ month: string; kind: "in" | "out"; total: string }>(
-      "SELECT to_char(date, 'YYYY-MM') AS month, kind, SUM(amount) AS total FROM finance WHERE date >= $1::date GROUP BY 1, 2",
+      `SELECT to_char(f.date, 'YYYY-MM') AS month, f.kind, SUM(f.amount) AS total
+       FROM finance f LEFT JOIN finance_categories c ON c.id = f.category_id
+       WHERE f.date >= $1::date AND NOT (f.kind = 'in' AND COALESCE(c.opening, FALSE)) GROUP BY 1, 2`,
       [monthlySeriesStart(today)],
     ),
   ]);
@@ -103,7 +106,7 @@ export async function getDashboard(role: Role, now = Date.now()): Promise<Dashbo
     emergency: settings.emergency,
     prayer,
     agenda: buildAgenda({ jumat, kajian: arranged, ied, tarawih, today }),
-    islamicDays: upcomingIslamicDays(now, calendar, 3),
+    islamicDays: upcomingIslamicDays(now, calendar, 3, settings.islamicDays.hidden),
     announcements,
     counts: { ...counts, announcements: announcements.length, kajian: arranged.length },
     finance,

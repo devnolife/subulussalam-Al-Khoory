@@ -1,5 +1,6 @@
 /*
- * Service worker layar TV (scope /display, termasuk alamat lama /display untuk TV 1). Menyimpan halaman layar, berkas aplikasi, huruf, dan gambar agar layar
+ * Service worker layar TV (scope /display, termasuk alamat lama /display untuk TV 1). Nomor TV harus sama dengan
+ * DISPLAY_IDS di src/lib/types.ts. Menyimpan halaman layar, berkas aplikasi, huruf, dan gambar agar layar
  * tetap terbuka saat server atau internet putus, termasuk setelah TV dimuat ulang, mati listrik, atau browser dibuka
  * ulang. Data layar (jadwal, konten) tidak disimpan di sini; DisplayApp menyimpan salinannya di localStorage.
  * Panel pengurus tidak dikendalikan service worker ini.
@@ -10,7 +11,7 @@ const STATIC = `tv-static-${VERSION}`;
 const MEDIA = `tv-media-${VERSION}`;
 const CACHES = [PAGES, STATIC, MEDIA];
 
-const SCREEN_PAGE = /^\/display(\/[1-3])?$/;
+const SCREEN_PAGE = /^\/display(\/[1-4])?$/;
 /** Unggahan pengurus bernama unik dan tidak pernah berubah isinya. */
 const UPLOAD_PATH = /^\/uploads\//;
 /** Gambar bawaan aplikasi bisa diganti saat deploy dengan nama yang sama. */

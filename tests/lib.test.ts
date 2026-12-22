@@ -7,12 +7,14 @@ import { formatHijri, hijriCalendar, hijriParts, hijriStartShift } from "../src/
 import { khgtFromStored, khgtStaleYears, khgtYears, parseKhgtCalendar } from "../src/lib/khgt";
 import { parseKhgtPrayer } from "../src/lib/prayer/service";
 import { computeOfflineTimes } from "../src/lib/prayer/offline";
-import { upcomingIslamicDays } from "../src/lib/islamic-days";
+import { normalizeHiddenDays, upcomingIslamicDays } from "../src/lib/islamic-days";
 import { addDays, witaToMs } from "../src/lib/time";
 import { MODULE_TYPES, type ModuleType, type PlaylistItem } from "../src/lib/types";
 import { initials } from "../src/components/display/ui";
 import { fitCanvas } from "../src/components/display/canvas";
 import { mediaUrls } from "../src/components/display/offline";
+import { reportRows } from "../src/lib/finance-summary";
+import type { FinanceRecent, FinanceSummary } from "../src/lib/types";
 import { isAnnouncementLive, tickerItems } from "../src/lib/ticker";
 import { PANEL_THEMES, PANEL_THEME_OPTIONS } from "../src/lib/panel-theme";
 import {
@@ -378,6 +380,13 @@ describe("upcomingIslamicDays", () => {
     ]);
   });
 
+  it("melewati hari besar yang disembunyikan pengurus dan berhenti bila semuanya disembunyikan", () => {
+    const list = upcomingIslamicDays(from, 0, 4, ["nisfu-syaban", "nuzulul-quran"]);
+    expect(list.map((e) => e.key)).toEqual(["ramadhan", "idul-fitri", "arafah", "idul-adha"]);
+    expect(upcomingIslamicDays(from, 0, 4, normalizeHiddenDays(["tahun-baru", "maulid", "isra-miraj", "nisfu-syaban", "ramadhan", "nuzulul-quran", "idul-fitri", "arafah", "idul-adha"]))).toEqual([]);
+    expect(normalizeHiddenDays(["maulid", "maulid", "bukan-hari-besar", 3])).toEqual(["maulid"]);
+  });
+
   it("mengikuti awal bulan yang ditetapkan pengurus", () => {
     const cal = { offset: 0, months: [{ year: 1447, month: 10, start: "2026-03-21" }] };
     const idulFitri = upcomingIslamicDays(from, cal, 9).find((e) => e.key === "idul-fitri");
@@ -497,5 +506,26 @@ describe("mediaUrls", () => {
 
   it("ignores other paths, external links, and path traversal", () => {
     expect(mediaUrls(["/api/display/state", "https://example.com/uploads/a.jpg", "/uploads/../admin", "uploads/a.jpg"])).toEqual([]);
+  });
+});
+
+describe("reportRows (rincian slide kas)", () => {
+  const report = (recent: FinanceRecent[], monthIn = 0): FinanceSummary => ({
+    balance: 150000, monthIn, monthOut: 0, month: "2026-12", monthLabel: "Desember 2026", year: 2026,
+    recent, categories: [], donors: [], monthDonors: 0, ziswaf: [],
+  });
+  const tx = (id: number, date: string, kind: "in" | "out", amount: number, description: string): FinanceRecent => ({
+    id, date, kind, amount, description, category: null,
+  });
+
+  it("does not list transactions from another month under the report month totals", () => {
+    const f = report([tx(2, "2026-11-27", "out", 50000, "Listrik"), tx(1, "2026-11-27", "in", 200000, "Infaq")]);
+    expect(reportRows(f, "in")).toEqual([]);
+    expect(reportRows(f, "out")).toEqual([]);
+  });
+
+  it("falls back to uncategorized transactions of the same month only", () => {
+    const f = report([tx(3, "2026-12-02", "in", 100000, "Infaq Jumat"), tx(1, "2026-11-27", "in", 70000, "Infaq lama")], 100000);
+    expect(reportRows(f, "in")).toEqual([{ name: "Infaq Jumat", amount: 100000 }]);
   });
 });

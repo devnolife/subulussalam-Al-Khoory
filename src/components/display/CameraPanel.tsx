@@ -8,7 +8,7 @@ import { kabahSources } from "@/lib/kabah";
 import { KabahPanel, LiveBadges, SoundHint, StreamNotice, VideoSlide } from "./Modules";
 import { isPreview, randomId, screenKey } from "./screen";
 
-/** Batas menunggu video kamera tampil sebelum layar kembali ke Live Ka'bah. */
+/** Batas menunggu video kamera tampil sebelum layar kembali ke Live TV. */
 const CONNECT_TIMEOUT_MS = 20_000;
 /** Toleransi koneksi yang tersendat sebelum dianggap putus. */
 const DISCONNECT_GRACE_MS = 8_000;
@@ -20,7 +20,7 @@ type Props = { state: DisplayState; camera: CameraInfo };
 
 const CAMERA_TITLE = "Siaran Langsung dari Masjid";
 
-/** Siaran kamera masjid, tampil di slot Live Ka'bah selama siaran berlangsung. */
+/** Siaran kamera masjid, tampil di slot Live TV selama siaran berlangsung. */
 export function CameraPanel(props: Props) {
   if (typeof window !== "undefined" && isPreview()) {
     return (
@@ -36,7 +36,7 @@ export function CameraPanel(props: Props) {
 
 /**
  * Menerima video langsung (WebRTC) dari halaman kamera. Server hanya meneruskan sinyal;
- * bila kamera tidak tersambung, layar sementara kembali ke Live Ka'bah lalu mencoba lagi.
+ * bila kamera tidak tersambung, layar sementara kembali ke Live TV lalu mencoba lagi.
  */
 function CameraViewer({ state, camera }: Props) {
   const tv = state.display.id;

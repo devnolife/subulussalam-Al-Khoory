@@ -118,7 +118,7 @@ export function StreamNotice({ title, icon: Icon = Radio, children }: { title: s
   );
 }
 
-/** Lencana LIVE + lokasi siaran di pojok kiri atas video. */
+/** Lencana LIVE + lokasi siaran di pojok kanan atas video. */
 export function LiveBadges({ place }: { place: string }) {
   return (
     <div className="live-badges">
@@ -302,14 +302,14 @@ function LiveStream({ sources, sound, layout }: { sources: KabahSource[]; sound:
 }
 
 export function KabahPanel({ state }: P) {
-  // Suara harus diizinkan di Pengaturan Live Ka'bah dan di pengaturan layar TV ini.
+  // Suara harus diizinkan di Pengaturan Live TV dan di pengaturan layar TV ini.
   const sound = state.settings.kabah.sound && state.display.sound;
   const sources = kabahSources(state.settings.kabah, state.kabahLive);
   const layout = state.display.layouts.kabah;
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview")) {
     return (
       <VideoSlide title={sources[0]?.title || KABAH_TITLE} layout={layout}>
-        <StreamNotice title={sources[0]?.title || "Live Ka'bah"}>
+        <StreamNotice title={sources[0]?.title || "Live TV"}>
           Video YouTube hanya diputar di layar TV agar pratinjau di HP hemat kuota.
         </StreamNotice>
       </VideoSlide>
@@ -318,7 +318,7 @@ export function KabahPanel({ state }: P) {
   if (!sources.length) {
     return (
       <VideoSlide title={KABAH_TITLE} layout={layout}>
-        <StreamNotice title="Live Ka'bah">Belum ada link YouTube. Tambahkan di Pengaturan › Live Ka&apos;bah pada panel pengurus.</StreamNotice>
+        <StreamNotice title="Live TV">Belum ada link YouTube. Tambahkan di Pengaturan › Live TV pada panel pengurus.</StreamNotice>
       </VideoSlide>
     );
   }

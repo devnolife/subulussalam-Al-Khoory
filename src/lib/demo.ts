@@ -127,6 +127,7 @@ export function createDemoState(
       : [],
     finance: {
       balance: 12500000, monthIn: 5000000, monthOut: 2000000,
+      month: today.slice(0, 7),
       monthLabel: "Contoh bulan ini",
       year: witaParts(now).year,
       recent: [

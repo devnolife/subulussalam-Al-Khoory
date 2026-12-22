@@ -20,14 +20,36 @@ export type UpcomingIslamicDay = IslamicDay & { date: string; daysLeft: number; 
 
 const DAY_MS = 86_400_000;
 
-/** Hari besar terdekat mulai hari ini (WITA), terurut menurut tanggal; tiap acara sekali. */
-export function upcomingIslamicDays(now: number, calendar: number | HijriCalendar, count = 4, horizonDays = 400): UpcomingIslamicDay[] {
+/** Kunci yang dikenal saja, tanpa duplikat; data rusak atau lama dianggap tidak ada yang disembunyikan. */
+export function normalizeHiddenDays(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(ISLAMIC_DAYS.map((d) => d.key));
+  return [...new Set(value.filter((k): k is string => typeof k === "string" && known.has(k)))];
+}
+
+/** Hari besar yang tampil di layar menurut pengaturan Konten › Hari besar Islam. */
+export function shownIslamicDays(hidden: readonly string[] = []): IslamicDay[] {
+  return ISLAMIC_DAYS.filter((d) => !hidden.includes(d.key));
+}
+
+/**
+ * Hari besar terdekat mulai hari ini (WITA), terurut menurut tanggal; tiap acara sekali. `hidden` menyaring hari besar
+ * yang dimatikan pengurus (untuk layar dan panel); pencarian internal (mis. tanggal Ied) memakai daftar lengkap.
+ */
+export function upcomingIslamicDays(
+  now: number,
+  calendar: number | HijriCalendar,
+  count = 4,
+  hidden: readonly string[] = [],
+  horizonDays = 400,
+): UpcomingIslamicDay[] {
   const found: UpcomingIslamicDay[] = [];
   const seen = new Set<string>();
-  for (let d = 0; d <= horizonDays && found.length < count; d++) {
+  const days = shownIslamicDays(hidden);
+  for (let d = 0; d <= horizonDays && found.length < count && seen.size < days.length; d++) {
     const ms = now + d * DAY_MS;
     const hijri = hijriParts(ms, calendar);
-    for (const event of ISLAMIC_DAYS) {
+    for (const event of days) {
       if (seen.has(event.key) || event.month !== hijri.month || event.day !== hijri.day) continue;
       seen.add(event.key);
       found.push({ ...event, date: witaDateStr(ms), daysLeft: d, hijri });

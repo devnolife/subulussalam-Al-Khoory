@@ -1,3 +1,4 @@
+import { openingIds } from "./finance-categories";
 import { kajianScheduleLabel, kajianTimeLabel } from "./kajian";
 import {
   ZISWAF_LABELS,
@@ -48,6 +49,7 @@ export function exportFilename(name: ExportName, { from, to }: Range, today: str
 /** Buku kas berurutan tanggal dengan saldo berjalan; baris saldo awal bila `from` diisi, baris total di akhir. */
 export function financeTable(entries: FinanceEntry[], categories: FinanceCategory[], range: Range): Table {
   const cats = new Map(categories.map((c) => [c.id, c]));
+  const openings = openingIds(categories);
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
   const signed = (e: FinanceEntry) => (e.kind === "in" ? e.amount : -e.amount);
   const opening = range.from ? sorted.filter((e) => e.date < range.from!).reduce((s, e) => s + signed(e), 0) : 0;
@@ -59,13 +61,15 @@ export function financeTable(entries: FinanceEntry[], categories: FinanceCategor
   let totalOut = 0;
   for (const e of sorted.filter((x) => inRange(x.date, range))) {
     balance += signed(e);
-    if (e.kind === "in") totalIn += e.amount;
-    else totalOut += e.amount;
+    // Pemasukan saldo awal tetap tercatat dan menambah saldo, tetapi tidak ikut total pemasukan.
+    const isOpening = e.kind === "in" && e.categoryId !== null && openings.has(e.categoryId);
+    if (e.kind === "in" && !isOpening) totalIn += e.amount;
+    else if (e.kind === "out") totalOut += e.amount;
     const cat = e.categoryId !== null ? cats.get(e.categoryId) : undefined;
     const hasDonor = e.kind === "in" && e.donor.trim() !== "";
     rows.push([
       e.date,
-      e.kind === "in" ? "Pemasukan" : "Pengeluaran",
+      isOpening ? "Saldo awal" : e.kind === "in" ? "Pemasukan" : "Pengeluaran",
       cat?.name ?? "",
       cat?.ziswaf ? ZISWAF_LABELS[cat.ziswaf] : "",
       e.description,
