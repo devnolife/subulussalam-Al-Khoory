@@ -1251,7 +1251,8 @@ Semua halaman: header (`h1` + deskripsi + Unduh JSON + Simpan), lalu isi di `.pa
 | 12 | Profil Masjid `#profil` | Grid-2: "Identitas", "Lokasi & zona waktu" (lat, long, select zona), "Foto beranda" (`.photo` 16:9 + 2 field), "Video (opsional)" | [desktop-12](screenshots/desktop-12-profil.jpg) |
 
 Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus admin): kartu "Sumber jadwal otomatis"
-(dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah",
+(dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah" (tiap kartu waktu punya stepper
+menit dan stepper detik 0–59; jam iqamah di "Jadwal hari ini" memakai JJ:MM:DD bila detiknya tidak nol),
 "Jam manual" (switch **Gunakan jam manual**, `.time-grid` 4 kolom/2 kolom di ≤1024px berisi input `time`; tiap kolom
 menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at", dan
 "Koreksi jadwal otomatis" (stepper nonaktif untuk waktu yang diisi manual). Kolom kanan sticky "Jadwal hari ini" (`.sched`)

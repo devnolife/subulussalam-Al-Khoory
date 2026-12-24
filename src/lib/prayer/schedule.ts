@@ -82,6 +82,11 @@ export type PrayerPhase =
   | { kind: "iqamah"; prayer: FardhKey; startsAt: number; endsAt: number }
   | { kind: "shalat"; prayer: FardhKey; isJumat: boolean; endsAt: number };
 
+/** Jeda adzan ke iqamah dalam detik (menit + detik tambahan). */
+export function iqamahDelaySec(cfg: Pick<PrayerConfig, "iqamahMin" | "iqamahSec">, prayer: FardhKey): number {
+  return cfg.iqamahMin[prayer] * 60 + (cfg.iqamahSec?.[prayer] ?? 0);
+}
+
 function phaseFor(now: number, prayer: FardhKey, start: number, cfg: PrayerConfig, isJumat: boolean): PrayerPhase | null {
   const adzanEnd = start + cfg.adzanSec * 1000;
   if (now < start) return null;
@@ -91,7 +96,7 @@ function phaseFor(now: number, prayer: FardhKey, start: number, cfg: PrayerConfi
     return now < end ? { kind: "shalat", prayer, isJumat, endsAt: end } : null;
   }
   const doaEnd = adzanEnd + Math.max(0, cfg.doaSec ?? 0) * 1000;
-  const iqamahAt = Math.max(doaEnd, start + cfg.iqamahMin[prayer] * 60_000);
+  const iqamahAt = Math.max(doaEnd, start + iqamahDelaySec(cfg, prayer) * 1000);
   if (now < doaEnd) return { kind: "doa", prayer, startsAt: adzanEnd, endsAt: doaEnd, iqamahAt };
   if (now < iqamahAt) return { kind: "iqamah", prayer, startsAt: doaEnd, endsAt: iqamahAt };
   const end = iqamahAt + cfg.shalatMin[prayer] * 60_000;

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
 import { Button, Card, NumRow, PageHeader, Pill, Skeleton, Stepper, Toggle } from "@/components/admin/ui";
-import { applyPrayerConfig, outOfOrder } from "@/lib/prayer/schedule";
+import { applyPrayerConfig, iqamahDelaySec, outOfOrder } from "@/lib/prayer/schedule";
 import { shiftHHMM } from "@/lib/time";
 import {
   FARDH_KEYS,
@@ -47,6 +47,13 @@ const SOURCE_SHORT: Record<PrayerSource, string> = { muhammadiyah: "Muhammadiyah
 
 const isFardh = (k: PrayerKey): k is FardhKey => (FARDH_KEYS as readonly string[]).includes(k);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Jam iqamah dari jam adzan "HH:MM" + jeda dalam detik; detik hanya ditampilkan bila tidak nol. */
+function iqamahClock(adzan: string, delaySec: number): string {
+  const hhmm = shiftHHMM(adzan, Math.floor(delaySec / 60));
+  const sec = delaySec % 60;
+  return sec ? `${hhmm}:${String(sec).padStart(2, "0")}` : hhmm;
+}
 
 /** Jeda iqamah, lama layar sholat, koreksi jadwal, dan jam manual (design-new.md §16, halaman Jadwal Sholat). */
 export default function JadwalSholatPage() {
@@ -146,7 +153,10 @@ export default function JadwalSholatPage() {
             <SourceOptions legend="Sumber jadwal sholat" value={cfg.source} options={SOURCE_OPTIONS} onChange={(v) => patch({ source: v })} />
           </Card>
 
-          <Card title="Jeda adzan ke iqamah" note="Menit dari awal adzan sampai iqamah. Layar menampilkan hitung mundur iqamah selama jeda ini.">
+          <Card
+            title="Jeda adzan ke iqamah"
+            note="Menit dan detik dari awal adzan sampai iqamah. Layar menampilkan hitung mundur iqamah selama jeda ini."
+          >
             <div className="prayer-grid grid-cols-2 sm:grid-cols-3">
               {FARDH_KEYS.map((k) => (
                 <div key={k} className="prayer-card">
@@ -155,13 +165,22 @@ export default function JadwalSholatPage() {
                   </span>
                   <span className="prayer-card__name">{PRAYER_LABELS[k]}</span>
                   <Stepper
-                    label={`jeda iqamah ${PRAYER_LABELS[k]}`}
+                    label={`jeda iqamah ${PRAYER_LABELS[k]} (menit)`}
                     min={0}
                     max={120}
                     value={cfg.iqamahMin[k]}
                     onChange={(v) => patch({ iqamahMin: { ...cfg.iqamahMin, [k]: v } })}
                   />
                   <span className="unit">menit</span>
+                  <Stepper
+                    label={`jeda iqamah ${PRAYER_LABELS[k]} (detik)`}
+                    min={0}
+                    max={59}
+                    step={5}
+                    value={cfg.iqamahSec[k]}
+                    onChange={(v) => patch({ iqamahSec: { ...cfg.iqamahSec, [k]: v } })}
+                  />
+                  <span className="unit">detik</span>
                 </div>
               ))}
             </div>
@@ -291,7 +310,7 @@ export default function JadwalSholatPage() {
                             {manual && <span className="sched__tag">manual</span>}
                           </th>
                           <td className={changed ? "is-changed" : undefined}>{effective.times[k]}</td>
-                          <td>{isFardh(k) ? shiftHHMM(effective.times[k], cfg.iqamahMin[k]) : "—"}</td>
+                          <td>{isFardh(k) ? iqamahClock(effective.times[k], iqamahDelaySec(cfg, k)) : "—"}</td>
                         </tr>
                       );
                     })}

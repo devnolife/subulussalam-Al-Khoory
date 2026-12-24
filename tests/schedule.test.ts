@@ -31,6 +31,7 @@ const cfg: PrayerConfig = {
   source: "kemenag",
   corrections: { imsak: 0, subuh: 0, terbit: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
   iqamahMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 7, isya: 10 },
+  iqamahSec: { subuh: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
   shalatMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 10, isya: 10 },
   adzanSec: 180,
   doaSec: 0,
@@ -117,6 +118,12 @@ describe("prayerPhase", () => {
 
   it("Maghrib memakai menit iqamah sendiri", () => {
     expect(prayerPhase(at(WED, "18:10"), day(WED), cfg)).toMatchObject({ kind: "iqamah", endsAt: at(WED, "18:12") });
+  });
+
+  it("detik iqamah ditambahkan ke menit jeda", () => {
+    const withSec = { ...cfg, iqamahSec: { ...cfg.iqamahSec, maghrib: 30 } };
+    expect(prayerPhase(at(WED, "18:12", 15), day(WED), withSec)).toMatchObject({ kind: "iqamah", endsAt: at(WED, "18:12", 30) });
+    expect(prayerPhase(at(WED, "18:12", 30), day(WED), withSec)).toMatchObject({ kind: "shalat", endsAt: at(WED, "18:22", 30) });
   });
 
   it("Dzuhur hari Jum'at = adzan lalu khutbah & sholat Jum'at tanpa iqamah", () => {

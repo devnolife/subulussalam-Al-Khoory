@@ -307,6 +307,8 @@ export type PrayerConfig = {
   source: PrayerSource;
   corrections: Record<PrayerKey, number>;
   iqamahMin: Record<FardhKey, number>;
+  /** Detik tambahan (0–59) di atas `iqamahMin`; jeda iqamah = menit + detik ini. */
+  iqamahSec: Record<FardhKey, number>;
   shalatMin: Record<FardhKey, number>;
   adzanSec: number;
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
