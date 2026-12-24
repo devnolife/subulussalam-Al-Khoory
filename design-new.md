@@ -1261,6 +1261,14 @@ berurutan ditolak di panel dan server (`outOfOrder`). Alarm iqamah dari prototip
 (KHGT Muhammadiyah atau Umm al-Qura) dipilih di Pengaturan › Kalender Hijriah dengan `.opt--source` yang sama, diikuti kotak
 status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daftar `.khgt-months` awal bulan tahun berjalan.
 
+Pengaturan › **Jam layar TV** (setelan `clock.offsetSec`, `lib/clock.ts`) ada tepat sebelum Kalender Hijriah: dua kotak `.item`
+"Jam server" dan "Jam masjid (tampil di TV)" (Reem Kufi 24px, jam masjid emas tua, berjalan tiap detik; label menjadi "belum
+disimpan" saat koreksi diubah), baris status "Koreksi: +1 menit 10 detik", field `time` (step 1 detik) **Setel jam sekarang**
+dengan tombol ghost **Pakai jam ini** (selisih terdekat, jadi melewati tengah malam tidak menjadi −23 jam), tombol ghost kecil
+−1 menit/−10 detik/+10 detik/+1 menit, tautan ke Jam manual di Jadwal sholat, lalu **Kembali ke jam server** dan **Simpan jam**
+(nonaktif bila tidak ada perubahan). Koreksi paling jauh ±12 jam. Jam masjid = jam server + koreksi dipakai `serverTime` layar
+TV, beranda, jam bilah samping, serta batas waktu "Tampilkan sekarang" dan mulai adzan manual di Remote.
+
 Di aplikasi ini halaman 2 menjadi **Layar TV › Layout slide** (`/admin/layout-slide`, per TV, lihat bagian 20.9); lama tayang
 tetap diatur per modul di **Urutan tampilan**. Di ≥1280px kolom slide dan kolom pratinjau (sticky) sama lebar. Di bawah pratinjau
 ada tautan "Buka pratinjau ukuran penuh (tab baru)", dan bila modul slide itu belum punya data (`contentAvailability`) muncul

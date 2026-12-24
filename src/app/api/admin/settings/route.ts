@@ -9,6 +9,7 @@ import { FARDH_KEYS, HIJRI_SOURCES, PRAYER_KEYS, PRAYER_LABELS, PRAYER_SOURCES }
 import { HHMM, outOfOrder } from "@/lib/prayer/schedule";
 import { PANEL_THEMES } from "@/lib/panel-theme";
 import { hijriStartShift } from "@/lib/hijri";
+import { CLOCK_MAX_SEC } from "@/lib/clock";
 import { refreshKhgtCalendar } from "@/lib/khgt";
 import { KABAH_LINK_MAX, KABAH_TITLE_MAX } from "@/lib/kabah";
 import { parseYouTube } from "@/lib/youtube";
@@ -97,6 +98,13 @@ const schema = z
       note: str(200),
     }),
     panel: z.object({ theme: z.enum(PANEL_THEMES, { error: "Tema aplikasi tidak dikenal" }) }),
+    clock: z.object({
+      offsetSec: z.coerce
+        .number()
+        .int()
+        .min(-CLOCK_MAX_SEC, "Koreksi jam paling jauh 12 jam")
+        .max(CLOCK_MAX_SEC, "Koreksi jam paling jauh 12 jam"),
+    }),
   })
   .partial();
 
@@ -120,6 +128,7 @@ const SECTION_LABELS: Record<string, string> = {
   kabah: "Live TV",
   qris: "infak & QRIS",
   panel: "tema aplikasi",
+  clock: "jam layar TV",
 };
 
 export async function PUT(request: Request) {

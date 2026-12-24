@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
+import { clockNow } from "@/lib/clock";
 import { hijriCalendar } from "@/lib/hijri";
 import { getSettings } from "@/lib/settings";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -27,7 +28,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             Lewati ke konten
           </a>
           <div className="app" id={PANEL_APP_ID}>
-            <AdminSidebar mosqueName={settings.mosque.name} mosqueLogo={settings.mosque.logo} calendar={calendar} />
+            <AdminSidebar
+              mosqueName={settings.mosque.name}
+              mosqueLogo={settings.mosque.logo}
+              calendar={calendar}
+              masjidNow={clockNow(settings.clock)}
+            />
             <main id="isi-panel" tabIndex={-1} className="main">
               <PageEnter>
                 <RoleGate>{children}</RoleGate>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, Moon, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
@@ -11,7 +13,8 @@ import { PanelThemeOptions } from "@/components/admin/PanelThemeOptions";
 import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
 import { Button, Card, Field, ImageField, NumRow, PageHeader, Select, Skeleton, Stepper, TextInput, Toggle } from "@/components/admin/ui";
 import type { HijriMonthStart, HijriSource, KhgtCalendar, Settings } from "@/lib/types";
-import { formatDateStr, formatGregorian } from "@/lib/time";
+import { formatClock, formatDateStr, formatGregorian } from "@/lib/time";
+import { CLOCK_MAX_SEC, clockNow, formatOffset, offsetForTime } from "@/lib/clock";
 import { HIJRI_MONTHS, formatHijri, hijriCalendar, hijriParts } from "@/lib/hijri";
 import { can } from "@/lib/permissions";
 
@@ -98,6 +101,143 @@ function SaveRow({ children }: { children: ReactNode }) {
   return <div className="flex justify-end pt-1 max-sm:*:flex-1">{children}</div>;
 }
 
+const NUDGES = [
+  { label: "−1 menit", sec: -60 },
+  { label: "−10 detik", sec: -10 },
+  { label: "+10 detik", sec: 10 },
+  { label: "+1 menit", sec: 60 },
+];
+const clamp = (sec: number) => Math.max(-CLOCK_MAX_SEC, Math.min(CLOCK_MAX_SEC, sec));
+
+/**
+ * Koreksi jam masjid secara manual. Layar TV memakai jam server; bila jam server terlambat atau terlalu cepat, pengurus
+ * menyetel jam yang benar di sini dan semua layar ikut bergeser setelah disimpan.
+ */
+function ClockSection({
+  offsetSec,
+  onChange,
+  saving,
+  onSave,
+}: {
+  offsetSec: number;
+  onChange: (offsetSec: number) => void;
+  saving: boolean;
+  onSave: () => Promise<boolean>;
+}) {
+  // Selisih jam server dengan jam perangkat ini, agar jam yang ditampilkan berjalan tanpa terus bertanya ke server.
+  const [skew, setSkew] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [saved, setSaved] = useState(offsetSec);
+
+  useEffect(() => {
+    let alive = true;
+    const t0 = Date.now();
+    api<{ serverTime: number }>("/api/admin/time")
+      .then(({ serverTime }) => alive && setSkew(serverTime - (t0 + Date.now()) / 2))
+      .catch((e: Error) => toast.error(e.message));
+    const id = setInterval(() => setTick(Date.now()), 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const serverNow = skew === null || !tick ? null : tick + skew;
+  const show = (ms: number | null) => (ms === null ? "--:--:--" : formatClock(ms));
+  const changed = offsetSec !== saved;
+
+  const apply = () => {
+    if (serverNow === null) return;
+    const next = offsetForTime(typed, serverNow);
+    if (next === null) {
+      toast.error("Isi jam dengan format JJ:MM atau JJ:MM:DD");
+      return;
+    }
+    onChange(next);
+  };
+
+  return (
+    <Section title="Jam layar TV" desc="Setel jam secara manual bila jam server terlambat atau terlalu cepat">
+      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="item px-3 py-2.5">
+          <dt className="text-[13px] font-semibold text-ink-muted">Jam server</dt>
+          <dd className="font-display text-2xl font-semibold tabular-nums">{show(serverNow)}</dd>
+        </div>
+        <div className="item px-3 py-2.5">
+          <dt className="text-[13px] font-semibold text-ink-muted">
+            Jam masjid {changed ? "(belum disimpan)" : "(tampil di TV)"}
+          </dt>
+          <dd className="font-display text-2xl font-semibold tabular-nums text-gold-dark">
+            {show(serverNow === null ? null : clockNow({ offsetSec }, serverNow))}
+          </dd>
+        </div>
+      </dl>
+      <p className="hint" role="status">
+        Koreksi: <b>{formatOffset(offsetSec)}</b>
+        {offsetSec === 0 ? ". Layar TV mengikuti jam server." : "."}
+      </p>
+
+      <Field
+        label="Setel jam sekarang"
+        help="Ketik jam yang benar menurut jam acuan (mis. jam HP yang tersinkron), lalu pilih Pakai jam ini. Detik boleh dikosongkan."
+      >
+        <span className="flex gap-2">
+          <TextInput
+            type="time"
+            step={1}
+            aria-label="Jam sekarang"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && apply()}
+            className="flex-1"
+          />
+          <Button variant="ghost" disabled={!typed || serverNow === null} onClick={apply}>
+            Pakai jam ini
+          </Button>
+        </span>
+      </Field>
+
+      <div className="flex flex-col gap-1.5">
+        <p className="label">Geser sedikit</p>
+        <div className="flex flex-wrap gap-2">
+          {NUDGES.map((n) => (
+            <Button key={n.label} variant="ghost" size="sm" onClick={() => onChange(clamp(offsetSec + n.sec))}>
+              {n.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <p className="hint">
+        Berlaku untuk jam dan tanggal di semua layar TV, waktu adzan dan iqamah, serta beranda panel. Untuk mengganti
+        waktu sholat (bukan jam), pakai{" "}
+        <Link href="/admin/jadwal-sholat" className="link">
+          Jam manual di Jadwal sholat
+        </Link>
+        .
+      </p>
+
+      <SaveRow>
+        <span className="flex flex-wrap justify-end gap-2.5 max-sm:*:flex-1">
+          <Button variant="ghost" disabled={offsetSec === 0} onClick={() => onChange(0)}>
+            Kembali ke jam server
+          </Button>
+          <Button
+            loading={saving}
+            disabled={!changed}
+            onClick={async () => {
+              if (await onSave()) setSaved(offsetSec);
+            }}
+          >
+            Simpan jam
+          </Button>
+        </span>
+      </SaveRow>
+    </Section>
+  );
+}
+
 export default function PengaturanPage() {
   const { role } = useAdminUser();
   const manage = can(role, "settings");
@@ -135,6 +275,7 @@ export default function PengaturanPage() {
 }
 
 function MosqueSettings() {
+  const router = useRouter();
   const [s, setS] = useState<Settings | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -152,14 +293,16 @@ function MosqueSettings() {
       prev ? { ...prev, [key]: typeof value === "object" && value !== null ? { ...(prev[key] as object), ...value } : value } : prev,
     );
 
-  const save = async (key: keyof Settings | (keyof Settings)[]) => {
+  const save = async (key: keyof Settings | (keyof Settings)[]): Promise<boolean> => {
     const keys = Array.isArray(key) ? key : [key];
     setSaving(keys[0]);
     try {
       setS(await api<Settings>("/api/admin/settings", { method: "PUT", body: Object.fromEntries(keys.map((k) => [k, s[k]])) }));
       toast.success("Pengaturan tersimpan");
+      return true;
     } catch (e) {
       toast.error((e as Error).message);
+      return false;
     } finally {
       setSaving(null);
     }
@@ -254,6 +397,18 @@ function MosqueSettings() {
           </Button>
         </SaveRow>
       </Section>
+
+      <ClockSection
+        offsetSec={s.clock.offsetSec}
+        onChange={(offsetSec) => setS({ ...s, clock: { offsetSec } })}
+        saving={saving === "clock"}
+        onSave={async () => {
+          const ok = await save("clock");
+          // Jam di bilah samping ikut jam masjid yang baru.
+          if (ok) router.refresh();
+          return ok;
+        }}
+      />
 
       <Section title="Kalender Hijriah" desc="KHGT Muhammadiyah atau Umm al-Qura, plus penetapan pengurus">
         <p className="item text-sm">

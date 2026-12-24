@@ -6,6 +6,7 @@ import { getWeather } from "./weather";
 import { contentVersion } from "./realtime";
 import { getFinanceSummary } from "./finance";
 import { witaDateStr } from "./time";
+import { clockNow } from "./clock";
 import { defaultDisplay, getDisplay, publicDisplay } from "./displays";
 import { keyMatches } from "./access-key";
 import { liveCamera } from "./camera";
@@ -51,9 +52,11 @@ export async function getDisplayState(
   tv: DisplayId = 1,
   access: { key?: string | null; trusted?: boolean } = {},
 ): Promise<DisplayState> {
-  const now = Date.now();
-  const today = witaDateStr(now);
   const [settings, record] = await Promise.all([getSettings(), getDisplay(tv)]);
+  // Jam masjid (jam server + koreksi Pengaturan) dipakai layar untuk jam, tanggal, dan jadwal adzan.
+  const real = Date.now();
+  const now = clockNow(settings.clock, real);
+  const today = witaDateStr(now);
   const [kabahLive, playlist, announcements, kajian, jumat, verses, slides, finance, prayerRaw, weather, speakerList, board, tarawih, ied] =
     await Promise.all([
       resolveKabahLive(settings.kabah.links),
@@ -74,7 +77,7 @@ export async function getDisplayState(
   const speakers = new Map(speakerList.map((s) => [s.id, s]));
   const live = liveCamera();
   const allowed = !!record && (access.trusted || keyMatches(record.accessKey, access.key));
-  const camera: CameraInfo | null = live && allowed ? { session: live.id, audio: live.audio, iceServers: iceServers(now) } : null;
+  const camera: CameraInfo | null = live && allowed ? { session: live.id, audio: live.audio, iceServers: iceServers(real) } : null;
   return {
     settings: { ...settings, kabah: kabahForDisplay(settings.kabah, kabahLive) },
     display: record ? publicDisplay(record) : defaultDisplay(tv),

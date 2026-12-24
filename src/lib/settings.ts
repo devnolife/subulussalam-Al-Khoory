@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islamicDays: { hidden: [] },
   emergency: { active: false, text: "" },
   manualPrayer: { prayer: null, startedAt: null },
+  clock: { offsetSec: 0 },
   panel: { theme: DEFAULT_PANEL_THEME },
 };
 
