@@ -67,13 +67,13 @@ describe("simulasi data contoh", () => {
 
 describe("tampilan saat khutbah Jum'at", () => {
   const now = Date.parse("2026-11-22T09:00:00Z");
-  const khutbah = (mode: KhutbahMode, module: ModuleType = "kajian") => ({ mode, title: "", text: "", module });
+  const khutbah = (mode: KhutbahMode, module: ModuleType = "kajian") => ({ mode, title: "", text: "", module, minutes: 30, shalatMin: 12 });
 
-  it("hanya berlaku pada khutbah dan sholat Jum'at", () => {
+  it("hanya berlaku pada bagian khutbah Jum'at", () => {
     const state = createDemoState(now, null, "normal");
-    const jumat = { kind: "shalat", prayer: "dzuhur", isJumat: true, endsAt: now } as const;
+    const jumat = { kind: "shalat", prayer: "dzuhur", isJumat: true, khutbah: true, endsAt: now } as const;
     expect(khutbahScreen(jumat, state)?.mode).toBe("khutbah");
-    expect(khutbahScreen({ ...jumat, isJumat: false }, state)).toBeNull();
+    expect(khutbahScreen({ ...jumat, khutbah: false }, state)).toBeNull();
   });
 
   it("mode slide menahan slide pilihan, atau Beranda bila slide itu kosong, dan mematikan suara Live Ka'bah", () => {

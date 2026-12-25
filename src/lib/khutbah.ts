@@ -4,10 +4,24 @@ import { contentAvailability } from "./playlist";
 
 export const KHUTBAH_TITLE_MAX = 80;
 export const KHUTBAH_TEXT_MAX = 300;
+export const KHUTBAH_MIN_RANGE = { min: 5, max: 120 } as const;
+export const JUMAT_SHALAT_MIN_RANGE = { min: 1, max: 60 } as const;
 
-/** Pengaturan tampilan khutbah yang berlaku pada fase ini, atau null di luar khutbah dan sholat Jum'at. */
+/** Bersama adzan 3 menit, totalnya 45 menit seperti lama layar Jum'at sebelum diatur terpisah. */
+export const DEFAULT_KHUTBAH: KhutbahScreen = { mode: "khutbah", title: "", text: "", module: "jumat", minutes: 30, shalatMin: 12 };
+
+/**
+ * Data lama menyimpan satu lama layar Jum'at (`jumatMin`, sejak adzan mulai) untuk khutbah dan sholat sekaligus.
+ * Lama tampilan khutbah diturunkan darinya agar urutan layar tetap berakhir pada waktu yang sama.
+ */
+export function khutbahMinutesFromLegacy(jumatMin: number, adzanSec: number, shalatMin = DEFAULT_KHUTBAH.shalatMin): number {
+  const minutes = Math.round(jumatMin - adzanSec / 60 - shalatMin);
+  return Math.min(KHUTBAH_MIN_RANGE.max, Math.max(KHUTBAH_MIN_RANGE.min, minutes));
+}
+
+/** Pengaturan tampilan khutbah yang berlaku pada fase ini, atau null di luar khutbah Jum'at. */
 export function khutbahScreen(phase: PrayerPhase, state: DisplayState): KhutbahScreen | null {
-  return phase.kind === "shalat" && phase.isJumat ? (state.settings.prayer.khutbah ?? null) : null;
+  return phase.kind === "shalat" && phase.khutbah ? (state.settings.prayer.khutbah ?? null) : null;
 }
 
 /** Mode yang menampilkan konten biasa, bukan layar khutbah gelap. */

@@ -50,7 +50,7 @@ const ROUTE_PERMISSION: [RegExp, Permission][] = [
   [/^\/admin\/(remote|kamera)/, "remote"],
   [/^\/admin\/(playlist|layout-slide)/, "playlist"],
   [/^\/admin\/kas/, "finance"],
-  [/^\/admin\/jadwal-sholat/, "settings"],
+  [/^\/admin\/(jadwal-sholat|khutbah-jumat)/, "settings"],
   [/^\/admin\/(pengumuman|kajian|jumat|ayat|slide|pembicara|pengurus|tarawih|ied|hari-besar)/, "content"],
   [/^\/admin\/pengguna/, "users"],
   [/^\/admin\/riwayat/, "audit"],

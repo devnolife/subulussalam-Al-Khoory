@@ -63,7 +63,7 @@ export const MODULE_LABELS: Record<ModuleType, string> = {
 };
 
 /**
- * Tampilan TV selama khutbah dan sholat Jum'at:
+ * Tampilan TV selama khutbah Jum'at:
  * - `khutbah`: layar gelap "Khutbah Jum'at Sedang Berlangsung" (bawaan);
  * - `teks`: layar gelap dengan judul dan pesan sendiri;
  * - `slide`: satu slide pilihan (`module`) terus tampil;
@@ -71,7 +71,16 @@ export const MODULE_LABELS: Record<ModuleType, string> = {
  */
 export const KHUTBAH_MODES = ["khutbah", "teks", "slide", "biasa"] as const;
 export type KhutbahMode = (typeof KHUTBAH_MODES)[number];
-export type KhutbahScreen = { mode: KhutbahMode; title: string; text: string; module: ModuleType };
+export type KhutbahScreen = {
+  mode: KhutbahMode;
+  title: string;
+  text: string;
+  module: ModuleType;
+  /** Lama tampilan khutbah (menit) sejak adzan Jum'at selesai. */
+  minutes: number;
+  /** Lama layar "Sholat Jum'at Sedang Berlangsung" (menit) setelah tampilan khutbah. */
+  shalatMin: number;
+};
 
 export type PlaylistItem = {
   id: number;
@@ -324,8 +333,7 @@ export type PrayerConfig = {
   adzanSec: number;
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
   doaSec: number;
-  jumatMin: number;
-  /** Isi layar selama khutbah dan sholat Jum'at (`jumatMin`). */
+  /** Urutan layar Jum'at setelah adzan: khutbah, lalu "Sholat Jum'at Sedang Berlangsung". */
   khutbah: KhutbahScreen;
   /**
    * Jam manual menggantikan jadwal otomatis untuk waktu yang diisi ("HH:MM"); "" = tetap otomatis.

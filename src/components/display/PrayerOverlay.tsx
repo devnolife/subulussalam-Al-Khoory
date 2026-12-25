@@ -50,9 +50,10 @@ export function PrayerOverlay({
 
   if (phase.kind === "shalat") {
     const khutbah = state.settings.prayer.khutbah;
-    const custom = phase.isJumat && khutbah?.mode === "teks" ? khutbah : null;
+    const custom = phase.khutbah && khutbah?.mode === "teks" ? khutbah : null;
     // Sengaja gelap dan tenang agar tidak mengganggu kekhusyukan.
-    const hadith = phase.isJumat ? KHUTBAH : SHAF;
+    const hadith = phase.khutbah ? KHUTBAH : SHAF;
+    const title = phase.khutbah ? "Khutbah Jum'at" : phase.isJumat ? "Sholat Jum'at" : `Sholat ${name}`;
     return (
       <div className="overlay overlay--dark">
         <Pattern />
@@ -69,12 +70,12 @@ export function PrayerOverlay({
           ) : (
             <div className="sholat__content">
               <p className="sholat__arab" lang="ar" dir="rtl">
-                {phase.isJumat ? "خطبة الجمعة" : SHALAT_ARABIC[phase.prayer]}
+                {phase.khutbah ? "خطبة الجمعة" : phase.isJumat ? "صلاة الجمعة" : SHALAT_ARABIC[phase.prayer]}
               </p>
               <FitText
                 as="h1"
                 className="overlay__dark-title"
-                text={`${phase.isJumat ? "Khutbah Jum'at" : `Sholat ${name}`} Sedang Berlangsung`}
+                text={`${title} Sedang Berlangsung`}
                 max={76}
                 min={50}
               />
@@ -84,7 +85,7 @@ export function PrayerOverlay({
               </p>
               <p className="sholat__arti">{hadith.translation}</p>
               <div className="sholat__chips">
-                {phase.isJumat ? (
+                {phase.khutbah ? (
                   <span className="sholat__chip">
                     <Volume2 aria-hidden="true" />
                     Diam dan dengarkan khutbah

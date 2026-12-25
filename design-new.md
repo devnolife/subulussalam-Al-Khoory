@@ -1254,15 +1254,22 @@ Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus 
 (dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah" (tiap kartu waktu punya stepper
 menit dan stepper detik 0–59; jam iqamah di "Jadwal hari ini" memakai JJ:MM:DD bila detiknya tidak nol),
 "Jam manual" (switch **Gunakan jam manual**, `.time-grid` 4 kolom/2 kolom di ≤1024px berisi input `time`; tiap kolom
-menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at",
-"Tampilan saat khutbah Jum'at" (empat `.opt--source`: Layar khutbah, Teks sendiri, Satu slide pilihan, Tampilan biasa;
-Teks sendiri membuka isian Judul dan Pesan, Satu slide pilihan membuka select slide), dan
+menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan doa" (catatan
+berisi tautan ke halaman Khutbah Jum'at), dan
 "Koreksi jadwal otomatis" (stepper nonaktif untuk waktu yang diisi manual). Kolom kanan sticky "Jadwal hari ini" (`.sched`)
 menampilkan jam adzan dan iqamah yang akan dipakai TV, termasuk perubahan yang belum disimpan; waktu yang berbeda dari
 jadwal sumber berwarna emas dan jam manual diberi tag. Perubahan disimpan lewat save bar (§13.24). Jadwal yang tidak
 berurutan ditolak di panel dan server (`outOfOrder`). Alarm iqamah dari prototipe belum dipakai. Sumber kalender Hijriah
 (KHGT Muhammadiyah atau Umm al-Qura) dipilih di Pengaturan › Kalender Hijriah dengan `.opt--source` yang sama, diikuti kotak
 status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daftar `.khgt-months` awal bulan tahun berjalan.
+
+Halaman **Layar TV › Khutbah Jum'at** (`/admin/khutbah-jumat`, khusus admin, setelan `prayer.khutbah`) memakai grid dua kolom
+yang sama. Kolom kiri: kartu "Lama tampilan" (dua `num-row` berstepper: **Tampilan khutbah** 5–120 menit sejak adzan Jum'at
+selesai, dan **Sholat Jum'at berlangsung** 1–60 menit) dan kartu "Tampilan saat khutbah" (empat `.opt--source`: Layar khutbah,
+Teks sendiri, Satu slide pilihan, Tampilan biasa; Teks sendiri membuka isian Judul dan Pesan, Satu slide pilihan membuka
+select slide). Kolom kanan sticky "Urutan layar Jum'at" (`.sched` dengan keterangan `.sched__note` 12px di bawah nama
+baris) menampilkan jam mulai dan selesai Adzan Jum'at, Khutbah, Sholat Jum'at, dan kembali ke tampilan biasa menurut
+jadwal Dzuhur hari ini, termasuk perubahan yang belum disimpan. Perubahan disimpan lewat save bar.
 
 Pengaturan › **Jam layar TV** (setelan `clock.offsetSec`, `lib/clock.ts`) ada tepat sebelum Kalender Hijriah: dua kotak `.item`
 "Jam server" dan "Jam masjid (tampil di TV)" (Reem Kufi 24px, jam masjid emas tua, berjalan tiap detik; label menjadi "belum
@@ -1689,10 +1696,13 @@ pilihan ke layar lain. Mode demo menerima `?layout=kajian:mihrab,kas:arus`.
 - **Sholat/khutbah berlangsung** (`.overlay--dark`): latar radial `#13213d → #070c17`, motif emas 7%, bar atas berisi nama masjid
   36px `#b8924f` dan jam 44px `#94a3b8`, garis atas di y=112, `ArchOutline` 1300×820, nama sholat Arab 84px `#e2c58f`,
   judul 76px, hadits shaf (atau hadits diam saat khutbah) 50px, dan dua chip bergaris emas.
-  Tampilan khutbah Jum'at mengikuti Jadwal sholat › "Tampilan saat khutbah Jum'at": **Teks sendiri** memakai layar gelap
-  yang sama tetapi hanya berisi judul pengurus (`FitText` 76px) dan pesan `.sholat__pesan` 36px `#d5deea` di bawah
-  `OrnamentRule`, tanpa nama Arab, hadits, dan chip; **Satu slide pilihan** dan **Tampilan biasa** tidak memakai overlay,
-  melainkan tata letak konten biasa dengan jam, jadwal, dan ticker (Live Ka'bah dibisukan).
+  Hari Jum'at, layar gelap ini tampil dua kali berurutan sesuai halaman Khutbah Jum'at: bagian khutbah ("خطبة الجمعة",
+  "Khutbah Jum'at Sedang Berlangsung", hadits diam, chip "Diam dan dengarkan khutbah"), lalu bagian sholat ("صلاة الجمعة",
+  "Sholat Jum'at Sedang Berlangsung", hadits shaf, chip shaf). Pilihan tampilan khutbah hanya mengganti bagian khutbah:
+  **Teks sendiri** memakai layar gelap yang sama tetapi hanya berisi judul pengurus (`FitText` 76px) dan pesan
+  `.sholat__pesan` 36px `#d5deea` di bawah `OrnamentRule`, tanpa nama Arab, hadits, dan chip; **Satu slide pilihan** dan
+  **Tampilan biasa** tidak memakai overlay, melainkan tata letak konten biasa dengan jam, jadwal, dan ticker (Live Ka'bah
+  dibisukan).
 
 ### 20.11 Pengumuman darurat
 

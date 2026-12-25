@@ -27,6 +27,7 @@ describe("izin peran", () => {
     expect(routePermission("/admin/kamera")).toBe("remote");
     expect(routePermission("/admin/layout-slide")).toBe("playlist");
     expect(routePermission("/admin/jadwal-sholat")).toBe("settings");
+    expect(routePermission("/admin/khutbah-jumat")).toBe("settings");
     expect(routePermission("/admin/kas")).toBe("finance");
     expect(routePermission("/admin/kas/impor")).toBe("finance");
     expect(routePermission("/admin/slide")).toBe("content");

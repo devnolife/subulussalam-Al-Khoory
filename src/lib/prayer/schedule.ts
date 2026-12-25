@@ -80,7 +80,8 @@ export type PrayerPhase =
   | { kind: "adzan"; prayer: FardhKey; isJumat: boolean; endsAt: number }
   | { kind: "doa"; prayer: FardhKey; startsAt: number; endsAt: number; iqamahAt: number }
   | { kind: "iqamah"; prayer: FardhKey; startsAt: number; endsAt: number }
-  | { kind: "shalat"; prayer: FardhKey; isJumat: boolean; endsAt: number };
+  /** `isJumat`: khutbah atau sholat Jum'at; `khutbah`: bagian khutbah (sebelum layar sholat Jum'at). */
+  | { kind: "shalat"; prayer: FardhKey; isJumat: boolean; khutbah: boolean; endsAt: number };
 
 /** Jeda adzan ke iqamah dalam detik (menit + detik tambahan). */
 export function iqamahDelaySec(cfg: Pick<PrayerConfig, "iqamahMin" | "iqamahSec">, prayer: FardhKey): number {
@@ -92,15 +93,18 @@ function phaseFor(now: number, prayer: FardhKey, start: number, cfg: PrayerConfi
   if (now < start) return null;
   if (now < adzanEnd) return { kind: "adzan", prayer, isJumat, endsAt: adzanEnd };
   if (isJumat) {
-    const end = start + cfg.jumatMin * 60_000;
-    return now < end ? { kind: "shalat", prayer, isJumat, endsAt: end } : null;
+    const khutbah = cfg.khutbah;
+    const khutbahEnd = adzanEnd + khutbah.minutes * 60_000;
+    if (now < khutbahEnd) return { kind: "shalat", prayer, isJumat, khutbah: true, endsAt: khutbahEnd };
+    const end = khutbahEnd + khutbah.shalatMin * 60_000;
+    return now < end ? { kind: "shalat", prayer, isJumat, khutbah: false, endsAt: end } : null;
   }
   const doaEnd = adzanEnd + Math.max(0, cfg.doaSec ?? 0) * 1000;
   const iqamahAt = Math.max(doaEnd, start + iqamahDelaySec(cfg, prayer) * 1000);
   if (now < doaEnd) return { kind: "doa", prayer, startsAt: adzanEnd, endsAt: doaEnd, iqamahAt };
   if (now < iqamahAt) return { kind: "iqamah", prayer, startsAt: doaEnd, endsAt: iqamahAt };
   const end = iqamahAt + cfg.shalatMin[prayer] * 60_000;
-  return now < end ? { kind: "shalat", prayer, isJumat, endsAt: end } : null;
+  return now < end ? { kind: "shalat", prayer, isJumat, khutbah: false, endsAt: end } : null;
 }
 
 /**
