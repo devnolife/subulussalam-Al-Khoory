@@ -1,19 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Landmark, RotateCcw, Sunrise } from "lucide-react";
+import { Landmark, LayoutGrid, Moon, Presentation, RotateCcw, Sunrise, Type } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
-import { Button, Card, NumRow, PageHeader, Pill, Skeleton, Stepper, Toggle } from "@/components/admin/ui";
+import { Button, Card, Field, NumRow, PageHeader, Pill, Select, Skeleton, Stepper, TextArea, TextInput, Toggle } from "@/components/admin/ui";
+import { KHUTBAH_TEXT_MAX, KHUTBAH_TITLE_MAX } from "@/lib/khutbah";
 import { applyPrayerConfig, iqamahDelaySec, outOfOrder } from "@/lib/prayer/schedule";
 import { shiftHHMM } from "@/lib/time";
 import {
   FARDH_KEYS,
+  MODULE_LABELS,
+  MODULE_TYPES,
   PRAYER_KEYS,
   PRAYER_LABELS,
   type DayTimes,
   type FardhKey,
+  type KhutbahMode,
+  type KhutbahScreen,
+  type ModuleType,
   type PrayerConfig,
   type PrayerKey,
   type PrayerSource,
@@ -44,6 +50,35 @@ const SOURCE_OPTIONS: SourceOption<PrayerSource>[] = [
 ];
 
 const SOURCE_SHORT: Record<PrayerSource, string> = { muhammadiyah: "Muhammadiyah", kemenag: "Kemenag" };
+
+const KHUTBAH_OPTIONS: SourceOption<KhutbahMode>[] = [
+  {
+    value: "khutbah",
+    name: "Layar khutbah",
+    desc: "Layar gelap \"Khutbah Jum'at Sedang Berlangsung\" dengan hadits larangan berbicara saat khutbah.",
+    icon: Moon,
+  },
+  {
+    value: "teks",
+    name: "Teks sendiri",
+    desc: "Layar gelap yang sama, berisi judul dan pesan yang Anda tulis.",
+    icon: Type,
+  },
+  {
+    value: "slide",
+    name: "Satu slide pilihan",
+    desc: "Satu slide tampil terus, mis. Imam & Khatib Jumat atau siaran kamera khatib. Suara Live Ka'bah dimatikan.",
+    icon: Presentation,
+  },
+  {
+    value: "biasa",
+    name: "Tampilan biasa",
+    desc: "Tanpa layar khutbah; slide berputar seperti biasa. Suara Live Ka'bah dimatikan.",
+    icon: LayoutGrid,
+  },
+];
+
+const KHUTBAH_MODULES = MODULE_TYPES.map((t) => ({ value: t, label: MODULE_LABELS[t] }));
 
 const isFardh = (k: PrayerKey): k is FardhKey => (FARDH_KEYS as readonly string[]).includes(k);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -115,11 +150,16 @@ export default function JadwalSholatPage() {
   }
 
   const patch = (value: Partial<PrayerConfig>) => setCfg((c) => (c ? { ...c, ...value } : c));
+  const setKhutbah = (value: Partial<KhutbahScreen>) => setCfg((c) => (c ? { ...c, khutbah: { ...c.khutbah, ...value } } : c));
   const setManualTime = (k: PrayerKey, value: string) => patch({ manual: { ...cfg.manual, times: { ...cfg.manual.times, [k]: value } } });
 
   const save = async () => {
     if (orderError) {
       toast.error(`Urutan jadwal salah: ${orderError}`);
+      return;
+    }
+    if (cfg.khutbah.mode === "teks" && !cfg.khutbah.title.trim()) {
+      toast.error("Isi judul untuk tampilan teks saat khutbah.");
       return;
     }
     setSaving(true);
@@ -261,6 +301,42 @@ export default function JadwalSholatPage() {
               </NumRow>
             </Card>
           </div>
+
+          <Card title="Tampilan saat khutbah Jum'at" note={`Berlaku setelah adzan Jum'at selama ${cfg.jumatMin} menit (khutbah dan sholat Jum'at).`}>
+            <SourceOptions legend="Tampilan saat khutbah Jum'at" value={cfg.khutbah.mode} options={KHUTBAH_OPTIONS} onChange={(v) => setKhutbah({ mode: v })} />
+            {cfg.khutbah.mode === "teks" && (
+              <div className="form-grid mt-4">
+                <Field label="Judul" help={`Paling banyak ${KHUTBAH_TITLE_MAX} huruf.`} full>
+                  <TextInput
+                    value={cfg.khutbah.title}
+                    maxLength={KHUTBAH_TITLE_MAX}
+                    placeholder="Khutbah Jum'at Sedang Berlangsung"
+                    required
+                    onChange={(e) => setKhutbah({ title: e.target.value })}
+                  />
+                </Field>
+                <Field label="Pesan" help={`Boleh kosong. Paling banyak ${KHUTBAH_TEXT_MAX} huruf; baris baru ikut tampil.`} full>
+                  <TextArea
+                    value={cfg.khutbah.text}
+                    maxLength={KHUTBAH_TEXT_MAX}
+                    placeholder="Mohon tenang dan dengarkan khutbah."
+                    onChange={(e) => setKhutbah({ text: e.target.value })}
+                  />
+                </Field>
+              </div>
+            )}
+            {cfg.khutbah.mode === "slide" && (
+              <div className="form-grid mt-4">
+                <Field
+                  label="Slide yang ditampilkan"
+                  help="Bila slide ini belum punya isi, layar menampilkan Beranda. Live TV menampilkan siaran kamera masjid bila sedang siaran."
+                  full
+                >
+                  <Select value={cfg.khutbah.module} options={KHUTBAH_MODULES} onChange={(e) => setKhutbah({ module: e.target.value as ModuleType })} />
+                </Field>
+              </div>
+            )}
+          </Card>
 
           <Card
             title="Koreksi jadwal otomatis"

@@ -36,6 +36,7 @@ const cfg: PrayerConfig = {
   adzanSec: 180,
   doaSec: 0,
   jumatMin: 45,
+  khutbah: { mode: "khutbah", title: "", text: "", module: "jumat" },
   manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
 };
 

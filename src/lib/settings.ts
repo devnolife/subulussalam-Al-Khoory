@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
     adzanSec: 180,
     doaSec: 60,
     jumatMin: 45,
+    khutbah: { mode: "khutbah", title: "", text: "", module: "jumat" },
     manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
   },
   hijriSource: "khgt",

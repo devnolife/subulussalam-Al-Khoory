@@ -62,6 +62,17 @@ export const MODULE_LABELS: Record<ModuleType, string> = {
   ramadhan: "Ramadhan & Hari Raya",
 };
 
+/**
+ * Tampilan TV selama khutbah dan sholat Jum'at:
+ * - `khutbah`: layar gelap "Khutbah Jum'at Sedang Berlangsung" (bawaan);
+ * - `teks`: layar gelap dengan judul dan pesan sendiri;
+ * - `slide`: satu slide pilihan (`module`) terus tampil;
+ * - `biasa`: tanpa layar khutbah, urutan slide berjalan seperti biasa.
+ */
+export const KHUTBAH_MODES = ["khutbah", "teks", "slide", "biasa"] as const;
+export type KhutbahMode = (typeof KHUTBAH_MODES)[number];
+export type KhutbahScreen = { mode: KhutbahMode; title: string; text: string; module: ModuleType };
+
 export type PlaylistItem = {
   id: number;
   /** Layar TV pemilik urutan ini (1–4). */
@@ -314,6 +325,8 @@ export type PrayerConfig = {
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
   doaSec: number;
   jumatMin: number;
+  /** Isi layar selama khutbah dan sholat Jum'at (`jumatMin`). */
+  khutbah: KhutbahScreen;
   /**
    * Jam manual menggantikan jadwal otomatis untuk waktu yang diisi ("HH:MM"); "" = tetap otomatis.
    * Koreksi menit tidak berlaku untuk waktu yang diisi manual.

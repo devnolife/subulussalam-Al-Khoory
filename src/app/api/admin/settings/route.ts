@@ -5,7 +5,8 @@ import { authorize, handleError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { publish } from "@/lib/realtime";
 import { clearPrayerCache } from "@/lib/prayer/service";
-import { FARDH_KEYS, HIJRI_SOURCES, PRAYER_KEYS, PRAYER_LABELS, PRAYER_SOURCES } from "@/lib/types";
+import { FARDH_KEYS, HIJRI_SOURCES, KHUTBAH_MODES, MODULE_TYPES, PRAYER_KEYS, PRAYER_LABELS, PRAYER_SOURCES } from "@/lib/types";
+import { KHUTBAH_TEXT_MAX, KHUTBAH_TITLE_MAX } from "@/lib/khutbah";
 import { HHMM, outOfOrder } from "@/lib/prayer/schedule";
 import { PANEL_THEMES } from "@/lib/panel-theme";
 import { hijriStartShift } from "@/lib/hijri";
@@ -56,6 +57,15 @@ const schema = z
       adzanSec: z.coerce.number().int().min(30).max(900),
       doaSec: z.coerce.number().int().min(0).max(600).default(60),
       jumatMin: z.coerce.number().int().min(10).max(120),
+      khutbah: z
+        .object({
+          mode: z.enum(KHUTBAH_MODES, { error: "Pilihan tampilan khutbah tidak dikenal" }),
+          title: str(KHUTBAH_TITLE_MAX).default(""),
+          text: str(KHUTBAH_TEXT_MAX).default(""),
+          module: z.enum(MODULE_TYPES, { error: "Slide untuk khutbah tidak dikenal" }).default("jumat"),
+        })
+        .default({ mode: "khutbah", title: "", text: "", module: "jumat" })
+        .refine((k) => k.mode !== "teks" || k.title.length > 0, { message: "Isi judul untuk tampilan teks saat khutbah", path: ["title"] }),
       manual: z
         .object({
           active: z.boolean(),

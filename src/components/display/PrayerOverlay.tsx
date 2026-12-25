@@ -49,6 +49,8 @@ export function PrayerOverlay({
   const { adzanSec, doaSec } = state.settings.prayer;
 
   if (phase.kind === "shalat") {
+    const khutbah = state.settings.prayer.khutbah;
+    const custom = phase.isJumat && khutbah?.mode === "teks" ? khutbah : null;
     // Sengaja gelap dan tenang agar tidak mengganggu kekhusyukan.
     const hadith = phase.isJumat ? KHUTBAH : SHAF;
     return (
@@ -62,40 +64,44 @@ export function PrayerOverlay({
         <span className="overlay__rule overlay__rule--bottom" />
         <div className="sholat">
           <ArchOutline className="sholat__arch" width={1300} height={820} arch={300} />
-          <div className="sholat__content">
-            <p className="sholat__arab" lang="ar" dir="rtl">
-              {phase.isJumat ? "خطبة الجمعة" : SHALAT_ARABIC[phase.prayer]}
-            </p>
-            <FitText
-              as="h1"
-              className="overlay__dark-title"
-              text={`${phase.isJumat ? "Khutbah Jum'at" : `Sholat ${name}`} Sedang Berlangsung`}
-              max={76}
-              min={50}
-            />
-            <OrnamentRule />
-            <p className="sholat__hadits" lang="ar" dir="rtl">
-              {hadith.arabic}
-            </p>
-            <p className="sholat__arti">{hadith.translation}</p>
-            <div className="sholat__chips">
-              {phase.isJumat ? (
+          {custom ? (
+            <KhutbahText title={custom.title} text={custom.text} />
+          ) : (
+            <div className="sholat__content">
+              <p className="sholat__arab" lang="ar" dir="rtl">
+                {phase.isJumat ? "خطبة الجمعة" : SHALAT_ARABIC[phase.prayer]}
+              </p>
+              <FitText
+                as="h1"
+                className="overlay__dark-title"
+                text={`${phase.isJumat ? "Khutbah Jum'at" : `Sholat ${name}`} Sedang Berlangsung`}
+                max={76}
+                min={50}
+              />
+              <OrnamentRule />
+              <p className="sholat__hadits" lang="ar" dir="rtl">
+                {hadith.arabic}
+              </p>
+              <p className="sholat__arti">{hadith.translation}</p>
+              <div className="sholat__chips">
+                {phase.isJumat ? (
+                  <span className="sholat__chip">
+                    <Volume2 aria-hidden="true" />
+                    Diam dan dengarkan khutbah
+                  </span>
+                ) : (
+                  <span className="sholat__chip">
+                    <Grip aria-hidden="true" />
+                    Luruskan dan rapatkan shaf
+                  </span>
+                )}
                 <span className="sholat__chip">
-                  <Volume2 aria-hidden="true" />
-                  Diam dan dengarkan khutbah
+                  <PhoneOff aria-hidden="true" />
+                  Nonaktifkan handphone
                 </span>
-              ) : (
-                <span className="sholat__chip">
-                  <Grip aria-hidden="true" />
-                  Luruskan dan rapatkan shaf
-                </span>
-              )}
-              <span className="sholat__chip">
-                <PhoneOff aria-hidden="true" />
-                Nonaktifkan handphone
-              </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     );
@@ -158,6 +164,21 @@ export function PrayerOverlay({
       <span className="overlay__rule overlay__rule--top" />
       <span className="overlay__rule overlay__rule--bottom" />
       {center}
+    </div>
+  );
+}
+
+/** Judul dan pesan sendiri pengurus, pengganti tulisan bawaan layar khutbah Jum'at. */
+function KhutbahText({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="sholat__content">
+      <FitText as="h1" className="overlay__dark-title" text={title || "Khutbah Jum'at Sedang Berlangsung"} max={76} min={44} />
+      {text && (
+        <>
+          <OrnamentRule />
+          <p className="sholat__pesan">{text}</p>
+        </>
+      )}
     </div>
   );
 }

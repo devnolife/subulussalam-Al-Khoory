@@ -1254,7 +1254,9 @@ Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus 
 (dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah" (tiap kartu waktu punya stepper
 menit dan stepper detik 0–59; jam iqamah di "Jadwal hari ini" memakai JJ:MM:DD bila detiknya tidak nol),
 "Jam manual" (switch **Gunakan jam manual**, `.time-grid` 4 kolom/2 kolom di ≤1024px berisi input `time`; tiap kolom
-menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at", dan
+menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at",
+"Tampilan saat khutbah Jum'at" (empat `.opt--source`: Layar khutbah, Teks sendiri, Satu slide pilihan, Tampilan biasa;
+Teks sendiri membuka isian Judul dan Pesan, Satu slide pilihan membuka select slide), dan
 "Koreksi jadwal otomatis" (stepper nonaktif untuk waktu yang diisi manual). Kolom kanan sticky "Jadwal hari ini" (`.sched`)
 menampilkan jam adzan dan iqamah yang akan dipakai TV, termasuk perubahan yang belum disimpan; waktu yang berbeda dari
 jadwal sumber berwarna emas dan jam manual diberi tag. Perubahan disimpan lewat save bar (§13.24). Jadwal yang tidak
@@ -1687,6 +1689,10 @@ pilihan ke layar lain. Mode demo menerima `?layout=kajian:mihrab,kas:arus`.
 - **Sholat/khutbah berlangsung** (`.overlay--dark`): latar radial `#13213d → #070c17`, motif emas 7%, bar atas berisi nama masjid
   36px `#b8924f` dan jam 44px `#94a3b8`, garis atas di y=112, `ArchOutline` 1300×820, nama sholat Arab 84px `#e2c58f`,
   judul 76px, hadits shaf (atau hadits diam saat khutbah) 50px, dan dua chip bergaris emas.
+  Tampilan khutbah Jum'at mengikuti Jadwal sholat › "Tampilan saat khutbah Jum'at": **Teks sendiri** memakai layar gelap
+  yang sama tetapi hanya berisi judul pengurus (`FitText` 76px) dan pesan `.sholat__pesan` 36px `#d5deea` di bawah
+  `OrnamentRule`, tanpa nama Arab, hadits, dan chip; **Satu slide pilihan** dan **Tampilan biasa** tidak memakai overlay,
+  melainkan tata letak konten biasa dengan jam, jadwal, dan ticker (Live Ka'bah dibisukan).
 
 ### 20.11 Pengumuman darurat
 

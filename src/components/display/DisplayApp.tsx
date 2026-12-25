@@ -1,9 +1,10 @@
 "use client";
 
 import "@/app/tv.css";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { khutbahScreen, khutbahState, showsContent } from "@/lib/khutbah";
 import { contentAvailability } from "@/lib/playlist";
-import { prayerPhase } from "@/lib/prayer/schedule";
+import { prayerPhase, type PrayerPhase } from "@/lib/prayer/schedule";
 import type { DisplayId, DisplayState } from "@/lib/types";
 import { Stage, type TvTema } from "./Stage";
 import { Home, SideLayout } from "./Chrome";
@@ -13,6 +14,8 @@ import { EmergencyPanel, PrayerOverlay } from "./PrayerOverlay";
 import { Pattern } from "./ornaments";
 import { previewModule } from "./screen";
 import { useDisplayData, useNow } from "./useDisplayData";
+
+const NORMAL: PrayerPhase = { kind: "normal" };
 
 export function DisplayApp({ tv }: { tv: DisplayId }) {
   const { state, status, offset, demoError } = useDisplayData(tv);
@@ -33,13 +36,21 @@ export function DisplayApp({ tv }: { tv: DisplayId }) {
   return <Screen state={state} now={now} offline={status === "offline"} />;
 }
 
-function Screen({ state, now, offline }: { state: DisplayState; now: number; offline: boolean }) {
+function Screen({ state: raw, now, offline }: { state: DisplayState; now: number; offline: boolean }) {
   const [forced] = useState(previewModule);
   // Pratinjau satu slide dari panel (Layout slide) selalu menampilkan slide itu, juga saat waktu sholat atau darurat.
-  const phase =
-    forced || (state.demo && (state.demo.phase === "normal" || state.demo.phase === "emergency"))
-      ? { kind: "normal" as const }
-      : prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer);
+  const prayer =
+    forced || (raw.demo && (raw.demo.phase === "normal" || raw.demo.phase === "emergency"))
+      ? NORMAL
+      : prayerPhase(now, raw.prayer.today, raw.settings.prayer, raw.settings.manualPrayer);
+  const khutbah = khutbahScreen(prayer, raw);
+  // Khutbah bermode slide atau tampilan biasa memakai layar konten, bukan layar khutbah gelap.
+  const phase = showsContent(khutbah) ? NORMAL : prayer;
+  const minute = Math.floor(now / 60_000);
+  const state = useMemo(
+    () => (khutbah && showsContent(khutbah) ? khutbahState(raw, khutbah, minute * 60_000) : raw),
+    [raw, khutbah, minute],
+  );
   const emergency = !forced && phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
   const { current, seq, ramadhan } = usePlaylist(state, now, phase.kind !== "normal" || emergency, offline);
   // Tema "bawaan" memakai palet Klasik.

@@ -268,6 +268,13 @@ Direktori `data/` tidak masuk Git atau image Docker. Salin cadangan secara berka
   - **Jeda adzan ke iqamah** per waktu sholat (menit dan detik), yang menjadi hitung mundur iqamah di TV.
   - **Jam manual**: nyalakan **Gunakan jam manual**, lalu isi jam yang ingin dipakai. Waktu yang dikosongkan tetap otomatis, dan koreksi menit tidak berlaku untuk waktu yang diisi manual. Isian tetap tersimpan saat jam manual dimatikan. Jadwal yang tidak berurutan (mis. Subuh setelah Terbit) ditolak.
   - **Koreksi jadwal otomatis** (± menit), lama layar sholat berlangsung, layar adzan, doa setelah adzan, dan khutbah Jum'at.
+  - **Tampilan saat khutbah Jum'at**, berlaku selama khutbah dan sholat Jum'at:
+    - **Layar khutbah** (bawaan): layar gelap "Khutbah Jum'at Sedang Berlangsung".
+    - **Teks sendiri**: layar gelap yang sama dengan judul dan pesan yang ditulis pengurus.
+    - **Satu slide pilihan**: satu slide tampil terus, mis. Imam & Khatib Jumat, atau Live TV yang berisi siaran kamera khatib saat kamera menyala. Bila slide itu belum punya isi, layar menampilkan Beranda.
+    - **Tampilan biasa**: tanpa layar khutbah; slide berputar seperti biasa.
+
+    Pada dua pilihan terakhir, suara Live Ka'bah dimatikan selama khutbah; suara siaran kamera masjid tetap mengikuti pengaturannya.
 
   Kartu **Jadwal hari ini** di halaman itu menampilkan jam adzan dan iqamah yang akan dipakai TV, termasuk perubahan yang belum disimpan. Perubahan baru berlaku setelah **Simpan perubahan** di bar bawah.
 - Jam dan tanggal di layar TV mengikuti jam server (WITA). Bila jam server terlambat atau terlalu cepat, admin menyetelnya di Pengaturan › **Jam layar TV**:
