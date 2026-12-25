@@ -145,7 +145,8 @@ describe("layar TV", () => {
   it("hanya mengenal TV 1 sampai 3", () => {
     expect(parseDisplayId("2")).toBe(2);
     expect(parseDisplayId(3)).toBe(3);
-    for (const bad of ["4", "0", "1.5", "", "tv1", null, undefined, 4]) expect(parseDisplayId(bad)).toBeNull();
+    expect(parseDisplayId("4")).toBe(4);
+    for (const bad of ["5", "0", "1.5", "", "tv1", null, undefined, 5]) expect(parseDisplayId(bad)).toBeNull();
   });
 
   it("mencocokkan kunci layar tanpa memedulikan huruf besar dan spasi", () => {
@@ -155,9 +156,9 @@ describe("layar TV", () => {
     expect(keyMatches("ab23cd45", null)).toBe(false);
   });
 
-  it("slot Live Ka'bah tersedia selama siaran kamera kecuali kamera dimatikan untuk layar itu", () => {
+  it("slot Live TV tersedia selama siaran kamera kecuali kamera dimatikan untuk layar itu", () => {
     const state = createDemoState(Date.parse("2026-11-22T09:00:00Z"), "kajian", "normal");
-    state.settings.kabah = { ...state.settings.kabah, youtubeUrl: "", backupUrl: "" };
+    state.settings.kabah = { ...state.settings.kabah, links: [] };
     expect(contentAvailability(state).kabah).toBe(false);
     state.camera = { session: "s1", audio: false, iceServers: [] };
     expect(contentAvailability(state).kabah).toBe(true);

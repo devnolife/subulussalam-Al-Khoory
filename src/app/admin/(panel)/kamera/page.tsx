@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Camera, ChevronLeft, Info, MonitorPlay, ShieldAlert, VideoOff } from "lucide-react";
+import { Camera, MonitorPlay, ShieldAlert, VideoOff } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { Broadcaster, type ViewerState } from "@/components/admin/broadcaster";
-import { Button, Card, Field, PageHeader, Select, Toggle } from "@/components/admin/ui";
-import { IconTile } from "@/components/display/ui";
+import { BackLink, Button, Card, Field, LiveDot, Notice, PageHeader, Select, Toggle, useConfirm } from "@/components/admin/ui";
 import type { CameraStatus, EndReason } from "@/lib/camera-protocol";
 import { displayLabel, type IceServer, type ScreenStatus } from "@/lib/types";
 
@@ -24,7 +23,7 @@ type Live = { session: string; startedAt: number; since: number; audio: boolean 
 type Support = "ok" | "insecure" | "unsupported";
 type Tone = "on" | "wait" | "warn" | "off";
 
-const DOT: Record<Tone, string> = { on: "bg-emerald-400", wait: "bg-white/45", warn: "bg-gold-400", off: "bg-white/20" };
+const LIVE_TONE: Record<Tone, "on" | "idle" | "warn" | "off"> = { on: "on", wait: "idle", warn: "warn", off: "idle" };
 /** Percobaan menyambung ulang otomatis sebelum menyerah. */
 const MAX_RETRIES = 5;
 
@@ -85,16 +84,17 @@ function screenState(d: ScreenStatus, peers: ViewerState[], live: boolean): { la
   if (live && peers.some((p) => p.state === "connected")) return { label: "Menampilkan kamera", tone: "on" };
   if (!d.connected) return { label: "TV tidak terhubung", tone: "off" };
   if (!d.keyed) return { label: "Buka tautan berkunci di TV ini", tone: "warn" };
-  const turn = d.cameraMode === "focus" ? "tampil terus selama siaran" : "tampil di giliran Live Ka'bah";
+  const turn = d.cameraMode === "focus" ? "tampil terus selama siaran" : "tampil di giliran Live TV";
   if (!live) return { label: `Siap · ${turn}`, tone: "wait" };
   if (peers.some((p) => p.state === "failed")) return { label: "Gagal tersambung, mencoba lagi", tone: "warn" };
   if (peers.length) return { label: "Menyambungkan…", tone: "wait" };
-  return { label: d.cameraMode === "focus" ? "Menunggu layar" : "Menunggu giliran Live Ka'bah", tone: "wait" };
+  return { label: d.cameraMode === "focus" ? "Menunggu layar" : "Menunggu giliran Live TV", tone: "wait" };
 }
 
 /** Halaman perangkat berkamera: pratinjau, lalu siarkan langsung ke layar TV lewat WebRTC. */
 export default function KameraPage() {
   const support = useSyncExternalStore(subscribeNothing, readSupport, (): Support => "ok");
+  const [ask, confirmDialog] = useConfirm();
   const videoRef = useRef<HTMLVideoElement>(null);
   // Objek tetap: dibaca callback siaran dan pembersihan saat halaman ditutup.
   const box = useRef({
@@ -117,6 +117,10 @@ export default function KameraPage() {
   const openVideoRef = useRef<(device: string, q: Quality) => Promise<boolean>>(async () => false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState("");
+  /** Nama kamera yang sedang menyala, untuk pilihan Kamera bila browser belum mencantumkannya di daftar perangkat. */
+  const [activeLabel, setActiveLabel] = useState("");
+  /** Izin kamera di browser ini; "denied" berarti daftar kamera tidak bisa dibaca sama sekali. */
+  const [camPermission, setCamPermission] = useState<PermissionState | null>(null);
   const [quality, setQuality] = useState<Quality>("720");
   const [audio, setAudio] = useState(false);
   const [media, setMedia] = useState<"off" | "opening" | "on">("off");
@@ -177,6 +181,7 @@ export default function KameraPage() {
       setMedia("on");
       const actual = track.getSettings().deviceId;
       if (actual) setDeviceId(actual);
+      setActiveLabel(track.label);
       refreshDevices();
       return true;
     } catch (e) {
@@ -296,9 +301,11 @@ export default function KameraPage() {
           toast.warning(`Siaran kamera kini dijalankan oleh ${current.by}.`);
           return false;
         }
-        const ok = confirm(
-          `Siaran kamera oleh ${current.by} sedang berjalan sejak ${clock(current.startedAt)}. Ganti dengan siaran dari perangkat ini?`,
-        );
+        const ok = await ask({
+          title: "Ganti siaran kamera?",
+          message: `Siaran kamera oleh ${current.by} sedang berjalan sejak ${clock(current.startedAt)}. Siaran itu akan dihentikan dan layar menampilkan kamera dari perangkat ini.`,
+          confirmLabel: "Ganti siaran",
+        });
         if (!ok) return false;
       }
       if (!b.stream || cancelled()) return false;
@@ -367,7 +374,7 @@ export default function KameraPage() {
     }
   };
 
-  // Siaran ikut berhenti saat halaman ditutup atau pengurus pindah menu, agar TV segera kembali ke Live Ka'bah.
+  // Siaran ikut berhenti saat halaman ditutup atau pengurus pindah menu, agar TV segera kembali ke Live TV.
   useEffect(() => {
     const b = box.current;
     b.disposed = false;
@@ -399,18 +406,27 @@ export default function KameraPage() {
   useEffect(() => {
     if (support !== "ok" || !navigator.permissions) return;
     let alive = true;
-    navigator.permissions
-      .query({ name: "camera" as PermissionName })
-      .then((p) => {
-        if (alive && p.state === "granted" && !box.current.video) openVideoRef.current("", "720");
-      })
-      .catch(() => {});
     const md = navigator.mediaDevices;
     const onDevices = () => {
       md.enumerateDevices()
         .then((list) => alive && setDevices(list.filter((d) => d.kind === "videoinput" && d.deviceId)))
         .catch(() => {});
     };
+    navigator.permissions
+      .query({ name: "camera" as PermissionName })
+      .then((p) => {
+        if (!alive) return;
+        setCamPermission(p.state);
+        p.onchange = () => {
+          if (!alive) return;
+          setCamPermission(p.state);
+          onDevices();
+        };
+        if (p.state === "granted" && !box.current.video) openVideoRef.current("", "720");
+      })
+      .catch(() => {});
+    // Bila izin sudah pernah diberikan, nama semua kamera langsung terbaca tanpa menunggu kamera menyala.
+    onDevices();
     md.addEventListener("devicechange", onDevices);
     return () => {
       alive = false;
@@ -456,104 +472,111 @@ export default function KameraPage() {
 
   const cam = status?.camera;
   const other = !live && cam?.live ? cam : null;
+
+  // Pilihan Kamera: daftar kamera asli; kamera yang menyala tetap tampil walau browser belum mencantumkannya.
+  const listed = devices.map((d, i) => ({ value: d.deviceId, label: d.label || `Kamera ${i + 1}` }));
+  const activeMissing = !!deviceId && !devices.some((d) => d.deviceId === deviceId);
+  const cameraOptions = activeMissing
+    ? [{ value: deviceId, label: activeLabel || "Kamera yang sedang dipakai" }, ...listed]
+    : listed.length
+      ? listed
+      : [{ value: "", label: camPermission === "denied" ? "Akses kamera ditolak" : "Belum ada kamera terbaca" }];
+  // Sebelum kamera dinyalakan, browser memakai kamera bawaan; daftar menunjuk kamera pertama.
+  const cameraValue = deviceId || cameraOptions[0].value;
+  const cameraHelp =
+    devices.length || media === "on"
+      ? undefined
+      : camPermission === "denied"
+        ? "Browser ini menolak akses kamera. Izinkan kamera untuk alamat ini di pengaturan situs browser, lalu muat ulang halaman. Browser bawaan editor biasanya tidak bisa memakai kamera; buka di Chrome atau Edge."
+        : "Tekan Nyalakan kamera dan izinkan akses di browser; semua kamera di perangkat ini lalu muncul di sini.";
   const screens = status?.displays ?? [];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <Link href="/admin/remote" className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-sky-300">
-          <ChevronLeft className="size-4" aria-hidden="true" /> Kembali ke Remote
-        </Link>
-        <PageHeader title="Kamera Masjid" description="Siarkan video langsung dari perangkat ini ke layar TV." />
-      </div>
+    <div>
+      {confirmDialog}
+      <BackLink href="/admin/remote">Kembali ke Remote</BackLink>
+      <PageHeader title="Kamera Masjid" description="Siarkan video langsung dari perangkat ini ke layar TV." />
 
       {support !== "ok" ? (
-        <Card className="space-y-2">
-          <h2 className="flex items-center gap-3 font-bold">
-            <IconTile icon={ShieldAlert} tone="gold" size="sm" /> Kamera tidak bisa dibuka di sini
-          </h2>
-          <p className="text-sm text-white/60">
+        <Card title="Kamera tidak bisa dibuka di sini" className="max-w-2xl">
+          <p className="flex gap-3 text-sm text-ink-soft">
+            <ShieldAlert className="size-5 shrink-0 text-gold-dark" strokeWidth={1.8} aria-hidden="true" />
             {support === "insecure"
               ? "Browser hanya mengizinkan kamera di alamat aman (https://). Buka panel admin lewat alamat https server, lalu kembali ke halaman ini."
               : "Browser ini tidak mendukung kamera. Gunakan Chrome, Edge, Firefox, atau Safari versi terbaru."}
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-          <div className="min-w-0 space-y-5">
-            <div className="relative overflow-hidden rounded-[24px] bg-black ring-1 ring-white/10">
-              <video ref={videoRef} muted playsInline autoPlay className="aspect-video w-full object-contain" />
-              {media !== "on" && (
-                <div className="absolute inset-0 grid place-items-center bg-navy-950 p-6 text-center">
-                  <div className="space-y-3">
-                    <IconTile icon={media === "opening" ? Camera : VideoOff} tone="soft" className="mx-auto" />
-                    <p className="text-sm text-white/60">{media === "opening" ? "Membuka kamera…" : "Kamera belum menyala"}</p>
-                    {media === "off" && <Button onClick={() => openVideo(deviceId, quality)}>Nyalakan kamera</Button>}
+        <div className="grid grid-cols-1 gap-[22px] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+          <div className="stack">
+            <Card title="Pratinjau kamera" aside={live ? <LiveDot>Langsung · {elapsed(now - live.since)}</LiveDot> : undefined}>
+              <div className="preview">
+                <video ref={videoRef} muted playsInline autoPlay className="absolute inset-0 size-full object-contain" />
+                {media !== "on" && (
+                  <div className="absolute inset-0 grid place-items-center bg-navy-deep p-6 text-center">
+                    <div className="flex flex-col items-center gap-3">
+                      {media === "opening" ? (
+                        <Camera className="size-9 text-gold-light" strokeWidth={1.8} aria-hidden="true" />
+                      ) : (
+                        <VideoOff className="size-9 text-gold-light" strokeWidth={1.8} aria-hidden="true" />
+                      )}
+                      <p className="text-sm text-on-navy">{media === "opening" ? "Membuka kamera…" : "Kamera belum menyala"}</p>
+                      {media === "off" && (
+                        <Button variant="gold" onClick={() => openVideo(deviceId, quality)}>
+                          Nyalakan kamera
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-              {live && (
-                <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-xs font-extrabold tracking-wider text-white tabular-nums">
-                  <span className="size-1.5 animate-soft-pulse rounded-full bg-white" aria-hidden="true" />
-                  LIVE · {elapsed(now - live.since)}
-                </span>
-              )}
-            </div>
+                )}
+              </div>
 
-            {error && (
-              <p role="alert" className="rounded-2xl bg-bata-700/35 p-3 text-sm text-bata-200 ring-1 ring-bata-400/40">
-                {error}
-              </p>
-            )}
+              {error && (
+                <p role="alert" className="notice notice--danger mt-3.5">
+                  {error}
+                </p>
+              )}
 
-            <Card className="space-y-3">
-              {live ? (
-                <>
-                  <p className="text-sm text-white/70">
-                    Siaran berjalan sejak {clock(live.startedAt)}. Suara {live.audio ? "ikut dikirim" : "tidak dikirim"}.
-                  </p>
-                  {!link && (
-                    <p className="rounded-2xl bg-gold-400/10 p-3 text-sm text-gold-300 ring-1 ring-gold-400/30">
-                      Sambungan ke server terputus, menyambung ulang… Pastikan perangkat ini tetap terhubung ke internet.
+              <div className="mt-3.5 flex flex-col gap-3">
+                {live ? (
+                  <>
+                    <p className="text-sm text-ink-soft">
+                      Siaran berjalan sejak {clock(live.startedAt)}. Suara {live.audio ? "ikut dikirim" : "tidak dikirim"}.
                     </p>
-                  )}
-                  <Button variant="danger" className="w-full" loading={busy === "stop"} onClick={stop}>
-                    Hentikan siaran
-                  </Button>
-                </>
-              ) : reconnecting ? (
-                <>
-                  <p className="rounded-2xl bg-gold-400/10 p-3 text-sm text-gold-300 ring-1 ring-gold-400/30">
-                    Siaran terputus. Menyambung ulang otomatis…
-                  </p>
-                  <Button variant="ghost" className="w-full" onClick={stop}>
-                    Batalkan siaran
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {other && (
-                    <p className="rounded-2xl bg-gold-400/10 p-3 text-sm text-gold-300 ring-1 ring-gold-400/30">
-                      Siaran oleh {other.by} sedang berjalan sejak {clock(other.startedAt)}. Memulai di sini akan menggantikannya.
-                    </p>
-                  )}
-                  <Button className="w-full" loading={busy === "start"} disabled={media === "opening"} onClick={() => start()}>
-                    <MonitorPlay className="size-4" aria-hidden="true" /> {other ? "Ganti dengan siaran ini" : "Mulai siaran ke TV"}
-                  </Button>
-                  {media === "on" && (
-                    <Button variant="ghost" className="w-full" onClick={turnOff}>
-                      Matikan kamera
+                    {!link && <Notice>Sambungan ke server terputus, menyambung ulang… Pastikan perangkat ini tetap terhubung ke internet.</Notice>}
+                    <Button variant="danger" block loading={busy === "stop"} onClick={stop}>
+                      Hentikan siaran
                     </Button>
-                  )}
-                </>
-              )}
+                  </>
+                ) : reconnecting ? (
+                  <>
+                    <Notice>Siaran terputus. Menyambung ulang otomatis…</Notice>
+                    <Button variant="ghost" block onClick={stop}>
+                      Batalkan siaran
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {other && (
+                      <Notice>
+                        Siaran oleh {other.by} sedang berjalan sejak {clock(other.startedAt)}. Memulai di sini akan menggantikannya.
+                      </Notice>
+                    )}
+                    <Button block loading={busy === "start"} disabled={media === "opening"} onClick={() => start()}>
+                      <MonitorPlay className="size-[18px]" strokeWidth={1.8} aria-hidden="true" /> {other ? "Ganti dengan siaran ini" : "Mulai siaran ke TV"}
+                    </Button>
+                    {media === "on" && (
+                      <Button variant="ghost" block onClick={turnOff}>
+                        Matikan kamera
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </Card>
 
-            <Card className="space-y-2 text-sm text-white/60">
-              <h2 className="flex items-center gap-3 font-bold text-white">
-                <IconTile icon={Info} tone="soft" size="sm" /> Selama siaran
-              </h2>
-              <ul className="list-disc space-y-1.5 pl-5">
+            <Card title="Selama siaran">
+              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-soft marker:text-ornament">
                 <li>Biarkan halaman ini terbuka dan layar perangkat menyala. Sambungkan ke charger dan Wi-Fi masjid.</li>
                 <li>Siaran berhenti bila halaman ini ditutup atau Anda pindah menu. Buka menu lain di tab browser baru.</li>
                 <li>Video dikirim langsung ke tiap TV, paling banyak 6 layar sekaligus.</li>
@@ -561,46 +584,41 @@ export default function KameraPage() {
               </ul>
             </Card>
           </div>
-          <div className="min-w-0 space-y-5">
-            <Card className="space-y-4">
-              <h2 className="flex items-center gap-3 font-bold">
-                <IconTile icon={Camera} size="sm" /> Pengaturan kamera
-              </h2>
-              {devices.length > 1 && (
-                <Field label="Kamera">
+          <div className="stack">
+            <Card title="Pengaturan kamera">
+              <div className="flex flex-col gap-4">
+                {/* Selalu tampil: nama kamera hanya bisa dibaca setelah browser diberi izin kamera. */}
+                <Field label="Kamera" help={cameraHelp}>
                   <Select
-                    value={deviceId}
-                    disabled={media === "opening"}
+                    value={cameraValue}
+                    disabled={media === "opening" || !devices.length}
                     onChange={(e) => changeVideo(e.target.value, quality)}
-                    options={devices.map((d, i) => ({ value: d.deviceId, label: d.label || `Kamera ${i + 1}` }))}
+                    options={cameraOptions}
                   />
                 </Field>
-              )}
-              <Field label="Kualitas gambar" help="Tiap TV menerima kiriman sendiri. Pilih Hemat bila gambar di TV tersendat.">
-                <Select
-                  value={quality}
-                  disabled={media === "opening"}
-                  onChange={(e) => changeVideo(deviceId, e.target.value as Quality)}
-                  options={(Object.keys(QUALITY) as Quality[]).map((q) => ({ value: q, label: QUALITY[q].label }))}
-                />
-              </Field>
-              {live ? (
-                <p className="text-sm text-white/60">
-                  Suara {live.audio ? "ikut dikirim" : "tidak dikirim"}. Hentikan siaran untuk mengubahnya.
-                </p>
-              ) : (
-                <div>
-                  <Toggle label="Kirim suara" checked={audio} onChange={toggleAudio} />
-                  <p className="text-xs text-muted">TV hanya membunyikan suara bila suara layar itu dinyalakan di menu Tampilan.</p>
-                </div>
-              )}
+                <Field label="Kualitas gambar" help="Tiap TV menerima kiriman sendiri. Pilih Hemat bila gambar di TV tersendat.">
+                  <Select
+                    value={quality}
+                    disabled={media === "opening"}
+                    onChange={(e) => changeVideo(deviceId, e.target.value as Quality)}
+                    options={(Object.keys(QUALITY) as Quality[]).map((q) => ({ value: q, label: QUALITY[q].label }))}
+                  />
+                </Field>
+                {live ? (
+                  <p className="text-sm text-ink-muted">Suara {live.audio ? "ikut dikirim" : "tidak dikirim"}. Hentikan siaran untuk mengubahnya.</p>
+                ) : (
+                  <Toggle
+                    label="Kirim suara"
+                    hint="TV hanya membunyikan suara bila suara layar itu dinyalakan di menu Tampilan."
+                    checked={audio}
+                    onChange={toggleAudio}
+                  />
+                )}
+              </div>
             </Card>
 
-            <Card className="space-y-3">
-              <h2 className="flex items-center gap-3 font-bold">
-                <IconTile icon={MonitorPlay} size="sm" /> Layar TV
-              </h2>
-              <ul className="space-y-2">
+            <Card title="Layar TV">
+              <ul className="rows rows--tight">
                 {screens.map((d) => {
                   const s = screenState(
                     d,
@@ -608,19 +626,18 @@ export default function KameraPage() {
                     isLive,
                   );
                   return (
-                    <li key={d.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-white/10">
-                      <span className="truncate font-bold">{displayLabel(d)}</span>
-                      <span className="flex shrink-0 items-center gap-2 text-right text-sm text-white/60">
-                        <span className={`size-2 shrink-0 rounded-full ${DOT[s.tone]}`} aria-hidden="true" />
+                    <li key={d.id} className="flex items-center justify-between gap-3">
+                      <span className="truncate font-semibold">{displayLabel(d)}</span>
+                      <LiveDot tone={LIVE_TONE[s.tone]} className="shrink-0 text-right">
                         {s.label}
-                      </span>
+                      </LiveDot>
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-xs text-muted">
+              <p className="hint hint--gap">
                 Atur tampil atau tidaknya kamera di tiap TV lewat menu{" "}
-                <Link href="/admin/playlist" className="font-bold text-sky-300">
+                <Link href="/admin/playlist" className="link">
                   Tampilan
                 </Link>
                 .

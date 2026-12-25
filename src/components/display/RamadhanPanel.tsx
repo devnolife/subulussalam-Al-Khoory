@@ -1,25 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  BookOpenText,
-  CalendarDays,
-  Clock3,
-  MapPin,
-  Mic2,
-  MoonStar,
-  Sunrise,
-  Sunset,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpenText, CalendarDays, Clock3, MapPin, Mic2, UserRound } from "lucide-react";
 import { IED_LABELS, type DisplayTarawih } from "@/lib/types";
+import type { SlideLayouts } from "@/lib/layouts";
 import type { FastingDay, NightTarawih, RamadhanView } from "@/lib/ramadhan";
 import { formatDateStr, formatGregorian, witaToMs } from "@/lib/time";
 import { WEEKDAYS, weekdayOf } from "@/lib/kajian";
-import { Avatar, IconTile, PanelHeader } from "./ui";
+import { Arch, Frame, KgFact, KgJenis, Medallion, SlideTitle, countdownLabel } from "./ornaments";
 
-const countdown = (days: number) => (days === 0 ? "Hari ini" : days === 1 ? "Besok" : `${days} hari lagi`);
 const dayDate = (date: string) => `${WEEKDAYS[weekdayOf(date)]}, ${formatDateStr(date)}`;
 
 function untilLabel(ms: number): string {
@@ -33,31 +22,24 @@ function FastingCard({ fasting, now }: { fasting: FastingDay; now: number }) {
   const left = witaToMs(fasting.date, fasting.maghrib) - now;
   const today = fasting.when === "today";
   return (
-    <article className="card-ungu relative flex min-h-0 flex-col justify-between overflow-hidden rounded-[28px] p-8">
-      <div className="relative">
-        <h3 className="text-[30px] font-bold">
-          {today ? `Puasa hari ke-${fasting.day}` : `Besok puasa hari ke-${fasting.day}`}
-        </h3>
-        <p className="mt-4 text-[26px] font-semibold text-sky-100/85">{formatGregorian(witaToMs(fasting.date, "12:00"))}</p>
+    <article className="rmd-hero">
+      <span className="rmd-hero__eyebrow">{today ? "Puasa hari ini" : "Puasa besok"}</span>
+      <h3 className="rmd-hero__title">Hari ke-{fasting.day}</h3>
+      <span className="rmd-hero__meta">{formatGregorian(witaToMs(fasting.date, "12:00"))}</span>
+      <div className="rmd-times">
+        <div className="rmd-time">
+          <span>Imsak</span>
+          <strong>{fasting.imsak}</strong>
+        </div>
+        <div className="rmd-time rmd-time--accent">
+          <span>Berbuka</span>
+          <strong>{fasting.maghrib}</strong>
+        </div>
       </div>
-      <div className="relative grid grid-cols-2 gap-4">
-        {[
-          { label: "Imsak", value: fasting.imsak, icon: Sunrise, accent: "" },
-          { label: "Berbuka", value: fasting.maghrib, icon: Sunset, accent: "text-gold-400" },
-        ].map(({ label, value, icon: Icon, accent }) => (
-          <div key={label} className="rounded-[24px] bg-white/10 px-6 py-5">
-            <p className="flex items-center gap-2.5 text-[18px] font-extrabold tracking-[0.14em] text-sky-100 uppercase">
-              <Icon className="size-6" aria-hidden="true" />
-              {label}
-            </p>
-            <p className={`mt-2 text-[76px] leading-none font-extrabold tracking-[-0.04em] tabular-nums ${accent}`}>{value}</p>
-          </div>
-        ))}
-      </div>
-      <p className="relative text-[26px] font-bold text-sky-50">
+      <p className="rmd-hero__foot">
         {today && left > 0 ? (
           <>
-            Berbuka <span className="text-gold-400">{untilLabel(left)}</span> lagi
+            Berbuka <b>{untilLabel(left)}</b> lagi
           </>
         ) : (
           "Jangan lupa makan sahur sebelum imsak"
@@ -68,168 +50,102 @@ function FastingCard({ fasting, now }: { fasting: FastingDay; now: number }) {
 }
 
 /**
- * - `wide`: kartu utama selebar panel.
- * - `large`: kartu utama di kolom kiri (berbagi lebar dengan kolom kanan).
- * - `compact`: kartu pendamping di kolom kanan; tingginya mengikuti isi.
+ * - `wide`/`large`: kartu utama berlatar emas.
+ * - `compact`: kartu pendamping krem di kolom kanan.
  */
 type Variant = "wide" | "large" | "compact";
 
-function Row({
-  icon,
-  label,
-  children,
-  photo,
-  compact,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-  photo?: { name: string; src: string | null };
-  compact?: boolean;
-}) {
-  return (
-    <div className={`flex min-w-0 items-center ${compact ? "gap-3.5" : "gap-4"}`}>
-      {photo?.src ? (
-        <Avatar name={photo.name} photo={photo.src} className={compact ? "size-11 rounded-[14px]" : "size-14 rounded-[18px]"} />
-      ) : (
-        <IconTile icon={icon} tone="soft" size={compact ? "sm" : "md"} />
-      )}
-      <div className="min-w-0">
-        <p className={`font-extrabold tracking-[0.14em] text-sky-200/70 uppercase ${compact ? "text-[13px]" : "text-[15px]"}`}>{label}</p>
-        <div className={`truncate leading-tight font-bold ${compact ? "text-[23px]" : "text-[27px]"}`}>{children}</div>
+function Card({ variant, eyebrow, title, children }: { variant: Variant; eyebrow: string; title?: string; children: ReactNode }) {
+  if (variant === "compact") {
+    return (
+      <div className="rmd-card tv-card">
+        <h3 className="rmd-card__title">{title ? `${title} · ${eyebrow}` : eyebrow}</h3>
+        {children}
       </div>
-    </div>
-  );
-}
-
-function Line({ icon: Icon, children, className = "" }: { icon: LucideIcon; children: ReactNode; className?: string }) {
+    );
+  }
   return (
-    <p className={`flex min-w-0 items-center gap-3 ${className}`}>
-      <Icon className="size-6 shrink-0 text-gold-400" aria-hidden="true" />
-      <span className="truncate">{children}</span>
-    </p>
+    <article className="rmd-hero">
+      <span className="rmd-hero__eyebrow">{eyebrow}</span>
+      {title && <h3 className="rmd-hero__title">{title}</h3>}
+      {children}
+    </article>
   );
 }
 
 function TarawihCard({ t, variant }: { t: NightTarawih<DisplayTarawih>; variant: Variant }) {
-  const compact = variant === "compact";
   return (
-    <div
-      className={`flex min-h-0 flex-col overflow-hidden rounded-[28px] ${
-        compact ? "tile flex-auto justify-center gap-2.5 px-7 py-6" : "card-ungu relative justify-center gap-4 p-8"
-      }`}
-    >
-      <p className={`flex items-center gap-3 font-extrabold text-gold-400 ${compact ? "text-[20px]" : "text-[22px]"}`}>
-        <MoonStar className="size-6" aria-hidden="true" />
-        Tarawih malam ini{t.night ? ` · malam ke-${t.night}` : ""}
-      </p>
-      {t.imam && (
-        <Row icon={UserRound} label="Imam" compact={compact}>
-          {t.imam}
-        </Row>
-      )}
-      {t.presenter && (
-        <Row icon={Mic2} label="Penceramah" photo={{ name: t.presenter.name, src: t.presenter.photo }} compact={compact}>
-          {t.presenter.name}
-        </Row>
-      )}
-      {t.theme &&
-        (compact ? (
-          <Line icon={BookOpenText} className="text-[20px] text-sky-100/85">
-            Tema: {t.theme}
-          </Line>
-        ) : (
-          <Row icon={BookOpenText} label="Tema">
+    <Card variant={variant} eyebrow={t.night ? `Tarawih malam ke-${t.night}` : "Tarawih malam ini"}>
+      <div className="rmd-facts">
+        {t.imam && (
+          <KgFact icon={UserRound} label="Imam">
+            {t.imam}
+          </KgFact>
+        )}
+        {t.presenter && (
+          <KgFact icon={Mic2} photo={t.presenter.photo} label="Penceramah">
+            {t.presenter.name}
+          </KgFact>
+        )}
+        {t.theme && (
+          <KgFact icon={BookOpenText} label="Tema">
             {t.theme}
-          </Row>
-        ))}
-    </div>
+          </KgFact>
+        )}
+      </div>
+    </Card>
   );
 }
 
 type IedInfo = NonNullable<RamadhanView<DisplayTarawih>["ied"]>;
 
-function IedCompact({ ied }: { ied: IedInfo }) {
+function IedCard({ ied, variant }: { ied: IedInfo; variant: Variant }) {
+  const compact = variant === "compact";
   return (
-    <div className="tile flex min-h-0 flex-auto flex-col justify-center gap-3 overflow-hidden rounded-[28px] px-7 py-6">
-      <div className="flex min-w-0 items-center gap-3">
-        <p className="truncate text-[24px] font-extrabold">Sholat {IED_LABELS[ied.kind]}</p>
-        <span className="shrink-0 text-[20px] font-semibold text-gold-300">{countdown(ied.daysLeft)}</span>
-      </div>
-      <div className="flex flex-col gap-1 text-[20px] text-sky-100/85">
-        <Line icon={CalendarDays} className="font-semibold text-sky-50">
+    <Card variant={variant} eyebrow={countdownLabel(ied.daysLeft)} title={`Sholat ${IED_LABELS[ied.kind]}`}>
+      <div className={`rmd-facts${variant === "wide" ? " rmd-facts--split" : ""}`}>
+        <KgFact icon={CalendarDays} label="Waktu">
           {dayDate(ied.date)}
-          {ied.time ? ` · ${ied.time} WITA` : ""}
-        </Line>
-        {ied.location && <Line icon={MapPin}>{ied.location}</Line>}
+          {ied.time ? `, ${ied.time} WITA` : ""}
+        </KgFact>
+        {ied.location && (
+          <KgFact icon={MapPin} label="Tempat">
+            {ied.location}
+          </KgFact>
+        )}
         {ied.khatib && (
-          <Line icon={Mic2}>
-            Khatib: <b className="font-bold text-sky-50">{ied.khatib}</b>
-          </Line>
+          <KgFact icon={Mic2} label="Khatib">
+            {ied.khatib}
+          </KgFact>
         )}
         {ied.imam && (
-          <Line icon={UserRound}>
-            Imam: <b className="font-bold text-sky-50">{ied.imam}</b>
-          </Line>
+          <KgFact icon={UserRound} label="Imam">
+            {ied.imam}
+          </KgFact>
         )}
       </div>
-    </div>
-  );
-}
-
-function IedCard({ ied, variant }: { ied: IedInfo; variant: Variant }) {
-  if (variant === "compact") return <IedCompact ied={ied} />;
-  return (
-    <div className="card-ungu relative flex min-h-0 flex-col justify-between gap-4 overflow-hidden rounded-[28px] p-8">
-      <div className="relative">
-        <h3 className="text-[56px] leading-[1.05] font-bold tracking-tight">Sholat {IED_LABELS[ied.kind]}</h3>
-        <p className="mt-2 text-[22px] font-semibold text-gold-300">{countdown(ied.daysLeft)}</p>
-        <Line icon={CalendarDays} className="mt-4 text-[28px] font-semibold text-sky-100/90">
-          {dayDate(ied.date)}
-          {ied.time ? ` · ${ied.time} WITA` : ""}
-        </Line>
-        {ied.location && (
-          <Line icon={MapPin} className="mt-2 text-[24px] text-sky-100/80">
-            {ied.location}
-          </Line>
-        )}
-      </div>
-      {(ied.khatib || ied.imam) && (
-        <div className={`relative grid gap-4 ${variant === "wide" ? "grid-cols-2" : "grid-cols-1"}`}>
-          {ied.khatib && (
-            <Row icon={Mic2} label="Khatib">
-              {ied.khatib}
-            </Row>
-          )}
-          {ied.imam && (
-            <Row icon={UserRound} label="Imam">
-              {ied.imam}
-            </Row>
-          )}
-        </div>
-      )}
-      {ied.note && <p className="relative line-clamp-2 text-[22px] text-sky-100/80">{ied.note}</p>}
-    </div>
+      {!compact && ied.note && <p className="rmd-hero__meta clamp-2">{ied.note}</p>}
+    </Card>
   );
 }
 
 function UpcomingList({ items }: { items: NightTarawih<DisplayTarawih>[] }) {
   return (
-    <div className="tile flex min-h-0 flex-auto flex-col rounded-[28px] px-7 pt-6 pb-2">
-      <p className="flex items-center gap-3 text-[22px] font-extrabold text-gold-400">
-        <Clock3 className="size-6" aria-hidden="true" />
+    <div className="rmd-card tv-card">
+      <h3 className="rmd-card__title">
+        <Clock3 aria-hidden="true" />
         Petugas tarawih berikutnya
-      </p>
-      <ul className="mt-2 flex min-h-0 flex-1 flex-col">
+      </h3>
+      <ul className="rmd-list">
         {items.map((t) => (
-          <li key={t.id} className="flex min-h-0 flex-1 items-center gap-4 border-b border-tv-detail/10 py-2 last:border-0">
-            <span className="w-[150px] shrink-0 text-[19px] leading-tight font-bold text-sky-200/85">
+          <li key={t.id}>
+            <span className="rmd-list__when">
               {t.night ? `Malam ke-${t.night}` : dayDate(t.date)}
-              {t.night && <span className="block text-[16px] font-medium text-muted">{formatDateStr(t.date)}</span>}
+              {t.night && <small>{formatDateStr(t.date)}</small>}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[24px] leading-tight font-bold">{t.imam || t.presenter?.name || "Belum diisi"}</span>
-              {t.imam && t.presenter && <span className="block truncate text-[18px] text-sky-200/70">Ceramah: {t.presenter.name}</span>}
+            <span className="rmd-list__who">
+              {t.imam || t.presenter?.name || "Belum diisi"}
+              {t.imam && t.presenter && <small>Ceramah: {t.presenter.name}</small>}
             </span>
           </li>
         ))}
@@ -238,10 +154,139 @@ function UpcomingList({ items }: { items: NightTarawih<DisplayTarawih>[] }) {
   );
 }
 
-/** Info puasa (imsak/berbuka), petugas tarawih, dan sholat Ied; hanya tampil di musimnya. */
-export function RamadhanPanel({ view, now }: { view: RamadhanView<DisplayTarawih> | null; now: number }) {
+type View = RamadhanView<DisplayTarawih>;
+
+function BerbukaNote({ fasting, now }: { fasting: FastingDay; now: number }) {
+  const left = witaToMs(fasting.date, fasting.maghrib) - now;
+  return fasting.when === "today" && left > 0 ? (
+    <>
+      Berbuka <b>{untilLabel(left)}</b> lagi
+    </>
+  ) : (
+    <>Jangan lupa makan sahur sebelum imsak</>
+  );
+}
+
+const tarawihLabel = (t: NightTarawih<DisplayTarawih>) => (t.night ? `Tarawih malam ke-${t.night}` : "Tarawih malam ini");
+
+/** Layout mihrab: hari puasa, imsak, dan berbuka di lengkung besar; tarawih dan sholat Ied di bawah. */
+function RamadhanMihrab({ view, fasting, now }: { view: View; fasting: FastingDay; now: number }) {
+  const { tonight, ied } = view;
+  return (
+    <div className="kg-center">
+      <Arch width={1180} height={812} arch={230} className="rmd-mihrab">
+        <Medallion size={118} arab="رمضان" />
+        <KgJenis>{fasting.when === "today" ? "Puasa hari ini" : "Puasa besok"}</KgJenis>
+        <h3 className="rmd-mihrab__day">Hari ke-{fasting.day}</h3>
+        <span className="rmd-mihrab__date">{formatGregorian(witaToMs(fasting.date, "12:00"))}</span>
+        <div className="rmd-mihrab__times">
+          <div className="rmd-mihrab__time">
+            <span>Imsak</span>
+            <strong>{fasting.imsak}</strong>
+          </div>
+          <span className="rmd-mihrab__sep" aria-hidden="true" />
+          <div className="rmd-mihrab__time rmd-mihrab__time--accent">
+            <span>Berbuka</span>
+            <strong>{fasting.maghrib}</strong>
+          </div>
+        </div>
+        <p className="rmd-mihrab__foot">
+          <BerbukaNote fasting={fasting} now={now} />
+        </p>
+        {(tonight || ied) && (
+          <div className="kg-facts">
+            {tonight && (
+              <KgFact icon={UserRound} kind="tarawih" label={tarawihLabel(tonight)}>
+                {tonight.imam ? `Imam ${tonight.imam}` : tonight.presenter?.name || "Ba'da Isya"}
+              </KgFact>
+            )}
+            {tonight?.imam && tonight.presenter && (
+              <KgFact icon={Mic2} photo={tonight.presenter.photo} kind="ceramah" label="Penceramah">
+                {tonight.presenter.name}
+              </KgFact>
+            )}
+            {ied && (
+              <KgFact icon={CalendarDays} kind="ied" label={`Sholat ${IED_LABELS[ied.kind]}`}>
+                {countdownLabel(ied.daysLeft)}, {formatDateStr(ied.date)}
+              </KgFact>
+            )}
+          </div>
+        )}
+      </Arch>
+    </div>
+  );
+}
+
+/** Layout jadwal: tiga ubin sejajar (imsak, berbuka, tarawih) dan pita sholat Ied. */
+function RamadhanJadwal({ view, fasting, now, title }: { view: View; fasting: FastingDay; now: number; title: string }) {
+  const { tonight, ied } = view;
+  const tile = { width: 420, height: 340, radius: 24, spike: 22, border: 7 };
+  return (
+    <div className="rmd rmd--jadwal">
+      <SlideTitle
+        title={title}
+        subtitle={`${fasting.when === "today" ? "Puasa hari ini" : "Puasa besok"}, hari ke-${fasting.day} · ${dayDate(fasting.date)}`}
+      />
+      <div className="rmd-tiles">
+        <Frame {...tile} className="rmd-tile">
+          <div className="rmd-tile__body">
+            <Medallion size={104} arab="إمساك" />
+            <span className="rmd-tile__label">Imsak</span>
+            <strong className="rmd-tile__time">{fasting.imsak}</strong>
+          </div>
+        </Frame>
+        <Frame {...tile} active className="rmd-tile">
+          <div className="rmd-tile__body">
+            <Medallion size={104} arab="إفطار" />
+            <span className="rmd-tile__label">Berbuka</span>
+            <strong className="rmd-tile__time">{fasting.maghrib}</strong>
+          </div>
+        </Frame>
+        <Frame {...tile} className="rmd-tile">
+          <div className="rmd-tile__body">
+            <Medallion size={104} arab="تراويح" />
+            <span className="rmd-tile__label">{tonight ? tarawihLabel(tonight) : "Tarawih"}</span>
+            <strong className="rmd-tile__who clamp-2">{tonight?.imam || tonight?.presenter?.name || "Ba'da Isya"}</strong>
+          </div>
+        </Frame>
+      </div>
+      <p className="rmd-jadwal__foot">
+        <BerbukaNote fasting={fasting} now={now} />
+      </p>
+      {ied && (
+        <div className="fin-strip rmd-jadwal__strip">
+          <span>
+            Sholat {IED_LABELS[ied.kind]} <strong>{countdownLabel(ied.daysLeft)}</strong>
+          </span>
+          <span className="sep-dot" aria-hidden="true" />
+          <span>
+            {dayDate(ied.date)}
+            {ied.time ? `, ${ied.time} WITA` : ""}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Info puasa (imsak/berbuka), petugas tarawih, dan sholat Ied; hanya tampil di musimnya.
+ * Layout mihrab dan jadwal dipakai selama ada hari puasa; di luar itu (mis. menjelang Ied) tampil sorotan.
+ */
+export function RamadhanPanel({
+  view,
+  now,
+  layout = "sorotan",
+}: {
+  view: RamadhanView<DisplayTarawih> | null;
+  now: number;
+  layout?: SlideLayouts["ramadhan"];
+}) {
   if (!view) return null;
   const { fasting, tonight, upcoming, ied } = view;
+  const title = view.ramadhanYear ? `Ramadhan ${view.ramadhanYear} H` : ied ? IED_LABELS[ied.kind] : "Ramadhan";
+  if (fasting && layout === "mihrab") return <RamadhanMihrab view={view} fasting={fasting} now={now} />;
+  if (fasting && layout === "jadwal") return <RamadhanJadwal view={view} fasting={fasting} now={now} title={title} />;
 
   // Kartu utama di kiri, sisanya bertumpuk di kanan (maksimal dua).
   type Block = "fasting" | "tonight" | "ied" | "upcoming";
@@ -267,14 +312,14 @@ export function RamadhanPanel({ view, now }: { view: RamadhanView<DisplayTarawih
     }
   };
 
-  const title = view.ramadhanYear ? `Ramadhan ${view.ramadhanYear} H` : ied ? IED_LABELS[ied.kind] : "Ramadhan";
   return (
-    <div className="flex size-full flex-col p-10">
-      <PanelHeader icon={MoonStar} title={title} tone="ungu" />
-      <div className={`grid min-h-0 flex-1 gap-5 ${wide ? "grid-cols-1" : "grid-cols-[1fr_1.05fr]"}`}>
+    <div className="rmd">
+      <SlideTitle title={title} />
+      <div className={`rmd__grid${wide ? " rmd__grid--wide" : ""}`}>
         {render(main, wide ? "wide" : "large")}
-        {!wide && <div className="flex min-h-0 flex-col gap-5">{side.map((block) => render(block, "compact"))}</div>}
+        {!wide && <div className="rmd__side">{side.map((block) => render(block, "compact"))}</div>}
       </div>
     </div>
   );
 }
+

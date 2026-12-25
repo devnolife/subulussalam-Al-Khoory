@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMosqueName } from "@/components/admin/AdminUser";
 import { CrudPage, type Lookups } from "@/components/admin/CrudPage";
+import { DateBox } from "@/components/admin/DateBox";
 import { ExportButton, ShareButton, ToolBar } from "@/components/admin/share";
 import { linkSpeaker, speakerName, speakerOptions } from "@/components/admin/speakers";
 import { jumatText } from "@/lib/share";
@@ -33,12 +34,25 @@ export default function JumatAdmin() {
   return (
     <CrudPage<Jumat>
       resource="jumat"
+      itemLabel={(j) => `Petugas Jum'at ${formatDateStr(j.date)}`}
       title="Petugas Jum'at"
       description="Khatib, imam, dan muadzin. Hanya jadwal mendatang yang tampil di layar."
+      listTitle="Jadwal petugas"
+      addLabel="Tambah jadwal"
+      emptyHelp="Khatib, imam, dan muadzin tampil di slide Petugas Jum'at. Setelah satu jadwal diisi, tombol Duplikat membuat jadwal sepekan berikutnya."
       lookups={["speakers"]}
       defaults={() => ({ date: nextFriday(), khatibSpeakerId: "", khatib: "", imam: "", muadzin: "", theme: "" })}
+      // Petugas sering sama: salinan jatuh pada Jum'at sepekan kemudian, tema khutbah dikosongkan.
+      duplicate={(j) => ({
+        date: addDays(j.date, 7),
+        khatibSpeakerId: j.khatibSpeakerId ?? "",
+        khatib: j.khatib,
+        imam: j.imam,
+        muadzin: j.muadzin,
+        theme: "",
+      })}
       fields={[
-        { name: "date", label: "Tanggal", type: "date" },
+        { name: "date", label: "Tanggal", type: "date", required: true },
         {
           name: "khatibSpeakerId",
           label: "Khatib",
@@ -53,16 +67,17 @@ export default function JumatAdmin() {
       ]}
       prepare={(p, lookups) => linkSpeaker(p, lookups, "khatibSpeakerId", "khatib")}
       header={(items, lookups) => <JumatTools items={items} lookups={lookups} today={today} />}
+      renderLead={(j) => <DateBox date={j.date} />}
+      isPast={(j) => j.date < today}
       renderItem={(j, lookups) => (
-        <>
-          <p className={`text-sm font-semibold ${j.date < today ? "text-muted" : "text-gold-400"}`}>
-            {formatDateStr(j.date)}
-          </p>
-          <p className="font-semibold">Khatib: {speakerName(lookups, j.khatibSpeakerId, j.khatib) || "-"}</p>
-          <p className="text-sm text-white/60">
+        <div className="event__text">
+          <p className="event__jenis">{formatDateStr(j.date)}</p>
+          <p className="event__judul text-lg">Khatib: {speakerName(lookups, j.khatibSpeakerId, j.khatib) || "-"}</p>
+          <p className="event__meta">
             Imam: {j.imam || "-"} · Muadzin: {j.muadzin || "-"}
+            {j.theme ? ` · ${j.theme}` : ""}
           </p>
-        </>
+        </div>
       )}
     />
   );

@@ -59,6 +59,60 @@ export function fieldsFor(mode: KindMode): ImportField[] {
 
 export const emptyColumns = (): ColumnMap => Object.fromEntries(IMPORT_FIELDS.map((f) => [f, -1])) as ColumnMap;
 
+/** Keterangan baris contoh di templat; baris ini selalu dilewati walau lupa dihapus. */
+export const TEMPLATE_EXAMPLE = "CONTOH - hapus baris ini";
+
+/** Judul kolom templat impor; semuanya langsung dikenali `guessColumns`. */
+export const TEMPLATE_HEADERS = ["Tanggal", "No Bukti", "Kategori", "Keterangan", "Donatur", "Tampilkan Nama", "Pemasukan", "Pengeluaran"];
+
+/**
+ * Isi templat impor kas: sheet "Transaksi" (judul kolom + dua baris contoh bertanda CONTOH), "Petunjuk", dan
+ * "Kategori" berisi kategori aktif agar nama kategori bisa disalin persis.
+ */
+export function importTemplate(
+  categories: readonly Pick<FinanceCategory, "name" | "kind" | "active" | "code">[],
+  today: string,
+): { name: string; rows: (string | number | null)[][]; widths: number[] }[] {
+  const active = categories.filter((c) => c.active);
+  const first = (kind: Kind) => active.find((c) => c.kind === kind)?.name ?? "";
+  const date = `${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}`;
+  return [
+    {
+      name: "Transaksi",
+      widths: [12, 11, 26, 34, 22, 15, 14, 14],
+      rows: [
+        TEMPLATE_HEADERS,
+        [date, "BKM-001", first("in"), TEMPLATE_EXAMPLE, "Bapak Ahmad", "Ya", 500000, null],
+        [date, "BKK-001", first("out"), TEMPLATE_EXAMPLE, null, null, null, 150000],
+      ],
+    },
+    {
+      name: "Petunjuk",
+      widths: [18, 90],
+      rows: [
+        ["Kolom", "Cara mengisi"],
+        ["Tanggal", "Format tanggal/bulan/tahun, mis. 01/12/2026. Format tanggal Excel juga bisa."],
+        ["No Bukti", "Opsional. Nomor kuitansi agar file yang sama aman diimpor ulang tanpa dobel."],
+        ["Kategori", "Opsional. Salin nama dari sheet Kategori. Nama baru bisa dibuat saat impor."],
+        ["Keterangan", "Opsional. Uraian transaksi."],
+        ["Donatur", "Opsional, hanya untuk pemasukan."],
+        ["Tampilkan Nama", "Ya/Tidak. Bila Tidak atau kosong, donatur tampil sebagai Hamba Allah di layar."],
+        ["Pemasukan", "Nominal tanpa Rp dan titik, mis. 500000. Kosongkan bila baris ini pengeluaran."],
+        ["Pengeluaran", "Nominal tanpa Rp dan titik. Kosongkan bila baris ini pemasukan."],
+        ["", "Baris CONTOH di sheet Transaksi boleh dihapus; bila tertinggal, baris itu dilewati saat impor."],
+      ],
+    },
+    {
+      name: "Kategori",
+      widths: [14, 36, 12],
+      rows: [
+        ["Jenis", "Nama kategori", "Kode"],
+        ...active.map((c) => [c.kind === "in" ? "Pemasukan" : "Pengeluaran", c.name, c.code || null]),
+      ],
+    },
+  ];
+}
+
 export function cellText(v: Cell | undefined): string {
   return v === null || v === undefined ? "" : String(v);
 }
@@ -373,6 +427,10 @@ export function buildImportRows(rows: Cell[][], config: ImportConfig): { rows: I
     const line = i + 1;
     // Baris kosong dan judul kolom yang berulang di tiap halaman laporan.
     if (!row.some(has) || rowKey(row) === headerKey) continue;
+    if (norm(get(row, "description")) === norm(TEMPLATE_EXAMPLE)) {
+      issues.push({ line, level: "skip", message: "Baris contoh dari templat" });
+      continue;
+    }
 
     const parsed = read(row);
     if ("message" in parsed) {

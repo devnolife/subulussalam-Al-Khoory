@@ -1,3 +1,7 @@
+import type { ClockSetting } from "./clock";
+import type { SlideLayouts } from "./layouts";
+import type { PanelTheme } from "./panel-theme";
+
 export const PRAYER_KEYS = ["imsak", "subuh", "terbit", "dzuhur", "ashar", "maghrib", "isya"] as const;
 export type PrayerKey = (typeof PRAYER_KEYS)[number];
 export const FARDH_KEYS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"] as const;
@@ -15,9 +19,19 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
 
 /** "HH:MM" per waktu, dalam zona WITA. */
 export type PrayerTimes = Record<PrayerKey, string>;
-export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "offline" };
+/** `manual`: semua waktu hari itu diisi pengurus lewat Jam manual. */
+export type DayTimes = { date: string; times: PrayerTimes; source: "kemenag" | "muhammadiyah" | "offline" | "manual" };
+
+/** Sumber jadwal otomatis: Muhammadiyah (API KHGT, Majelis Tarjih) atau Kemenag RI (myQuran). */
+export const PRAYER_SOURCES = ["muhammadiyah", "kemenag"] as const;
+export type PrayerSource = (typeof PRAYER_SOURCES)[number];
+
+/** Kalender Hijriah: KHGT Muhammadiyah (awal bulan dari situs KHGT) atau Umm al-Qura. */
+export const HIJRI_SOURCES = ["khgt", "ummalqura"] as const;
+export type HijriSource = (typeof HIJRI_SOURCES)[number];
 
 export const MODULE_TYPES = [
+  "beranda",
   "kabah",
   "slides",
   "kajian",
@@ -33,7 +47,8 @@ export const MODULE_TYPES = [
 ] as const;
 export type ModuleType = (typeof MODULE_TYPES)[number];
 export const MODULE_LABELS: Record<ModuleType, string> = {
-  kabah: "Live Ka'bah",
+  beranda: "Beranda (foto & jadwal)",
+  kabah: "Live TV",
   slides: "Slide Poster",
   kajian: "Jadwal Kajian",
   jumat: "Imam & Khatib Jumat",
@@ -49,7 +64,7 @@ export const MODULE_LABELS: Record<ModuleType, string> = {
 
 export type PlaylistItem = {
   id: number;
-  /** Layar TV pemilik urutan ini (1–3). */
+  /** Layar TV pemilik urutan ini (1–4). */
   displayId?: number;
   type: ModuleType;
   durationSec: number;
@@ -58,8 +73,8 @@ export type PlaylistItem = {
   pinned: boolean;
 };
 
-/** Layar TV yang bisa diatur terpisah: /display/1, /display/2, /display/3. */
-export const DISPLAY_IDS = [1, 2, 3] as const;
+/** Layar TV yang bisa diatur terpisah: /display/1 sampai /display/4. */
+export const DISPLAY_IDS = [1, 2, 3, 4] as const;
 export type DisplayId = (typeof DISPLAY_IDS)[number];
 
 export function parseDisplayId(value: unknown): DisplayId | null {
@@ -71,7 +86,7 @@ export const DISPLAY_THEMES = ["bawaan", "klasik", "zamrud", "malam", "marun"] a
 export type DisplayTheme = (typeof DISPLAY_THEMES)[number];
 export const DEFAULT_DISPLAY_THEME = "bawaan" satisfies DisplayTheme;
 export const DISPLAY_THEME_LABELS: Record<DisplayTheme, string> = {
-  bawaan: "Bawaan masjid",
+  bawaan: "Bawaan (Klasik)",
   klasik: "Klasik",
   zamrud: "Zamrud",
   malam: "Malam",
@@ -82,7 +97,7 @@ export const DISPLAY_THEME_LABELS: Record<DisplayTheme, string> = {
 export const CAMERA_MODES = ["replace", "focus", "off"] as const;
 export type CameraMode = (typeof CAMERA_MODES)[number];
 export const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
-  replace: "Gantikan Live Ka'bah",
+  replace: "Gantikan Live TV",
   focus: "Tampilkan terus selama siaran",
   off: "Jangan tampilkan kamera",
 };
@@ -97,6 +112,8 @@ export type DisplayConfig = {
   cameraMode: CameraMode;
   /** false = layar ini selalu senyap, mis. bila beberapa TV berada di ruangan yang sama. */
   sound: boolean;
+  /** Tata letak tiap jenis slide di layar ini; lihat src/lib/layouts.ts. */
+  layouts: SlideLayouts;
   override: DisplayOverride;
 };
 
@@ -234,6 +251,18 @@ export type FinanceCategory = {
   ziswaf: ZiswafKind | null;
   active: boolean;
   sort: number;
+  /** Kode akun dan kelompok ("Master Kategori") dari master data keuangan, mis. "4901012" dan "Iuran". */
+  code?: string;
+  groupName?: string;
+  /** Pemasukan saldo awal: menambah saldo, tetapi tidak dihitung sebagai pemasukan periode (lib/finance-categories.ts). */
+  opening?: boolean;
+  /** Nama dalam bahasa Inggris (kolom "Name" di master data). */
+  nameEn?: string;
+  /** Pembuat dan pengubah terakhir beserta waktunya (ISO); kosong/null untuk kategori bawaan. */
+  createdBy?: string;
+  createdAt?: string | null;
+  updatedBy?: string;
+  updatedAt?: string | null;
 };
 
 export type FinanceEntry = {
@@ -249,6 +278,12 @@ export type FinanceEntry = {
   showDonor: boolean;
   /** Kunci baris hasil impor CSV/Excel; null untuk transaksi yang dicatat manual. */
   externalRef?: string | null;
+  /** Nama pengguna yang mencatat dan waktunya (ISO); kosong/null untuk data lama tanpa riwayat. */
+  createdBy?: string;
+  createdAt?: string | null;
+  /** Pengubah terakhir dan waktunya; kosong/null bila belum pernah diubah. */
+  updatedBy?: string;
+  updatedAt?: string | null;
 };
 
 export type Verse = {
@@ -268,28 +303,66 @@ export type Slide = {
 };
 
 export type PrayerConfig = {
+  /** Sumber jadwal otomatis sebelum koreksi dan jam manual. */
+  source: PrayerSource;
   corrections: Record<PrayerKey, number>;
   iqamahMin: Record<FardhKey, number>;
+  /** Detik tambahan (0–59) di atas `iqamahMin`; jeda iqamah = menit + detik ini. */
+  iqamahSec: Record<FardhKey, number>;
   shalatMin: Record<FardhKey, number>;
   adzanSec: number;
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
   doaSec: number;
   jumatMin: number;
+  /**
+   * Jam manual menggantikan jadwal otomatis untuk waktu yang diisi ("HH:MM"); "" = tetap otomatis.
+   * Koreksi menit tidak berlaku untuk waktu yang diisi manual.
+   */
+  manual: { active: boolean; times: PrayerTimes };
 };
 
 export type HijriMonthStart = { year: number; month: number; start: string };
+
+/** Awal bulan Hijriah dari KHGT Muhammadiyah yang tersimpan di server; `updatedAt` null = belum pernah tersambung. */
+export type KhgtCalendar = { months: HijriMonthStart[]; updatedAt: number | null };
+
+/** Satu link YouTube di giliran Live TV; `title` kosong = siaran Ka'bah dengan judul dan lencana LIVE bawaan. */
+export type KabahLink = { url: string; title: string };
 
 export type Settings = {
   mosque: { name: string; subtitle: string; address: string; logo: string | null };
   location: { lat: number; lng: number; kemenagCityId: string; cityName: string };
   prayer: PrayerConfig;
+  /** Sumber kalender Hijriah; awal bulan yang diisi pengurus (`hijriMonths`) selalu didahulukan. */
+  hijriSource: HijriSource;
   hijriOffset: number;
-  /** Tanggal Masehi awal bulan Hijriah sesuai penetapan (mis. Muhammadiyah); menimpa perhitungan Umm al-Qura. */
+  /** Tanggal Masehi awal bulan Hijriah sesuai penetapan pengurus; menimpa KHGT dan Umm al-Qura untuk bulan itu. */
   hijriMonths: HijriMonthStart[];
-  kabah: { youtubeUrl: string; backupUrl: string; sound: boolean };
+  /** Data KHGT dari server (hanya dibaca, tidak disimpan lewat Pengaturan). */
+  khgt?: KhgtCalendar;
+  /** Diputar berurutan; link yang gagal, tidak mulai, atau selesai diganti link berikutnya. */
+  kabah: {
+    links: KabahLink[];
+    sound: boolean;
+    /** Format lama, hanya dikirim ke layar TV untuk versi aplikasi sebelumnya (lihat `kabahForDisplay`). */
+    youtubeUrl?: string;
+    backupUrl?: string;
+  };
   qris: { image: string | null; bankName: string; accountNo: string; accountName: string; note: string };
+  /**
+   * Hari besar Islam yang disembunyikan dari layar (kunci di `ISLAMIC_DAYS`). Disimpan sebagai daftar yang disembunyikan
+   * agar hari besar yang ditambahkan kelak langsung tampil.
+   */
+  islamicDays: { hidden: string[] };
   emergency: { active: boolean; text: string };
   manualPrayer: { prayer: FardhKey | null; startedAt: number | null };
+  /**
+   * Koreksi jam masjid dalam detik (Pengaturan › Jam layar TV), untuk server yang jamnya terlambat atau terlalu cepat.
+   * Layar TV, jadwal adzan/iqamah, dan beranda panel memakai jam server + koreksi ini (`lib/clock.ts`).
+   */
+  clock: ClockSetting;
+  /** Tampilan panel pengurus, login, portal, dan simulasi (bukan layar TV). */
+  panel: { theme: PanelTheme };
 };
 
 /** Transaksi untuk layar publik: tanpa nama donatur. */
@@ -306,8 +379,11 @@ export type FinanceSummary = {
   balance: number;
   monthIn: number;
   monthOut: number;
+  /** Bulan laporan "YYYY-MM" (WITA): monthIn, monthOut, categories, dan rincian slide kas memakai bulan ini. */
+  month: string;
   monthLabel: string;
   year: number;
+  /** Enam transaksi terbaru dari semua bulan (bukan hanya bulan laporan), terbaru dulu. */
   recent: FinanceRecent[];
   /** Total per kategori bulan ini, terbesar dulu. */
   categories: { name: string; kind: "in" | "out"; amount: number }[];
@@ -351,5 +427,7 @@ export type DisplayState = {
   prayer: { today: DayTimes; tomorrow: DayTimes };
   weather: Weather;
   serverTime: number;
+  /** ID video siaran langsung untuk link channel di Live TV yang sedang live, dengan kunci ID/nama channel. */
+  kabahLive?: Record<string, string>;
   version: number;
 };

@@ -10,6 +10,40 @@ export function applyCorrections(day: DayTimes, corrections: Partial<Record<Pray
   return { ...day, times };
 }
 
+/** "HH:MM" 24 jam. */
+export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Jadwal yang dipakai layar: koreksi menit untuk waktu otomatis, lalu jam manual menggantikan waktu yang diisi.
+ * Bila semua waktu diisi manual, sumbernya menjadi "manual".
+ */
+export function applyPrayerConfig(day: DayTimes, cfg: { corrections: Partial<Record<PrayerKey, number>>; manual?: PrayerConfig["manual"] }): DayTimes {
+  const corrected = applyCorrections(day, cfg.corrections);
+  if (!cfg.manual?.active) return corrected;
+  const times = { ...corrected.times };
+  let filled = 0;
+  for (const k of PRAYER_KEYS) {
+    const value = cfg.manual.times?.[k] ?? "";
+    if (HHMM.test(value)) {
+      times[k] = value;
+      filled++;
+    }
+  }
+  return { ...corrected, times, source: filled === PRAYER_KEYS.length ? "manual" : corrected.source };
+}
+
+/** Waktu yang tidak berurutan dari Imsak sampai Isya (mis. Dzuhur lebih awal dari Subuh), atau null bila urut. */
+export function outOfOrder(times: Partial<Record<PrayerKey, string>>): [PrayerKey, PrayerKey] | null {
+  let prev: PrayerKey | null = null;
+  for (const k of PRAYER_KEYS) {
+    const value = times[k];
+    if (!value || !HHMM.test(value)) continue;
+    if (prev && value <= times[prev]!) return [prev, k];
+    prev = k;
+  }
+  return null;
+}
+
 export type NextPrayer = { key: PrayerKey; at: number; tomorrow: boolean };
 
 /** Waktu berikutnya (termasuk Imsak & Terbit) setelah `now`. */
@@ -48,6 +82,11 @@ export type PrayerPhase =
   | { kind: "iqamah"; prayer: FardhKey; startsAt: number; endsAt: number }
   | { kind: "shalat"; prayer: FardhKey; isJumat: boolean; endsAt: number };
 
+/** Jeda adzan ke iqamah dalam detik (menit + detik tambahan). */
+export function iqamahDelaySec(cfg: Pick<PrayerConfig, "iqamahMin" | "iqamahSec">, prayer: FardhKey): number {
+  return cfg.iqamahMin[prayer] * 60 + (cfg.iqamahSec?.[prayer] ?? 0);
+}
+
 function phaseFor(now: number, prayer: FardhKey, start: number, cfg: PrayerConfig, isJumat: boolean): PrayerPhase | null {
   const adzanEnd = start + cfg.adzanSec * 1000;
   if (now < start) return null;
@@ -57,7 +96,7 @@ function phaseFor(now: number, prayer: FardhKey, start: number, cfg: PrayerConfi
     return now < end ? { kind: "shalat", prayer, isJumat, endsAt: end } : null;
   }
   const doaEnd = adzanEnd + Math.max(0, cfg.doaSec ?? 0) * 1000;
-  const iqamahAt = Math.max(doaEnd, start + cfg.iqamahMin[prayer] * 60_000);
+  const iqamahAt = Math.max(doaEnd, start + iqamahDelaySec(cfg, prayer) * 1000);
   if (now < doaEnd) return { kind: "doa", prayer, startsAt: adzanEnd, endsAt: doaEnd, iqamahAt };
   if (now < iqamahAt) return { kind: "iqamah", prayer, startsAt: doaEnd, endsAt: iqamahAt };
   const end = iqamahAt + cfg.shalatMin[prayer] * 60_000;

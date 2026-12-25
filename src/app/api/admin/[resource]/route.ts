@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createResource, describeRecord, isResource, listResource, RESOURCES } from "@/lib/resources";
+import { createResource, describeRecord, isResource, listResource, RESOURCES, withCreateStamp } from "@/lib/resources";
 import { authorize, handleError, jsonError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { RESOURCE_PERMISSION } from "@/lib/permissions";
@@ -29,7 +29,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/[reso
   if (user instanceof NextResponse) return user;
   try {
     const data = RESOURCES[resource].schema.parse(await request.json());
-    const row = await createResource(resource, data);
+    const row = await createResource(resource, withCreateStamp(resource, data, user.name || user.username));
     publish({ type: "update", topics: [resource] });
     await audit(user, "create", `${resource}:${row?.id ?? ""}`, describeRecord(resource, data));
     return NextResponse.json(row, { status: 201 });

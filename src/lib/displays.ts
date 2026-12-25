@@ -1,5 +1,6 @@
 import { query } from "./db";
 import { newAccessKey } from "./access-key";
+import { DEFAULT_SLIDE_LAYOUTS, normalizeLayouts, type SlideLayouts } from "./layouts";
 import {
   DEFAULT_DISPLAY_THEME, DISPLAY_IDS,
   type CameraMode, type DisplayConfig, type DisplayId, type DisplayOverride, type DisplayTheme, type ModuleType,
@@ -11,6 +12,7 @@ type Row = {
   theme: DisplayTheme;
   camera_mode: CameraMode;
   sound: boolean;
+  layouts: unknown;
   access_key: string;
   override_type: ModuleType | null;
   override_until: string | null;
@@ -25,6 +27,7 @@ export const defaultDisplay = (id: DisplayId): DisplayConfig => ({
   theme: DEFAULT_DISPLAY_THEME,
   cameraMode: "replace",
   sound: true,
+  layouts: { ...DEFAULT_SLIDE_LAYOUTS },
   override: { type: null, until: null },
 });
 
@@ -35,13 +38,16 @@ function toRecord(r: Row): DisplayRecord {
     theme: r.theme,
     cameraMode: r.camera_mode,
     sound: r.sound,
+    layouts: normalizeLayouts(r.layouts),
     override: { type: r.override_type, until: r.override_until === null ? null : Number(r.override_until) },
     accessKey: r.access_key,
   };
 }
 
 export function publicDisplay(r: DisplayRecord): DisplayConfig {
-  return { id: r.id, name: r.name, theme: r.theme, cameraMode: r.cameraMode, sound: r.sound, override: r.override };
+  return {
+    id: r.id, name: r.name, theme: r.theme, cameraMode: r.cameraMode, sound: r.sound, layouts: r.layouts, override: r.override,
+  };
 }
 
 export async function listDisplays(): Promise<DisplayRecord[]> {
@@ -56,18 +62,19 @@ export async function getDisplay(id: DisplayId): Promise<DisplayRecord | null> {
 
 export async function updateDisplay(
   id: DisplayId,
-  patch: Partial<Pick<DisplayConfig, "name" | "theme" | "cameraMode" | "sound">>,
+  patch: Partial<Pick<DisplayConfig, "name" | "theme" | "cameraMode" | "sound">> & { layouts?: Partial<SlideLayouts> },
 ): Promise<void> {
-  const columns: [string, unknown][] = [];
+  // [kolom, nilai, ekspresi SQL dengan $n sebagai tempat nilai]
+  const columns: [string, unknown, string?][] = [];
   if (patch.name !== undefined) columns.push(["name", patch.name]);
   if (patch.theme !== undefined) columns.push(["theme", patch.theme]);
   if (patch.cameraMode !== undefined) columns.push(["camera_mode", patch.cameraMode]);
   if (patch.sound !== undefined) columns.push(["sound", patch.sound]);
+  // Digabung di database agar dua perubahan layout yang berbarengan tidak saling menimpa.
+  if (patch.layouts !== undefined) columns.push(["layouts", JSON.stringify(patch.layouts), "layouts || $n::jsonb"]);
   if (!columns.length) return;
-  await query(
-    `UPDATE displays SET ${columns.map(([c], i) => `${c} = $${i + 1}`).join(", ")} WHERE id = $${columns.length + 1}`,
-    [...columns.map(([, v]) => v), id],
-  );
+  const sets = columns.map(([c, , expr], i) => `${c} = ${(expr ?? "$n").replace("$n", `$${i + 1}`)}`);
+  await query(`UPDATE displays SET ${sets.join(", ")} WHERE id = $${columns.length + 1}`, [...columns.map(([, v]) => v), id]);
 }
 
 /** Kunci baru: layar yang masih memakai tautan lama tidak lagi menerima siaran kamera. */

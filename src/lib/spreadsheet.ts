@@ -115,24 +115,43 @@ function richText(xml: string): string {
 
 const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 
+/** Format bawaan yang memuat jam, mis. "m/d/yy h:mm" (22). */
+const BUILTIN_DATETIME_FORMATS = new Set([22]);
+
+/** Kode format tanpa teks literal, karakter escape, dan blok [warna]/[$-locale]. */
+const bareFormat = (code: string) => code.replace(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]/g, "");
+
 function isDateFormat(id: number, code: string | undefined): boolean {
   if (BUILTIN_DATE_FORMATS.has(id)) return true;
   if (!code || /general/i.test(code)) return false;
-  const bare = code.replace(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]/g, "");
-  return /[dmyhs]/i.test(bare);
+  return /[dmyhs]/i.test(bareFormat(code));
+}
+
+/** Format tanggal yang juga menampilkan jam, mis. "dd/mm/yyyy hh:mm". */
+function hasTime(id: number, code: string | undefined): boolean {
+  if (BUILTIN_DATETIME_FORMATS.has(id)) return true;
+  if (!code || /general/i.test(code)) return false;
+  const bare = bareFormat(code);
+  return /[dy]/i.test(bare) && /h/i.test(bare);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Nomor seri tanggal Excel → "YYYY-MM-DD" (atau "HH:MM" untuk sel jam saja). */
-export function excelSerialToString(serial: number, date1904 = false): string {
+/**
+ * Nomor seri tanggal Excel → "YYYY-MM-DD" (atau "HH:MM" untuk sel jam saja). `withTime` menambahkan jamnya,
+ * "YYYY-MM-DD HH:MM", untuk sel berformat tanggal dan jam.
+ */
+export function excelSerialToString(serial: number, date1904 = false, withTime = false): string {
   if (serial >= 0 && serial < 1) {
     const minutes = Math.round(serial * 1440);
     return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
   }
-  const days = Math.floor(serial) + (date1904 ? 1462 : 0);
+  const total = withTime ? Math.round(serial * 1440) : Math.floor(serial) * 1440;
+  const days = Math.floor(total / 1440) + (date1904 ? 1462 : 0);
   const d = new Date(Date.UTC(1899, 11, 30) + days * 86400000);
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const minutes = total % 1440;
+  return withTime ? `${date} ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}` : date;
 }
 
 function columnIndex(ref: string | undefined): number | null {
@@ -191,9 +210,11 @@ function readXlsx(bytes: Uint8Array): SheetData[] {
   const formats = new Map(elements(styles, "numFmt").map((f) => [Number(f.attrs.numFmtId), f.attrs.formatCode]));
   const cellXfs = elements(styles, "cellXfs")[0]?.body ?? "";
   const dateStyles = new Set<number>();
+  const timeStyles = new Set<number>();
   elements(cellXfs, "xf").forEach((xf, i) => {
     const id = Number(xf.attrs.numFmtId ?? 0);
     if (isDateFormat(id, formats.get(id))) dateStyles.add(i);
+    if (hasTime(id, formats.get(id))) timeStyles.add(i);
   });
 
   const targets = new Map(
@@ -241,7 +262,8 @@ function readXlsx(bytes: Uint8Array): SheetData[] {
             break;
           default: {
             const n = v === undefined || v.trim() === "" ? NaN : Number(v);
-            if (!Number.isNaN(n)) value = dateStyles.has(Number(c.attrs.s ?? 0)) ? excelSerialToString(n, date1904) : n;
+            const style = Number(c.attrs.s ?? 0);
+            if (!Number.isNaN(n)) value = dateStyles.has(style) ? excelSerialToString(n, date1904, timeStyles.has(style)) : n;
           }
         }
         if (value !== null && value !== "") setCell(rows, r, col, value);

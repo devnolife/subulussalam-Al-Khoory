@@ -1,66 +1,78 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { buttonClass } from "@/components/admin/classes";
+import { Card } from "@/components/admin/ui";
 
+/** Kartu beranda: judul berbelah ketupat, catatan singkat, dan tautan aksi kecil di kanan. */
 export function Panel({
   title,
   meta,
   action,
+  aside,
   children,
 }: {
   title: string;
   meta?: string;
   action?: { href: string; label: string } | null;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="panel-box">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="panel-heading">{title}</h2>
-          {meta && <p className="mt-1 text-xs leading-snug text-muted">{meta}</p>}
-        </div>
-        {action && (
-          <Link href={action.href} className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-sky-300 underline underline-offset-4 hover:text-white">
-            {action.label}
-          </Link>
-        )}
-      </div>
+    <Card
+      title={title}
+      note={meta}
+      aside={
+        (aside || action) && (
+          <>
+            {aside}
+            {action && (
+              <Link href={action.href} className={buttonClass({ size: "sm" })}>
+                {action.label}
+              </Link>
+            )}
+          </>
+        )
+      }
+    >
       {children}
-    </section>
+    </Card>
   );
 }
 
-const STAT_TONES = {
-  neutral: { surface: "bg-navy-900", label: "text-muted", hover: "hover:bg-navy-800" },
-  zamrud: { surface: "bg-zamrud-700 text-white", label: "text-zamrud-200", hover: "hover:bg-zamrud-800" },
-  bata: { surface: "bg-bata-700 text-white", label: "text-bata-200", hover: "hover:bg-bata-800" },
-};
-
+/** Tile angka di board grid-line (design-new.md §13.4). `dark` untuk satu angka terpenting. */
 export function Stat({
   label,
   value,
+  note,
+  icon: Icon,
+  dark,
   valueClassName = "",
-  tone = "neutral",
   href,
 }: {
   label: string;
   value: string;
+  note?: string;
+  icon?: LucideIcon;
+  dark?: boolean;
   valueClassName?: string;
-  tone?: keyof typeof STAT_TONES;
   href?: string | null;
 }) {
-  const style = STAT_TONES[tone];
   const body = (
     <>
-      <span className={`text-sm leading-snug ${style.label}`}>{label}</span>
-      <span className={`mt-auto block pt-2 text-lg leading-tight font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] @min-[10rem]:text-xl @min-[12.5rem]:text-2xl @min-[16rem]:text-3xl ${valueClassName}`}>
-        {value}
+      <span className="stat__label">
+        {Icon && <Icon className="ic size-4" strokeWidth={1.8} aria-hidden="true" />}
+        {label}
       </span>
+      <b className={`stat__value ${valueClassName}`} title={value}>
+        {value}
+      </b>
+      {note && <small>{note}</small>}
     </>
   );
-  const cls = `@container flex min-w-0 flex-col p-4 sm:p-5 ${style.surface}`;
+  const cls = `stat ${dark ? "stat--dark" : ""}`;
   return href ? (
-    <Link href={href} className={`${cls} ${style.hover} focus-visible:-outline-offset-2`}>
+    <Link href={href} className={cls}>
       {body}
     </Link>
   ) : (

@@ -1,4 +1,5 @@
 import { buildAgenda, type AgendaItem } from "./agenda";
+import { clockNow } from "./clock";
 import { query } from "./db";
 import { getFinanceSummary } from "./finance";
 import { monthlySeries, monthlySeriesStart, type MonthTotals } from "./finance-summary";
@@ -6,7 +7,7 @@ import { formatHijri, hijriCalendar } from "./hijri";
 import { upcomingIslamicDays, type UpcomingIslamicDay } from "./islamic-days";
 import { arrangeKajian } from "./kajian";
 import { can, type Role } from "./permissions";
-import { applyCorrections } from "./prayer/schedule";
+import { applyPrayerConfig } from "./prayer/schedule";
 import { getTodayTomorrow } from "./prayer/service";
 import { listResource } from "./resources";
 import { screensOverview, type ScreensOverview } from "./screens";
@@ -43,8 +44,11 @@ export type Dashboard = {
 async function financeWithSeries(today: string): Promise<DashboardFinance> {
   const [summary, rows] = await Promise.all([
     getFinanceSummary(today),
+    // Pemasukan saldo awal bukan arus kas bulan itu, jadi tidak ikut grafik.
     query<{ month: string; kind: "in" | "out"; total: string }>(
-      "SELECT to_char(date, 'YYYY-MM') AS month, kind, SUM(amount) AS total FROM finance WHERE date >= $1::date GROUP BY 1, 2",
+      `SELECT to_char(f.date, 'YYYY-MM') AS month, f.kind, SUM(f.amount) AS total
+       FROM finance f LEFT JOIN finance_categories c ON c.id = f.category_id
+       WHERE f.date >= $1::date AND NOT (f.kind = 'in' AND COALESCE(c.opening, FALSE)) GROUP BY 1, 2`,
       [monthlySeriesStart(today)],
     ),
   ]);
@@ -63,14 +67,15 @@ async function recentActivity(limit: number): Promise<AuditEntry[]> {
  * Ringkasan beranda panel pengurus. Informasi yang juga tampil di layar TV (jadwal sholat, agenda, pengumuman)
  * untuk semua peran; kas, status layar, dan riwayat hanya untuk peran yang berwenang.
  */
-export async function getDashboard(role: Role, now = Date.now()): Promise<Dashboard> {
-  const today = witaDateStr(now);
+/** `real` = jam server; beranda memakai jam masjid (jam server + koreksi di Pengaturan) seperti layar TV. */
+export async function getDashboard(role: Role, real = Date.now()): Promise<Dashboard> {
   const settings = await getSettings();
+  const now = clockNow(settings.clock, real);
+  const today = witaDateStr(now);
   const calendar = hijriCalendar(settings);
-  const prayerLoad = getTodayTomorrow(today, settings.location.kemenagCityId, settings.location.lat, settings.location.lng)
+  const prayerLoad = getTodayTomorrow(today, settings.location, settings.prayer.source)
     .then(({ today: t, tomorrow }) => {
-      const c = settings.prayer.corrections;
-      return { today: applyCorrections(t, c), tomorrow: applyCorrections(tomorrow, c) };
+      return { today: applyPrayerConfig(t, settings.prayer), tomorrow: applyPrayerConfig(tomorrow, settings.prayer) };
     })
     .catch((e: unknown) => {
       console.warn("[dashboard] jadwal sholat gagal dimuat:", (e as Error).message);
@@ -104,7 +109,7 @@ export async function getDashboard(role: Role, now = Date.now()): Promise<Dashbo
     emergency: settings.emergency,
     prayer,
     agenda: buildAgenda({ jumat, kajian: arranged, ied, tarawih, today }),
-    islamicDays: upcomingIslamicDays(now, calendar, 3),
+    islamicDays: upcomingIslamicDays(now, calendar, 3, settings.islamicDays.hidden),
     announcements,
     counts: { ...counts, announcements: announcements.length, kajian: arranged.length },
     finance,

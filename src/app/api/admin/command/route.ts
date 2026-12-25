@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { setSetting } from "@/lib/settings";
+import { getSettings, setSetting } from "@/lib/settings";
+import { clockNow } from "@/lib/clock";
 import { authorize, handleError } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { publish } from "@/lib/realtime";
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
   try {
     const cmd = schema.parse(await request.json());
     const log = (detail: string) => audit(user, "command", cmd.action, detail);
+    // Batas waktu dibandingkan dengan jam layar TV, jadi memakai jam masjid (jam server + koreksi Pengaturan).
+    const masjidNow = async () => clockNow((await getSettings()).clock);
     let topic = "settings";
     switch (cmd.action) {
       case "reload":
@@ -53,7 +56,7 @@ export async function POST(request: Request) {
       case "show":
         await setDisplayOverride(cmd.tv ? [cmd.tv] : DISPLAY_IDS, {
           type: cmd.type,
-          until: cmd.minutes ? Date.now() + cmd.minutes * 60_000 : null,
+          until: cmd.minutes ? (await masjidNow()) + cmd.minutes * 60_000 : null,
         });
         await log(`Tampilkan ${MODULE_LABELS[cmd.type]} di ${await targetLabel(cmd.tv)}${cmd.minutes ? ` selama ${cmd.minutes} menit` : ""}`);
         topic = "displays";
@@ -72,7 +75,7 @@ export async function POST(request: Request) {
         await log("Matikan pesan darurat");
         break;
       case "prayer":
-        await setSetting("manualPrayer", { prayer: cmd.prayer, startedAt: Date.now() });
+        await setSetting("manualPrayer", { prayer: cmd.prayer, startedAt: await masjidNow() });
         await log(`Mulai layar sholat ${PRAYER_LABELS[cmd.prayer]}`);
         break;
       case "clearPrayer":

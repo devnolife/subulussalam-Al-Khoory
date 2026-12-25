@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Desain UI
 
-Ikuti `DESIGN.md`: permukaan polos tanpa gradien/glow dekoratif, dan setiap warna punya peran tetap (biru royal, emas, zamrud, ungu, merah bata).
+Ikuti `DESIGN.md` dan `design-new.md`. Layar TV (`/display`): ikuti `design-new.md` bagian 20 (bingkai emas bertaji, mihrab, medalion, ticker biru) dan pakai kelas di `src/app/tv.css` (di bawah `.tv`) lewat ornamen di `src/components/display/ornaments.tsx`. Panel pengurus (`/admin`): ikuti `design-new.md` (kanvas navy atau tema aplikasi lain dari Pengaturan lewat token `--navy*`, kartu krem datar, aksen emas) dan pakai kelas di `src/app/admin.css` lewat komponen `src/components/admin/ui.tsx`. Logo masjid selalu lewat `src/components/MosqueLogo.tsx` dan hanya dipakai di panel, login, dan portal; layar TV tidak menampilkan logo.

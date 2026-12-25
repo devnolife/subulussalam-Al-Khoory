@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
 import { describeAudit } from "@/components/admin/audit-label";
-import { Button, Card, EmptyState, PageHeader } from "@/components/admin/ui";
+import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/admin/ui";
 import type { AuditEntry } from "@/lib/users";
 
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -53,38 +53,37 @@ export default function RiwayatPage() {
     <div className="max-w-4xl">
       <PageHeader title="Riwayat aktivitas" description="Siapa mengubah apa dan kapan. Disimpan selama 1 tahun." />
       {!items ? (
-        <div className="space-y-3">
+        <div className="stack">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-2xl bg-white/5" />
+            <Skeleton key={i} className="h-28 rounded-[22px]" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmptyState>Belum ada aktivitas tercatat.</EmptyState>
+        <EmptyState className="border-gold-light/35 text-on-navy">Belum ada aktivitas tercatat.</EmptyState>
       ) : (
-        <div className="space-y-5">
+        <div className="stack">
           {groups.map(([day, entries]) => (
-            <section key={day}>
-              <h2 className="mb-2 px-1 text-sm font-bold text-sky-200/70">{day}</h2>
-              <Card className="divide-y divide-white/5 p-0">
+            <Card key={day} title={day} aside={<span className="muted">{entries.length} aktivitas</span>}>
+              <ul className="rows">
                 {entries.map((e) => (
-                  <div key={e.id} className="flex gap-3 p-4">
-                    <time dateTime={e.at} className="w-11 shrink-0 pt-0.5 text-sm text-muted tabular-nums">
+                  <li key={e.id} className="flex gap-3.5">
+                    <time dateTime={e.at} className="w-12 shrink-0 pt-0.5 font-display text-base font-semibold text-gold-dark tabular-nums">
                       {timeOf(e.at)}
                     </time>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{describeAudit(e)}</p>
-                      {e.detail && <p className="mt-0.5 text-sm break-words text-sky-200/70">{e.detail}</p>}
-                      <p className="mt-1 text-xs text-muted">
+                      {e.detail && <p className="mt-0.5 text-sm break-words text-ink-soft">{e.detail}</p>}
+                      <p className="mt-1 text-[13px] text-ink-muted">
                         {e.name ? `${e.name} · ` : ""}@{e.username || "?"}
                       </p>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </Card>
-            </section>
+              </ul>
+            </Card>
           ))}
           {next && (
-            <Button variant="ghost" className="w-full" loading={loading} onClick={loadMore}>
+            <Button variant="ghost" block loading={loading} onClick={loadMore}>
               Muat lebih banyak
             </Button>
           )}

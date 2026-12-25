@@ -1,68 +1,36 @@
 @import "tailwindcss";
-@import "./tv-themes.css";
+@import "./admin.css";
 
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-arabic: var(--font-amiri), "Traditional Arabic", serif;
   --font-display: var(--font-amiri), Georgia, serif;
 
-  /* Biru dan kuning situs Unismuh dipertahankan pada aksi utama dan fokus keyboard. */
+  /* Latar halaman, teks terang, dan fokus keyboard (kuning situs Unismuh). Warna layar TV ada di tv.css. */
   --color-navy-950: #0b1c29;
-  --color-navy-900: #142836;
-  --color-navy-800: #223a49;
-  --color-navy-700: #2d495a;
-  --color-line: #365566;
   --color-foreground: #f4f4e9;
-  --color-muted: #b8cbd1;
-  --color-control-stroke: #718994;
   --color-focus: #ffee37;
-  --color-royal-700: #203f9f;
-  --color-royal-600: #1d1ce5;
-  --color-royal-500: #4544ee;
-  --color-royal-400: #a7afff;
-  --color-royal-200: #d3d9ff;
-  --color-sky-300: #c9d8db;
-  --color-sky-200: #e4edeb;
-  --color-gold-300: #ffdf9a;
   --color-gold-400: #f2c56c;
-  --color-gold-500: #cca153;
-  --color-gold-fill: var(--color-gold-400);
-  --color-tv-detail: var(--color-white);
 
-  /* Warna peran (lihat DESIGN.md): zamrud = keuangan & ZISWAF, ungu = kalender & musim, bata = pengumuman & bahaya */
-  --color-zamrud-200: #c4e4d5;
-  --color-zamrud-300: #91e5ce;
-  --color-zamrud-400: #55cfb8;
-  --color-zamrud-600: #247368;
-  --color-zamrud-700: #0e6054;
-  --color-zamrud-800: #0c433c;
-  --color-ungu-200: #eadcff;
-  --color-ungu-300: #d4bcff;
-  --color-ungu-600: #6a3fb8;
-  --color-ungu-700: #55309a;
-  --color-ungu-800: #3e2373;
-  --color-bata-200: #ffdccf;
-  --color-bata-300: #ffb79e;
-  --color-bata-400: #ff8f6b;
-  --color-bata-600: #c2512f;
-  --color-bata-700: #a3401f;
-  --color-bata-800: #7a2f17;
-
-  /* Pemasukan/pengeluaran memakai keluarga zamrud dan bata agar satu bahasa warna. */
-  --color-emerald-100: #e0ede1;
-  --color-emerald-200: var(--color-zamrud-200);
-  --color-emerald-300: var(--color-zamrud-300);
-  --color-emerald-400: var(--color-zamrud-400);
-  --color-emerald-500: #3ea898;
-  --color-emerald-600: var(--color-zamrud-600);
-  --color-rose-100: #fff0ea;
-  --color-rose-200: var(--color-bata-200);
-  --color-rose-300: var(--color-bata-300);
-  --color-rose-400: var(--color-bata-400);
-  --color-rose-500: #e0663f;
-  --color-rose-600: var(--color-bata-600);
-  --color-amber-200: var(--color-gold-300);
-  --color-amber-400: var(--color-gold-400);
+  /* Panel pengurus (design-new.md): kanvas navy, kartu krem, aksen emas. Kelas komponennya di admin.css. */
+  --color-ink: #2a3140;
+  --color-ink-soft: #4a5568;
+  --color-ink-muted: #5f6673;
+  --color-gold-light: #f2d9a6;
+  /* Emas ornamen (ikon, belah ketupat). */
+  --color-ornament: #b8924f;
+  --color-gold-dark: #7a5726;
+  --color-gold-deep: #5a3f18;
+  --color-sand: #e6d3ad;
+  --color-sand-strong: #d9bd84;
+  --color-cream: #fffdf8;
+  --color-cream-2: #fbf3e2;
+  --color-navy: #0e3a8a;
+  --color-navy-dark: #0a2a66;
+  --color-navy-deep: #071d4a;
+  --color-on-navy: #c9d5ee;
+  --color-positive: #2f7d5b;
+  --color-negative: #b4533c;
 }
 
 @layer base {
@@ -86,191 +54,5 @@
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;
-  }
-}
-
-@layer components {
-  /* Latar polos. Warna dipakai untuk makna, bukan cahaya dekoratif. */
-  .scene {
-    background-color: var(--color-navy-950);
-  }
-
-  /* Permukaan netral: isi polos + satu garis tepi, tanpa bayangan. */
-  .card,
-  .panel-box {
-    background-color: var(--color-navy-900);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-
-  .panel-box {
-    @apply rounded-2xl p-4 sm:p-5;
-  }
-
-  .panel-heading {
-    @apply text-lg leading-tight font-bold tracking-tight;
-  }
-
-  .field-control {
-    @apply min-h-11 w-full rounded-lg border border-control-stroke bg-navy-950 px-3.5 py-2.5 text-base text-white placeholder:text-muted focus-visible:border-focus;
-  }
-
-  .mosque-cover-image {
-    position: absolute;
-    inset: 0;
-  }
-
-  .photo-caption {
-    --caption-fade: clamp(2.5rem, 8vw, 6rem);
-    align-self: end;
-    position: relative;
-    isolation: isolate;
-    color: var(--color-foreground);
-  }
-
-  .photo-caption::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background: var(--color-royal-700);
-  }
-
-  /* Bagian transparan selalu di luar teks, termasuk saat judul atau alamat membungkus. */
-  @supports (color: color-mix(in srgb, black, transparent)) {
-    .photo-caption::before {
-      inset: var(--caption-inset, calc(0px - var(--caption-fade)) 0 0);
-      background: linear-gradient(
-        var(--caption-direction, to top),
-        var(--color-royal-700) var(--caption-solid, 0%),
-        color-mix(in srgb, var(--color-navy-950) 86%, transparent) calc(100% - var(--caption-fade)),
-        transparent
-      );
-    }
-  }
-
-  .channel-strip {
-    @apply grid divide-x divide-royal-400 border-t border-royal-400 bg-royal-700 text-white;
-  }
-
-  .channel-link {
-    @apply flex min-h-14 items-center justify-between gap-2 px-3 py-3 text-base font-semibold transition-colors duration-150 hover:bg-royal-600 focus-visible:-outline-offset-4 sm:min-h-20 sm:px-7 sm:text-xl;
-  }
-
-  .channel-link svg {
-    @apply size-4 shrink-0 text-royal-200 sm:size-5;
-  }
-
-  @media (forced-colors: active) {
-    .photo-caption {
-      color: CanvasText;
-    }
-
-    .photo-caption::before {
-      inset: 0;
-      background: Canvas;
-    }
-  }
-
-  /*
-   * Permukaan berwarna. Teks sekunder di dalamnya memakai utilitas sky-*,
-   * jadi variabel sky di-tint ulang mengikuti warna kartu agar tidak abu-abu.
-   */
-  .card-brand {
-    background-color: var(--color-royal-700);
-  }
-
-  .card-zamrud {
-    background-color: var(--color-zamrud-700);
-    --color-sky-50: #f0fcf6;
-    --color-sky-100: #dcf7ea;
-    --color-sky-200: var(--color-zamrud-200);
-    --color-sky-300: var(--color-zamrud-300);
-  }
-
-  .card-ungu {
-    background-color: var(--color-ungu-700);
-    --color-sky-50: #f8f3ff;
-    --color-sky-100: #f1e8ff;
-    --color-sky-200: var(--color-ungu-200);
-    --color-sky-300: var(--color-ungu-300);
-  }
-
-  .card-bata {
-    background-color: var(--color-bata-700);
-    --color-sky-50: #fff5f0;
-    --color-sky-100: #ffebe2;
-    --color-sky-200: var(--color-bata-200);
-    --color-sky-300: var(--color-bata-300);
-  }
-
-  .card-gold {
-    color: var(--color-navy-950);
-    background-color: var(--color-gold-fill);
-  }
-
-  /* Kotak di dalam kartu */
-  .tile {
-    background: rgb(255 255 255 / 0.06);
-  }
-
-  .outline-gold {
-    outline: 3px solid var(--color-gold-400);
-    outline-offset: -3px;
-  }
-}
-
-@utility cover-spread {
-  & > .mosque-cover-image {
-    inset-inline-start: 22%;
-  }
-
-  & > .photo-caption {
-    --caption-direction: to right;
-    --caption-solid: 35%;
-    --caption-fade: var(--spread-fade, clamp(5rem, 13vw, 12rem));
-    --caption-inset: 0 calc(0px - var(--caption-fade)) 0 0;
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    width: var(--spread-width, 52%);
-  }
-}
-
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.animate-ticker {
-  animation: ticker var(--ticker-duration, 60s) linear infinite;
-}
-
-@keyframes panel-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.animate-panel-in {
-  animation: panel-in 180ms ease-out both;
-}
-
-@keyframes soft-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-.animate-soft-pulse {
-  animation: soft-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-ticker,
-  .animate-panel-in,
-  .animate-soft-pulse {
-    animation: none;
   }
 }

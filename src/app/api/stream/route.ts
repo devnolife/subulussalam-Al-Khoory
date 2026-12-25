@@ -7,7 +7,7 @@ const CLIENT_ID = /^[a-z0-9]{4,40}$/i;
 
 /**
  * Server-Sent Events: layar TV menerima notifikasi perubahan konten & perintah remote.
- * GET /api/stream?tv=1..3&client=ID&key=KUNCI — tanpa `client` (pratinjau admin) tidak dihitung sebagai layar terhubung.
+ * GET /api/stream?tv=1..4&client=ID&key=KUNCI — tanpa `client` (pratinjau admin) tidak dihitung sebagai layar terhubung.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
