@@ -122,7 +122,7 @@ export function PrayerOverlay({
         </p>
         <p className="overlay__arti">{DOA_ADZAN.translation}</p>
         <p className="overlay__note">
-          Iqamah {name} pukul {formatClock(phase.iqamahAt, false)}
+          Iqamah {name} pukul {formatClock(phase.iqamahAt, phase.iqamahAt % 60_000 !== 0)}
         </p>
       </div>
     );

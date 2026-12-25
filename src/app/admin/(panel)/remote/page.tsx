@@ -10,6 +10,7 @@ import { Button, Card, LiveDot, Notice, PageHeader, Pill, Select, TextArea, useC
 import { DisplayPreview } from "@/components/admin/DisplayPreview";
 import { TvPicker } from "@/components/admin/TvPicker";
 import type { CameraStatus } from "@/lib/camera-protocol";
+import { clockNow } from "@/lib/clock";
 import {
   DISPLAY_IDS,
   FARDH_KEYS,
@@ -139,7 +140,7 @@ export default function RemotePage() {
             </div>
             <ul className="rows mt-2">
               {shown.map((d) => {
-                const active = !!d.override.type && (!d.override.until || d.override.until > now);
+                const active = !!d.override.type && (!d.override.until || d.override.until > clockNow(settings?.clock, now));
                 return (
                   <li key={d.id}>
                     <div className="flex items-center justify-between gap-3">

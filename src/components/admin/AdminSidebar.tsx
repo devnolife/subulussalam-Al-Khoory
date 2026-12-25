@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { LogOut, Tv } from "lucide-react";
 import { formatHijri, type HijriCalendar } from "@/lib/hijri";
 import { activeHref } from "@/lib/nav";
@@ -19,10 +19,18 @@ const subscribeSecond = (tick: () => void) => {
   const id = setInterval(tick, 1000);
   return () => clearInterval(id);
 };
-const currentSecond = () => Math.floor(Date.now() / 1000);
 
-/** Tanggal Masehi, Hijriah, dan jam WITA yang diperbarui tiap detik. Kosong saat render server. */
-function Clock({ calendar }: { calendar: HijriCalendar }) {
+/**
+ * Tanggal Masehi, Hijriah, dan jam masjid (WITA) yang diperbarui tiap detik. `masjidNow` = jam server + koreksi
+ * Pengaturan saat halaman dibuat; selisihnya dengan jam perangkat dipakai agar jam ini sama dengan layar TV.
+ * Kosong saat render server.
+ */
+function Clock({ calendar, masjidNow }: { calendar: HijriCalendar; masjidNow: number }) {
+  const skew = useRef(0);
+  useEffect(() => {
+    skew.current = masjidNow - Date.now();
+  }, [masjidNow]);
+  const currentSecond = useCallback(() => Math.floor((Date.now() + skew.current) / 1000), []);
   const second = useSyncExternalStore(subscribeSecond, currentSecond, () => null);
   const ms = second === null ? null : second * 1000;
   return (
@@ -59,10 +67,13 @@ export function AdminSidebar({
   mosqueName,
   mosqueLogo,
   calendar,
+  masjidNow,
 }: {
   mosqueName: string;
   mosqueLogo: string | null;
   calendar: HijriCalendar;
+  /** Jam masjid saat halaman dibuat (jam server + koreksi Pengaturan). */
+  masjidNow: number;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -104,7 +115,7 @@ export function AdminSidebar({
         }
       />
       <div className="rule" aria-hidden="true" />
-      <Clock calendar={calendar} />
+      <Clock calendar={calendar} masjidNow={masjidNow} />
 
       <nav className="nav" aria-label="Menu panel">
         {groups.map((group, index) => (

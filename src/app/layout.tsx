@@ -19,7 +19,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${sans.variable} ${arabic.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      {/* Ekstensi browser (mis. ColorZilla: cz-shortcut-listen) menambah atribut di body sebelum React hydrate. */}
+      <body className="min-h-full" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

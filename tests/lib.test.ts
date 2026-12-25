@@ -9,6 +9,7 @@ import { parseKhgtPrayer } from "../src/lib/prayer/service";
 import { computeOfflineTimes } from "../src/lib/prayer/offline";
 import { normalizeHiddenDays, upcomingIslamicDays } from "../src/lib/islamic-days";
 import { addDays, witaToMs } from "../src/lib/time";
+import { clockNow, formatOffset, offsetForTime } from "../src/lib/clock";
 import { MODULE_TYPES, type ModuleType, type PlaylistItem } from "../src/lib/types";
 import { initials } from "../src/components/display/ui";
 import { fitCanvas } from "../src/components/display/canvas";
@@ -527,5 +528,25 @@ describe("reportRows (rincian slide kas)", () => {
   it("falls back to uncategorized transactions of the same month only", () => {
     const f = report([tx(3, "2026-12-02", "in", 100000, "Infaq Jumat"), tx(1, "2026-11-27", "in", 70000, "Infaq lama")], 100000);
     expect(reportRows(f, "in")).toEqual([{ name: "Infaq Jumat", amount: 100000 }]);
+  });
+});
+
+describe("koreksi jam masjid", () => {
+  // 23:59:30 WITA.
+  const real = witaToMs("2026-12-24", "23:59") + 30_000;
+
+  it("menghitung koreksi ke jam yang diketik, memilih selisih terdekat melewati tengah malam", () => {
+    expect(offsetForTime("23:59:30", real)).toBe(0);
+    expect(offsetForTime("23:57", real)).toBe(-150);
+    expect(offsetForTime("00:01:30", real)).toBe(120);
+    expect(offsetForTime("12:00", real)).toBe(-(11 * 3600 + 59 * 60 + 30));
+    expect(offsetForTime("24:00", real)).toBeNull();
+    expect(offsetForTime("jam", real)).toBeNull();
+  });
+
+  it("menggeser jam server dan menuliskan koreksinya", () => {
+    expect(clockNow({ offsetSec: 120 }, real)).toBe(real + 120_000);
+    expect(clockNow(undefined, real)).toBe(real);
+    expect([formatOffset(0), formatOffset(125), formatOffset(-5400)]).toEqual(["tanpa koreksi", "+2 menit 5 detik", "−1 jam 30 menit"]);
   });
 });

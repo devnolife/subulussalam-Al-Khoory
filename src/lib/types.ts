@@ -1,3 +1,4 @@
+import type { ClockSetting } from "./clock";
 import type { SlideLayouts } from "./layouts";
 import type { PanelTheme } from "./panel-theme";
 
@@ -306,6 +307,8 @@ export type PrayerConfig = {
   source: PrayerSource;
   corrections: Record<PrayerKey, number>;
   iqamahMin: Record<FardhKey, number>;
+  /** Detik tambahan (0–59) di atas `iqamahMin`; jeda iqamah = menit + detik ini. */
+  iqamahSec: Record<FardhKey, number>;
   shalatMin: Record<FardhKey, number>;
   adzanSec: number;
   /** Lama layar doa setelah adzan; 0 = tanpa layar doa. Tidak dipakai saat Jum'at. */
@@ -353,6 +356,11 @@ export type Settings = {
   islamicDays: { hidden: string[] };
   emergency: { active: boolean; text: string };
   manualPrayer: { prayer: FardhKey | null; startedAt: number | null };
+  /**
+   * Koreksi jam masjid dalam detik (Pengaturan › Jam layar TV), untuk server yang jamnya terlambat atau terlalu cepat.
+   * Layar TV, jadwal adzan/iqamah, dan beranda panel memakai jam server + koreksi ini (`lib/clock.ts`).
+   */
+  clock: ClockSetting;
   /** Tampilan panel pengurus, login, portal, dan simulasi (bukan layar TV). */
   panel: { theme: PanelTheme };
 };

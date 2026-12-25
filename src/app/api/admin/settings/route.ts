@@ -9,12 +9,14 @@ import { FARDH_KEYS, HIJRI_SOURCES, PRAYER_KEYS, PRAYER_LABELS, PRAYER_SOURCES }
 import { HHMM, outOfOrder } from "@/lib/prayer/schedule";
 import { PANEL_THEMES } from "@/lib/panel-theme";
 import { hijriStartShift } from "@/lib/hijri";
+import { CLOCK_MAX_SEC } from "@/lib/clock";
 import { refreshKhgtCalendar } from "@/lib/khgt";
 import { KABAH_LINK_MAX, KABAH_TITLE_MAX } from "@/lib/kabah";
 import { parseYouTube } from "@/lib/youtube";
 
 const minutes = z.coerce.number().int().min(-60).max(60);
 const fardhMinutes = z.coerce.number().int().min(0).max(120);
+const fardhSeconds = z.coerce.number().int().min(0).max(59).default(0);
 const str = (max: number) => z.string().trim().max(max);
 const manualTime = z.union([z.literal(""), z.string().regex(HHMM, "Jam manual harus berformat JJ:MM")]);
 const emptyTimes = Object.fromEntries(PRAYER_KEYS.map((k) => [k, ""])) as Record<(typeof PRAYER_KEYS)[number], "">;
@@ -47,6 +49,9 @@ const schema = z
       source: z.enum(PRAYER_SOURCES, { error: "Sumber jadwal tidak dikenal" }).default("muhammadiyah"),
       corrections: z.object(Object.fromEntries(PRAYER_KEYS.map((k) => [k, minutes])) as Record<(typeof PRAYER_KEYS)[number], typeof minutes>),
       iqamahMin: z.object(Object.fromEntries(FARDH_KEYS.map((k) => [k, fardhMinutes])) as Record<(typeof FARDH_KEYS)[number], typeof fardhMinutes>),
+      iqamahSec: z
+        .object(Object.fromEntries(FARDH_KEYS.map((k) => [k, fardhSeconds])) as Record<(typeof FARDH_KEYS)[number], typeof fardhSeconds>)
+        .default({ subuh: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 }),
       shalatMin: z.object(Object.fromEntries(FARDH_KEYS.map((k) => [k, fardhMinutes])) as Record<(typeof FARDH_KEYS)[number], typeof fardhMinutes>),
       adzanSec: z.coerce.number().int().min(30).max(900),
       doaSec: z.coerce.number().int().min(0).max(600).default(60),
@@ -97,6 +102,13 @@ const schema = z
       note: str(200),
     }),
     panel: z.object({ theme: z.enum(PANEL_THEMES, { error: "Tema aplikasi tidak dikenal" }) }),
+    clock: z.object({
+      offsetSec: z.coerce
+        .number()
+        .int()
+        .min(-CLOCK_MAX_SEC, "Koreksi jam paling jauh 12 jam")
+        .max(CLOCK_MAX_SEC, "Koreksi jam paling jauh 12 jam"),
+    }),
   })
   .partial();
 
@@ -120,6 +132,7 @@ const SECTION_LABELS: Record<string, string> = {
   kabah: "Live TV",
   qris: "infak & QRIS",
   panel: "tema aplikasi",
+  clock: "jam layar TV",
 };
 
 export async function PUT(request: Request) {

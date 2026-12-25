@@ -1,4 +1,5 @@
 import { buildAgenda, type AgendaItem } from "./agenda";
+import { clockNow } from "./clock";
 import { query } from "./db";
 import { getFinanceSummary } from "./finance";
 import { monthlySeries, monthlySeriesStart, type MonthTotals } from "./finance-summary";
@@ -66,9 +67,11 @@ async function recentActivity(limit: number): Promise<AuditEntry[]> {
  * Ringkasan beranda panel pengurus. Informasi yang juga tampil di layar TV (jadwal sholat, agenda, pengumuman)
  * untuk semua peran; kas, status layar, dan riwayat hanya untuk peran yang berwenang.
  */
-export async function getDashboard(role: Role, now = Date.now()): Promise<Dashboard> {
-  const today = witaDateStr(now);
+/** `real` = jam server; beranda memakai jam masjid (jam server + koreksi di Pengaturan) seperti layar TV. */
+export async function getDashboard(role: Role, real = Date.now()): Promise<Dashboard> {
   const settings = await getSettings();
+  const now = clockNow(settings.clock, real);
+  const today = witaDateStr(now);
   const calendar = hijriCalendar(settings);
   const prayerLoad = getTodayTomorrow(today, settings.location, settings.prayer.source)
     .then(({ today: t, tomorrow }) => {

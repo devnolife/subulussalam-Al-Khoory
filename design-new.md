@@ -1251,7 +1251,8 @@ Semua halaman: header (`h1` + deskripsi + Unduh JSON + Simpan), lalu isi di `.pa
 | 12 | Profil Masjid `#profil` | Grid-2: "Identitas", "Lokasi & zona waktu" (lat, long, select zona), "Foto beranda" (`.photo` 16:9 + 2 field), "Video (opsional)" | [desktop-12](screenshots/desktop-12-profil.jpg) |
 
 Halaman 4 ada di **Layar TV › Jadwal sholat** (`/admin/jadwal-sholat`, khusus admin): kartu "Sumber jadwal otomatis"
-(dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah",
+(dua `.opt--source` berikon: Muhammadiyah (KHGT) dan Kemenag RI), "Jeda adzan ke iqamah" (tiap kartu waktu punya stepper
+menit dan stepper detik 0–59; jam iqamah di "Jadwal hari ini" memakai JJ:MM:DD bila detiknya tidak nol),
 "Jam manual" (switch **Gunakan jam manual**, `.time-grid` 4 kolom/2 kolom di ≤1024px berisi input `time`; tiap kolom
 menampilkan "Otomatis JJ:MM" dan tombol **Pakai otomatis**), "Lama layar sholat berlangsung", "Layar adzan dan Jum'at", dan
 "Koreksi jadwal otomatis" (stepper nonaktif untuk waktu yang diisi manual). Kolom kanan sticky "Jadwal hari ini" (`.sched`)
@@ -1260,6 +1261,14 @@ jadwal sumber berwarna emas dan jam manual diberi tag. Perubahan disimpan lewat 
 berurutan ditolak di panel dan server (`outOfOrder`). Alarm iqamah dari prototipe belum dipakai. Sumber kalender Hijriah
 (KHGT Muhammadiyah atau Umm al-Qura) dipilih di Pengaturan › Kalender Hijriah dengan `.opt--source` yang sama, diikuti kotak
 status KHGT (Tersambung · diperbarui …, tombol **Perbarui sekarang**) dan daftar `.khgt-months` awal bulan tahun berjalan.
+
+Pengaturan › **Jam layar TV** (setelan `clock.offsetSec`, `lib/clock.ts`) ada tepat sebelum Kalender Hijriah: dua kotak `.item`
+"Jam server" dan "Jam masjid (tampil di TV)" (Reem Kufi 24px, jam masjid emas tua, berjalan tiap detik; label menjadi "belum
+disimpan" saat koreksi diubah), baris status "Koreksi: +1 menit 10 detik", field `time` (step 1 detik) **Setel jam sekarang**
+dengan tombol ghost **Pakai jam ini** (selisih terdekat, jadi melewati tengah malam tidak menjadi −23 jam), tombol ghost kecil
+−1 menit/−10 detik/+10 detik/+1 menit, tautan ke Jam manual di Jadwal sholat, lalu **Kembali ke jam server** dan **Simpan jam**
+(nonaktif bila tidak ada perubahan). Koreksi paling jauh ±12 jam. Jam masjid = jam server + koreksi dipakai `serverTime` layar
+TV, beranda, jam bilah samping, serta batas waktu "Tampilkan sekarang" dan mulai adzan manual di Remote.
 
 Di aplikasi ini halaman 2 menjadi **Layar TV › Layout slide** (`/admin/layout-slide`, per TV, lihat bagian 20.9); lama tayang
 tetap diatur per modul di **Urutan tampilan**. Di ≥1280px kolom slide dan kolom pratinjau (sticky) sama lebar. Di bawah pratinjau

@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
     source: "muhammadiyah",
     corrections: { imsak: 0, subuh: 0, terbit: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
     iqamahMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 7, isya: 10 },
+    iqamahSec: { subuh: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
     shalatMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 10, isya: 10 },
     adzanSec: 180,
     doaSec: 60,
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islamicDays: { hidden: [] },
   emergency: { active: false, text: "" },
   manualPrayer: { prayer: null, startedAt: null },
+  clock: { offsetSec: 0 },
   panel: { theme: DEFAULT_PANEL_THEME },
 };
 
