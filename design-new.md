@@ -1269,7 +1269,11 @@ selesai, dan **Sholat Jum'at berlangsung** 1–60 menit) dan kartu "Tampilan saa
 Teks sendiri, Satu slide pilihan, Tampilan biasa; Teks sendiri membuka isian Judul dan Pesan, Satu slide pilihan membuka
 select slide). Kolom kanan sticky "Urutan layar Jum'at" (`.sched` dengan keterangan `.sched__note` 12px di bawah nama
 baris) menampilkan jam mulai dan selesai Adzan Jum'at, Khutbah, Sholat Jum'at, dan kembali ke tampilan biasa menurut
-jadwal Dzuhur hari ini, termasuk perubahan yang belum disimpan. Perubahan disimpan lewat save bar.
+jadwal Dzuhur hari ini, termasuk perubahan yang belum disimpan. Di bawahnya kartu "Pratinjau" berisi dua tombol (Layar
+khutbah, Layar sholat Jum'at; terpilih = varian gold, `aria-pressed`), `DisplayPreview` dengan `?preview=1&fase=khutbah` atau
+`fase=sholat-jumat` (pengaturan tersimpan), dan tautan pratinjau ukuran penuh. Perubahan disimpan lewat save bar; halaman ini
+hanya menulis `prayer.khutbah` di atas pengaturan sholat terbaru dari server, dan halaman Jadwal sholat sebaliknya tidak
+menulis `prayer.khutbah`, sehingga keduanya tidak saling menimpa bila dibuka di dua tab.
 
 Pengaturan › **Jam layar TV** (setelan `clock.offsetSec`, `lib/clock.ts`) ada tepat sebelum Kalender Hijriah: dua kotak `.item`
 "Jam server" dan "Jam masjid (tampil di TV)" (Reem Kufi 24px, jam masjid emas tua, berjalan tiap detik; label menjadi "belum

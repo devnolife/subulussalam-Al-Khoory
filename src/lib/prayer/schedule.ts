@@ -118,7 +118,9 @@ export function prayerPhase(
   manual?: { prayer: FardhKey | null; startedAt: number | null },
 ): PrayerPhase {
   if (manual?.prayer && manual.startedAt) {
-    const p = phaseFor(now, manual.prayer, manual.startedAt, cfg, false);
+    // Adzan Dzuhur manual pada hari Jum'at mengikuti alur Jum'at (khutbah lalu sholat Jum'at).
+    const jumat = manual.prayer === "dzuhur" && witaParts(manual.startedAt).weekday === 5;
+    const p = phaseFor(now, manual.prayer, manual.startedAt, cfg, jumat);
     if (p) return p;
   }
   const isFriday = witaParts(now).weekday === 5;

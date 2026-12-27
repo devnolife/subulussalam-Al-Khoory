@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, Moon, Presentation, Type } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
+import { DisplayPreview, displayPreviewUrl } from "@/components/admin/DisplayPreview";
 import { SourceOptions, type SourceOption } from "@/components/admin/SourceOptions";
 import { Button, Card, Field, NumRow, PageHeader, Select, Skeleton, Stepper, TextArea, TextInput } from "@/components/admin/ui";
+import type { JumatPreview } from "@/components/display/screen";
 import { JUMAT_SHALAT_MIN_RANGE, KHUTBAH_MIN_RANGE, KHUTBAH_TEXT_MAX, KHUTBAH_TITLE_MAX } from "@/lib/khutbah";
 import { applyPrayerConfig } from "@/lib/prayer/schedule";
 import {
@@ -48,6 +50,10 @@ const KHUTBAH_OPTIONS: SourceOption<KhutbahMode>[] = [
 
 const MODE_NAMES = Object.fromEntries(KHUTBAH_OPTIONS.map((o) => [o.value, o.name])) as Record<KhutbahMode, string>;
 const MODULE_OPTIONS = MODULE_TYPES.map((t) => ({ value: t, label: MODULE_LABELS[t] }));
+const PREVIEWS: [JumatPreview, string][] = [
+  ["khutbah", "Layar khutbah"],
+  ["sholat-jumat", "Layar sholat Jum'at"],
+];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -66,6 +72,7 @@ export default function KhutbahJumatPage() {
   const [cfg, setCfg] = useState<PrayerConfig | null>(null);
   const [today, setToday] = useState<DayTimes | null>(null);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<JumatPreview>("khutbah");
 
   useEffect(() => {
     api<Settings>("/api/admin/settings")
@@ -121,7 +128,9 @@ export default function KhutbahJumatPage() {
     }
     setSaving(true);
     try {
-      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: cfg } });
+      // Ambil pengaturan terbaru agar perubahan dari halaman Jadwal sholat (tab lain) tidak tertimpa.
+      const latest = await api<Settings>("/api/admin/settings");
+      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: { ...latest.prayer, khutbah: k } } });
       setSaved(s.prayer);
       setCfg(s.prayer);
       toast.success("Pengaturan khutbah Jum'at disimpan. Semua TV memakainya.");
@@ -240,6 +249,24 @@ export default function KhutbahJumatPage() {
             ) : (
               <Skeleton className="h-56" />
             )}
+          </Card>
+
+          <Card
+            className="mt-[22px]"
+            title="Pratinjau"
+            note={dirty ? "Pratinjau memakai pengaturan tersimpan. Simpan dulu untuk melihat perubahan." : "Memakai pengaturan tersimpan; TV masjid tidak terpengaruh."}
+          >
+            <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Layar yang dipratinjau">
+              {PREVIEWS.map(([value, label]) => (
+                <Button key={value} size="sm" variant={preview === value ? "gold" : "ghost"} aria-pressed={preview === value} onClick={() => setPreview(value)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <DisplayPreview jumat={preview} />
+            <a href={displayPreviewUrl(1, { jumat: preview })} target="_blank" rel="noopener" className="link mt-2 inline-block text-sm">
+              Buka pratinjau ukuran penuh (tab baru)
+            </a>
           </Card>
         </div>
       </div>

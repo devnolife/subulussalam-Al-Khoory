@@ -28,6 +28,14 @@ describe("simulasi data contoh", () => {
     expect(prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer).kind).toBe(phase);
   });
 
+  it("simulasi hari Jum'at tetap menampilkan doa dan hitung mundur iqamah", () => {
+    const friday = Date.parse("2026-11-20T03:00:00Z");
+    for (const phase of ["doa", "iqamah"] as const) {
+      const state = createDemoState(friday, "kajian", phase);
+      expect(prayerPhase(friday, state.prayer.today, state.settings.prayer, state.settings.manualPrayer).kind).toBe(phase);
+    }
+  });
+
   it("menerapkan tema hanya pada pratinjau yang memilihnya", () => {
     const marun = createDemoState(now, "kas", "iqamah", "marun");
     const klasik = createDemoState(now, "kas", "iqamah", "klasik");

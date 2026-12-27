@@ -11,6 +11,7 @@ import { DisplayPreview } from "@/components/admin/DisplayPreview";
 import { TvPicker } from "@/components/admin/TvPicker";
 import type { CameraStatus } from "@/lib/camera-protocol";
 import { clockNow } from "@/lib/clock";
+import { witaParts } from "@/lib/time";
 import {
   DISPLAY_IDS,
   FARDH_KEYS,
@@ -328,9 +329,12 @@ export default function RemotePage() {
                 <Button
                   loading={busy === "prayer"}
                   onClick={async () => {
+                    const jumat = prayer === "dzuhur" && witaParts(clockNow(settings?.clock, Date.now())).weekday === 5;
                     const ok = await ask({
-                      title: `Mulai mode adzan ${PRAYER_LABELS[prayer as keyof typeof PRAYER_LABELS]}?`,
-                      message: "Semua layar TV langsung beralih ke tampilan adzan, lalu hitung mundur iqamah dan sholat, tanpa menunggu jadwal.",
+                      title: `Mulai mode adzan ${jumat ? "Jum'at" : PRAYER_LABELS[prayer as keyof typeof PRAYER_LABELS]}?`,
+                      message: jumat
+                        ? "Semua layar TV langsung beralih ke tampilan adzan Jum'at, lalu tampilan khutbah dan sholat Jum'at sesuai halaman Khutbah Jum'at, tanpa menunggu jadwal."
+                        : "Semua layar TV langsung beralih ke tampilan adzan, lalu hitung mundur iqamah dan sholat, tanpa menunggu jadwal.",
                       confirmLabel: "Mulai adzan",
                     });
                     if (ok) command({ action: "prayer", prayer }, "Mode adzan dimulai");

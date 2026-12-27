@@ -154,6 +154,16 @@ describe("prayerPhase", () => {
     expect(prayerPhase(at(WED, "09:30"), day(WED), cfg, manual).kind).toBe("normal");
   });
 
+  it("adzan Dzuhur manual hari Jum'at mengikuti alur khutbah dan sholat Jum'at", () => {
+    const manual = { prayer: "dzuhur" as const, startedAt: at(FRI, "10:00") };
+    expect(prayerPhase(at(FRI, "10:01"), day(FRI), cfg, manual)).toMatchObject({ kind: "adzan", isJumat: true });
+    expect(prayerPhase(at(FRI, "10:10"), day(FRI), cfg, manual)).toMatchObject({ kind: "shalat", khutbah: true, endsAt: at(FRI, "10:33") });
+    expect(prayerPhase(at(FRI, "10:40"), day(FRI), cfg, manual)).toMatchObject({ kind: "shalat", khutbah: false, endsAt: at(FRI, "10:45") });
+    // Waktu sholat lain yang dimulai manual pada hari Jum'at tetap memakai iqamah.
+    const ashar = { prayer: "ashar" as const, startedAt: at(FRI, "10:00") };
+    expect(prayerPhase(at(FRI, "10:05"), day(FRI), cfg, ashar)).toMatchObject({ kind: "iqamah", prayer: "ashar" });
+  });
+
   it("layar doa setelah adzan sebelum hitung mundur iqamah", () => {
     const withDoa = { ...cfg, doaSec: 60 };
     expect(prayerPhase(at(WED, "11:53", 30), day(WED), withDoa)).toMatchObject({

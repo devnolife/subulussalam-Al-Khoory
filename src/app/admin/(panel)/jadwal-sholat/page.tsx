@@ -125,7 +125,9 @@ export default function JadwalSholatPage() {
     }
     setSaving(true);
     try {
-      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: cfg } });
+      // Pengaturan khutbah diatur di halaman Khutbah Jum'at; pakai versi terbaru di server agar tidak tertimpa.
+      const latest = await api<Settings>("/api/admin/settings");
+      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: { ...cfg, khutbah: latest.prayer.khutbah } } });
       setSaved(s.prayer);
       setCfg(s.prayer);
       toast.success("Jadwal sholat disimpan. Semua TV memakai jadwal baru.");

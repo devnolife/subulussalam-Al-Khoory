@@ -12,7 +12,7 @@ import { ModuleView, usePlaylist } from "./MainPanel";
 import { Ticker } from "./Ticker";
 import { EmergencyPanel, PrayerOverlay } from "./PrayerOverlay";
 import { Pattern } from "./ornaments";
-import { previewModule } from "./screen";
+import { previewJumat, previewModule } from "./screen";
 import { useDisplayData, useNow } from "./useDisplayData";
 
 const NORMAL: PrayerPhase = { kind: "normal" };
@@ -38,9 +38,12 @@ export function DisplayApp({ tv }: { tv: DisplayId }) {
 
 function Screen({ state: raw, now, offline }: { state: DisplayState; now: number; offline: boolean }) {
   const [forced] = useState(previewModule);
+  const [jumat] = useState(previewJumat);
   // Pratinjau satu slide dari panel (Layout slide) selalu menampilkan slide itu, juga saat waktu sholat atau darurat.
-  const prayer =
-    forced || (raw.demo && (raw.demo.phase === "normal" || raw.demo.phase === "emergency"))
+  // Pratinjau Khutbah Jum'at menampilkan bagian khutbah atau sholat Jum'at kapan saja.
+  const prayer: PrayerPhase = jumat
+    ? { kind: "shalat", prayer: "dzuhur", isJumat: true, khutbah: jumat === "khutbah", endsAt: now + 60 * 60_000 }
+    : forced || (raw.demo && (raw.demo.phase === "normal" || raw.demo.phase === "emergency"))
       ? NORMAL
       : prayerPhase(now, raw.prayer.today, raw.settings.prayer, raw.settings.manualPrayer);
   const khutbah = khutbahScreen(prayer, raw);
@@ -51,7 +54,7 @@ function Screen({ state: raw, now, offline }: { state: DisplayState; now: number
     () => (khutbah && showsContent(khutbah) ? khutbahState(raw, khutbah, minute * 60_000) : raw),
     [raw, khutbah, minute],
   );
-  const emergency = !forced && phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
+  const emergency = !forced && !jumat && phase.kind === "normal" && state.settings.emergency.active && !!state.settings.emergency.text;
   const { current, seq, ramadhan } = usePlaylist(state, now, phase.kind !== "normal" || emergency, offline);
   // Tema "bawaan" memakai palet Klasik.
   const tema: TvTema = state.display.theme === "bawaan" ? "klasik" : state.display.theme;
