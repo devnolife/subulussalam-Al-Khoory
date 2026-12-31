@@ -1838,6 +1838,16 @@
   font-size: 28px;
   line-height: 1.5;
 }
+/* Pesan sendiri pengurus pada tampilan khutbah bermode teks. */
+.tv .sholat__pesan {
+  color: #d5deea;
+  max-width: 1040px;
+  margin: 8px 0 0;
+  font-size: 36px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .tv .sholat__chips {
   justify-content: center;
   gap: 24px;

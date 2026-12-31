@@ -25,6 +25,16 @@ export function previewFocus(): string | null {
   return isPreview() ? new URLSearchParams(window.location.search).get("fokus") : null;
 }
 
+export const JUMAT_PREVIEWS = ["khutbah", "sholat-jumat"] as const;
+export type JumatPreview = (typeof JUMAT_PREVIEWS)[number];
+
+/** Layar Jum'at yang dipaksa tampil di pratinjau halaman Khutbah Jum'at, mis. `?preview=1&fase=khutbah`. */
+export function previewJumat(): JumatPreview | null {
+  if (!isPreview()) return null;
+  const requested = new URLSearchParams(window.location.search).get("fase");
+  return JUMAT_PREVIEWS.find((p) => p === requested) ?? null;
+}
+
 /** Pratinjau dengan `modul` menampilkan modul itu terus, seperti tombol "tampilkan" di remote. */
 export function withPreviewModule(state: DisplayState): DisplayState {
   const type = previewModule();

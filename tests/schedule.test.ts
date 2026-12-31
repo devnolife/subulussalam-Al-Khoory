@@ -9,6 +9,7 @@ import {
   previousPrayerAt,
 } from "../src/lib/prayer/schedule";
 import { computeOfflineTimes } from "../src/lib/prayer/offline";
+import { khutbahMinutesFromLegacy } from "../src/lib/khutbah";
 import { witaToMs } from "../src/lib/time";
 import type { DayTimes, PrayerConfig } from "../src/lib/types";
 
@@ -35,7 +36,7 @@ const cfg: PrayerConfig = {
   shalatMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 10, isya: 10 },
   adzanSec: 180,
   doaSec: 0,
-  jumatMin: 45,
+  khutbah: { mode: "khutbah", title: "", text: "", module: "jumat", minutes: 30, shalatMin: 12 },
   manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
 };
 
@@ -126,18 +127,41 @@ describe("prayerPhase", () => {
     expect(prayerPhase(at(WED, "18:12", 30), day(WED), withSec)).toMatchObject({ kind: "shalat", endsAt: at(WED, "18:22", 30) });
   });
 
-  it("Dzuhur hari Jum'at = adzan lalu khutbah & sholat Jum'at tanpa iqamah", () => {
+  it("Dzuhur hari Jum'at = adzan, khutbah, lalu sholat Jum'at tanpa iqamah", () => {
     expect(prayerPhase(at(FRI, "11:51"), day(FRI), cfg)).toMatchObject({ kind: "adzan", isJumat: true });
-    expect(prayerPhase(at(FRI, "12:00"), day(FRI), cfg)).toMatchObject({ kind: "shalat", isJumat: true, endsAt: at(FRI, "12:35") });
+    expect(prayerPhase(at(FRI, "12:00"), day(FRI), cfg)).toMatchObject({ kind: "shalat", isJumat: true, khutbah: true, endsAt: at(FRI, "12:23") });
+    expect(prayerPhase(at(FRI, "12:23"), day(FRI), cfg)).toMatchObject({ kind: "shalat", isJumat: true, khutbah: false, endsAt: at(FRI, "12:35") });
     expect(prayerPhase(at(FRI, "12:35"), day(FRI), cfg).kind).toBe("normal");
     // Ashar di hari Jum'at tetap normal
     expect(prayerPhase(at(FRI, "15:15"), day(FRI), cfg)).toMatchObject({ kind: "iqamah", prayer: "ashar" });
+  });
+
+  it("lama khutbah dan sholat Jum'at mengikuti pengaturan", () => {
+    const long = { ...cfg, khutbah: { ...cfg.khutbah, minutes: 40, shalatMin: 15 } };
+    expect(prayerPhase(at(FRI, "12:32"), day(FRI), long)).toMatchObject({ khutbah: true, endsAt: at(FRI, "12:33") });
+    expect(prayerPhase(at(FRI, "12:33"), day(FRI), long)).toMatchObject({ kind: "shalat", khutbah: false, endsAt: at(FRI, "12:48") });
+  });
+
+  it("lama khutbah dari data lama (satu lama layar Jum'at) tetap berakhir pada waktu yang sama", () => {
+    expect(khutbahMinutesFromLegacy(45, 180)).toBe(30);
+    expect(khutbahMinutesFromLegacy(60, 180, 10)).toBe(47);
+    expect(khutbahMinutesFromLegacy(10, 180)).toBe(5);
   });
 
   it("mode sholat manual dari admin didahulukan", () => {
     const manual = { prayer: "ashar" as const, startedAt: at(WED, "09:00") };
     expect(prayerPhase(at(WED, "09:01"), day(WED), cfg, manual)).toMatchObject({ kind: "adzan", prayer: "ashar" });
     expect(prayerPhase(at(WED, "09:30"), day(WED), cfg, manual).kind).toBe("normal");
+  });
+
+  it("adzan Dzuhur manual hari Jum'at mengikuti alur khutbah dan sholat Jum'at", () => {
+    const manual = { prayer: "dzuhur" as const, startedAt: at(FRI, "10:00") };
+    expect(prayerPhase(at(FRI, "10:01"), day(FRI), cfg, manual)).toMatchObject({ kind: "adzan", isJumat: true });
+    expect(prayerPhase(at(FRI, "10:10"), day(FRI), cfg, manual)).toMatchObject({ kind: "shalat", khutbah: true, endsAt: at(FRI, "10:33") });
+    expect(prayerPhase(at(FRI, "10:40"), day(FRI), cfg, manual)).toMatchObject({ kind: "shalat", khutbah: false, endsAt: at(FRI, "10:45") });
+    // Waktu sholat lain yang dimulai manual pada hari Jum'at tetap memakai iqamah.
+    const ashar = { prayer: "ashar" as const, startedAt: at(FRI, "10:00") };
+    expect(prayerPhase(at(FRI, "10:05"), day(FRI), cfg, ashar)).toMatchObject({ kind: "iqamah", prayer: "ashar" });
   });
 
   it("layar doa setelah adzan sebelum hitung mundur iqamah", () => {

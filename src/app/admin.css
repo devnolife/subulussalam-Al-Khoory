@@ -1485,6 +1485,16 @@
     color: var(--gold-dark);
   }
 
+  /* Keterangan kecil di bawah nama baris, mis. isi layar di urutan layar Jum'at. */
+  .adm .sched__note {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
   /* ---------- Tabel transaksi kas per pekan (buku kas) ---------- */
   .adm .kas-week {
     display: flex;

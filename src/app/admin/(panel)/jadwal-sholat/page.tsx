@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Landmark, RotateCcw, Sunrise } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/api";
@@ -124,7 +125,9 @@ export default function JadwalSholatPage() {
     }
     setSaving(true);
     try {
-      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: cfg } });
+      // Pengaturan khutbah diatur di halaman Khutbah Jum'at; pakai versi terbaru di server agar tidak tertimpa.
+      const latest = await api<Settings>("/api/admin/settings");
+      const s = await api<Settings>("/api/admin/settings", { method: "PUT", body: { prayer: { ...cfg, khutbah: latest.prayer.khutbah } } });
       setSaved(s.prayer);
       setCfg(s.prayer);
       toast.success("Jadwal sholat disimpan. Semua TV memakai jadwal baru.");
@@ -246,7 +249,18 @@ export default function JadwalSholatPage() {
                 </NumRow>
               ))}
             </Card>
-            <Card title="Layar adzan dan Jum'at">
+            <Card
+              title="Layar adzan dan doa"
+              note={
+                <>
+                  Layar khutbah dan sholat Jum&apos;at diatur di{" "}
+                  <Link href="/admin/khutbah-jumat" className="link">
+                    Khutbah Jum&apos;at
+                  </Link>
+                  .
+                </>
+              }
+            >
               <NumRow label="Layar adzan">
                 <Stepper label="lama layar adzan" min={30} max={900} step={10} value={cfg.adzanSec} onChange={(v) => patch({ adzanSec: v })} />
                 <span className="unit">detik</span>
@@ -254,10 +268,6 @@ export default function JadwalSholatPage() {
               <NumRow label="Doa setelah adzan" hint="0 = tanpa layar doa. Tidak tampil saat Jum'at.">
                 <Stepper label="lama layar doa" min={0} max={600} step={10} value={cfg.doaSec} onChange={(v) => patch({ doaSec: v })} />
                 <span className="unit">detik</span>
-              </NumRow>
-              <NumRow label="Khutbah dan sholat Jum'at">
-                <Stepper label="lama khutbah dan sholat Jum'at" min={10} max={120} value={cfg.jumatMin} onChange={(v) => patch({ jumatMin: v })} />
-                <span className="unit">menit</span>
               </NumRow>
             </Card>
           </div>
@@ -325,8 +335,8 @@ export default function JadwalSholatPage() {
                     {rawReady.today.source === "offline"
                       ? `${SOURCE_SHORT[cfg.source]} sedang tidak bisa dihubungi; jadwal ini perkiraan. `
                       : `Sumber: ${SOURCE_OPTIONS.find((o) => o.value === cfg.source)?.name}. `}
-                    Waktu emas berbeda dari jadwal sumber. Hari Jum&apos;at, Dzuhur diganti adzan lalu khutbah dan sholat Jum&apos;at
-                    selama {cfg.jumatMin} menit, tanpa hitung mundur iqamah.
+                    Waktu emas berbeda dari jadwal sumber. Hari Jum&apos;at, Dzuhur diganti adzan lalu khutbah{" "}
+                    {cfg.khutbah.minutes} menit dan sholat Jum&apos;at {cfg.khutbah.shalatMin} menit, tanpa hitung mundur iqamah.
                   </p>
                 )}
               </>

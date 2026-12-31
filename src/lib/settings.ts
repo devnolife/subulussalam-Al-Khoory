@@ -3,6 +3,7 @@ import type { Settings } from "./types";
 import { DEFAULT_PANEL_THEME, normalizePanelTheme, type PanelTheme } from "./panel-theme";
 import { DEFAULT_KABAH_LINKS, normalizeKabah } from "./kabah";
 import { KHGT_SETTING_KEY, khgtFromStored, khgtStaleYears, refreshKhgtCalendar } from "./khgt";
+import { DEFAULT_KHUTBAH, khutbahMinutesFromLegacy } from "./khutbah";
 
 /** Identitas, lokasi, logo, dan QRIS bawaan dari data awal masjid (gambar di public/masjid). */
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
     shalatMin: { subuh: 10, dzuhur: 10, ashar: 10, maghrib: 10, isya: 10 },
     adzanSec: 180,
     doaSec: 60,
-    jumatMin: 45,
+    khutbah: DEFAULT_KHUTBAH,
     manual: { active: false, times: { imsak: "", subuh: "", terbit: "", dzuhur: "", ashar: "", maghrib: "", isya: "" } },
   },
   hijriSource: "khgt",
@@ -65,6 +66,14 @@ export async function getSettings(): Promise<Settings> {
   if (storedPrayer && !storedPrayer.source && Object.values(storedPrayer.corrections ?? {}).some((c) => Number(c) !== 0)) {
     settings.prayer.source = "kemenag";
   }
+  const legacyJumat = Number((storedPrayer as { jumatMin?: unknown } | undefined)?.jumatMin);
+  if (Number.isFinite(legacyJumat) && storedPrayer?.khutbah?.minutes === undefined) {
+    settings.prayer.khutbah = {
+      ...settings.prayer.khutbah,
+      minutes: khutbahMinutesFromLegacy(legacyJumat, settings.prayer.adzanSec, settings.prayer.khutbah.shalatMin),
+    };
+  }
+  delete (settings.prayer as { jumatMin?: unknown }).jumatMin;
   // Kalender KHGT diperbarui di latar; layar menerima kabar "settings" setelah data baru tersimpan.
   if (settings.hijriSource === "khgt" && khgtStaleYears(khgtRaw, Date.now()).length) void refreshKhgtCalendar().catch(() => {});
   // Dibaca dari data tersimpan, bukan hasil merge, agar format lama (youtubeUrl + backupUrl) tidak tertimpa link bawaan.

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState } from "../src/lib/demo";
+import { khutbahScreen, khutbahState, showsContent } from "../src/lib/khutbah";
+import type { KhutbahMode, ModuleType } from "../src/lib/types";
 import { arrangeKajian } from "../src/lib/kajian";
 import { contentAvailability, ramadhanFor } from "../src/lib/playlist";
 import { prayerPhase } from "../src/lib/prayer/schedule";
@@ -24,6 +26,14 @@ describe("simulasi data contoh", () => {
   it.each(["adzan", "doa", "iqamah", "shalat"] as const)("memulai simulasi fase %s", (phase) => {
     const state = createDemoState(now, "kajian", phase);
     expect(prayerPhase(now, state.prayer.today, state.settings.prayer, state.settings.manualPrayer).kind).toBe(phase);
+  });
+
+  it("simulasi hari Jum'at tetap menampilkan doa dan hitung mundur iqamah", () => {
+    const friday = Date.parse("2026-11-20T03:00:00Z");
+    for (const phase of ["doa", "iqamah"] as const) {
+      const state = createDemoState(friday, "kajian", phase);
+      expect(prayerPhase(friday, state.prayer.today, state.settings.prayer, state.settings.manualPrayer).kind).toBe(phase);
+    }
   });
 
   it("menerapkan tema hanya pada pratinjau yang memilihnya", () => {
@@ -60,5 +70,34 @@ describe("simulasi data contoh", () => {
     expect(contentAvailability(state, now).haribesar).toBe(true);
     state.settings.islamicDays = { hidden: ["tahun-baru", "maulid", "isra-miraj", "nisfu-syaban", "ramadhan", "nuzulul-quran", "idul-fitri", "arafah", "idul-adha"] };
     expect(contentAvailability(state, now).haribesar).toBe(false);
+  });
+});
+
+describe("tampilan saat khutbah Jum'at", () => {
+  const now = Date.parse("2026-11-22T09:00:00Z");
+  const khutbah = (mode: KhutbahMode, module: ModuleType = "kajian") => ({ mode, title: "", text: "", module, minutes: 30, shalatMin: 12 });
+
+  it("hanya berlaku pada bagian khutbah Jum'at", () => {
+    const state = createDemoState(now, null, "normal");
+    const jumat = { kind: "shalat", prayer: "dzuhur", isJumat: true, khutbah: true, endsAt: now } as const;
+    expect(khutbahScreen(jumat, state)?.mode).toBe("khutbah");
+    expect(khutbahScreen({ ...jumat, khutbah: false }, state)).toBeNull();
+  });
+
+  it("mode slide menahan slide pilihan, atau Beranda bila slide itu kosong, dan mematikan suara Live Ka'bah", () => {
+    const state = createDemoState(now, null, "normal");
+    const view = khutbahState(state, khutbah("slide"), now);
+    expect(view.display.override).toEqual({ type: "kajian", until: null });
+    expect(view.settings.kabah.sound).toBe(false);
+    expect(khutbahState({ ...state, slides: [] }, khutbah("slide", "slides"), now).display.override.type).toBe("beranda");
+  });
+
+  it("tampilan biasa tidak mengubah urutan slide", () => {
+    const state = createDemoState(now, null, "normal");
+    const view = khutbahState(state, khutbah("biasa"), now);
+    expect(view.display).toBe(state.display);
+    expect(view.settings.kabah.sound).toBe(false);
+    expect(showsContent(khutbah("biasa"))).toBe(true);
+    expect(showsContent(khutbah("teks"))).toBe(false);
   });
 });

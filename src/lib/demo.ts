@@ -54,7 +54,8 @@ export function createDemoState(
 
   const elapsed = PHASE_ELAPSED_MS[selectedPhase];
   if (elapsed !== undefined) {
-    settings.manualPrayer = { prayer: "dzuhur", startedAt: now - elapsed };
+    // Dzuhur manual pada hari Jum'at mengikuti alur Jum'at (tanpa doa dan iqamah), jadi simulasi hari Jum'at memakai Ashar.
+    settings.manualPrayer = { prayer: day === 5 ? "ashar" : "dzuhur", startedAt: now - elapsed };
   }
   const season = demoSeason(now);
   const tarawih = (offset: number, imam: string, presenter: SpeakerCard | null, theme: string, id: number): DisplayTarawih => ({
